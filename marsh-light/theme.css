@@ -1,0 +1,20 @@
+/* Marsh Light: warm paper, marsh green, low sun. */
+:root{
+  --bg:#F5F1E8; --card:#FFFDF8; --ink:#22302A; --muted:#6E7C74; --line:#E4DCCB; --water:#D3E3DF; --border:#D2C5AA;
+  --pri:#3E6A56; --pri-tint:#EEF4F0; --accent:#D88A35; --accentsoft:#F6E3C9; --accent-ink:#9A5A17; --warn:#BF5F3E;
+  --event:#BF5F3E; --mine:#4E6C9A;
+  --font-ui: Figtree, system-ui, sans-serif; --font-display: Fraunces, Georgia, serif;
+}
+.gpin.good .dot{background:var(--accent)}
+.gpin.later .dot{background:var(--pri)}
+.gpin.mine .dot{background:var(--mine)}
+.gpin.home .dot{background:var(--ink);width:20px;height:20px}
+.gpin.home .dot::before{content:'';position:absolute;left:3px;top:3px;width:9px;height:9px;background:#fff;clip-path:polygon(50% 0,100% 45%,100% 100%,0 100%,0 45%)}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:8px}
+.months span{text-align:center;font-size:12px;font-weight:600;padding:6px 0;border-radius:8px;background:var(--bg);color:#B3AC9B}
+.months span.pk{background:var(--accent);color:#fff}
+.months span.now{box-shadow:inset 0 0 0 2px var(--ink)}
+.mpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.mpick button{padding:10px 0;border-radius:10px;background:var(--bg);font-weight:600;font-size:14px;color:var(--muted);transition:background .2s,color .2s}
+.mpick button.on{background:var(--accent);color:#fff}
+.golden{color:var(--accent-ink)}

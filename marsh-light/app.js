@@ -1,0 +1,400 @@
+// Marsh Light. v1 ported onto the shared base: Google Maps instead of the drawn map,
+// places and outings saved on the phone, a "Send to Brooks" file, weather for planned days.
+(function(){
+const B = window.Base, { $, $$, esc, MS, MF, ML, ymd, parse, fmtDay, fmtRange, nextSaturday, miles, toast } = B;
+const CFG = window.APP_CONFIG || {};
+const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
+
+const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans'] });
+let places = [], plans = [];
+let seasonOn = false, selId = null, picking = false, gm = null, satOn = false;
+
+/* ---------- data helpers ---------- */
+function regionFor(p){
+  if (p.lon > -87.7 && p.lat > 24 && p.lat < 31.1 && p.lon < -79.8) return miles(HOME, p) < 45 ? 'home' : 'fl';
+  return 'us';
+}
+function cleanPlace(d){
+  const lat = +d.lat, lon = +d.lon;
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+  const months = Array.isArray(d.months) ? d.months.map(Number).filter(m => m>=1 && m<=12) : [];
+  const p = { id:'u_'+d.id, doc:d.id, mine:true, name:String(d.name||'Untitled').slice(0,80), area:String(d.area||'').slice(0,80),
+    see:String(d.see||'').slice(0,600), months, lat, lon };
+  p.region = regionFor(p);
+  return p;
+}
+function cleanPlan(d){
+  if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
+  return { doc:d.id, spot:String(d.spot||''), spotName:String(d.spotName||'').slice(0,80), date:d.date, note:String(d.note||'').slice(0,200) };
+}
+function loadFromStore(){
+  places = store.all('places').map(cleanPlace).filter(Boolean);
+  plans = store.all('plans').map(cleanPlan).filter(Boolean);
+  renderPins();
+  if (B.tabs.current() === 'cal') renderCal();
+}
+const allSpots = () => SPOTS.concat(places);
+const spotById = id => allSpots().find(s => s.id === id);
+const inSeason = (s, m) => (s.months||[]).includes(m || CUR_M);
+function distLine(s){
+  if (s.region === 'us') return esc(s.area);
+  const mi = Math.round(miles(HOME, s)), d = mi < 1 ? 'right nearby' : mi + ' mi from home';
+  return s.area ? esc(s.area) + ' · ' + d : d;
+}
+const directions = s => B.directions(s.lat, s.lon, s.mine ? null : s.name+', '+s.area);
+const pinCls = s => s.mine ? 'mine' : inSeason(s) ? 'good' : 'later';
+
+/* ---------- map ---------- */
+const BOX = { home: [[-80.30,26.34],[-80.02,27.02]], fl: [[-87.4,24.5],[-80.0,30.9]], us: [[-124.6,24.6],[-67.0,49.2]] };
+const ZOOM_FOR = { home: 13, fl: 12, us: 11 };
+const MAP_STYLE = [
+  { elementType:'geometry', stylers:[{ color:'#ECE4D2' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E6DECA' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#C6DCD6' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#6F918A' }] },
+  { featureType:'poi', stylers:[{ visibility:'off' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#D9E2C6' }] },
+  { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#F8F3E8' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#F0E2C4' }] },
+  { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
+  { featureType:'transit', stylers:[{ visibility:'off' }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#CDBF9F' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#6E7C74' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#F5F1E8' }, { weight:3 }] },
+];
+let curView = 'home';
+
+async function initMap(){
+  try {
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, bg: '#D3E3DF',
+      onTap: id => openSpot(id, false) });
+    goView('home');
+    renderPins();
+  } catch(e){
+    gm = null;
+    $('#map').innerHTML = '<div class="mapmsg"><div class="box"><h3>The map needs a signal</h3>'+
+      'Every place is still in the list, and the calendar works offline.<button class="btn pri" id="maplist">Show the list</button>'+
+      '<button class="btn" id="mapretry" style="margin-top:10px">Try the map again</button></div></div>';
+    $('#maplist').onclick = openList;
+    $('#mapretry').onclick = () => location.reload();
+    $('#seg').style.display = 'none'; $('#satbtn').style.display = 'none';
+    console.warn('Map unavailable:', e.message);
+  }
+}
+function goView(v){
+  curView = v;
+  if (gm) gm.fitBox(BOX[v]);
+  $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  moveInd();
+}
+function moveInd(){
+  const b = $('#seg button.on'), ind = $('#seg .ind');
+  if (b){ ind.style.left = b.offsetLeft+'px'; ind.style.width = b.offsetWidth+'px'; }
+}
+function renderPins(){
+  if (!gm) return;
+  const items = allSpots().map(s => ({
+    id: s.id, lat: s.lat, lon: s.lon, label: s.short || s.name,
+    cls: pinCls(s) + (seasonOn && !inSeason(s) && !s.mine ? ' out' : ''),
+    rank: (inSeason(s) ? 1 : 0) + (s.mine ? 1 : 0), z: s.mine ? 3 : inSeason(s) ? 2 : 1,
+  }));
+  items.unshift({ id:'__home', lat: HOME.lat, lon: HOME.lon, label:'Home', cls:'home', static:true, z:0 });
+  gm.setPins(items, selId);
+}
+
+$$('#seg button').forEach(b => b.onclick = () => goView(b.dataset.v));
+$('#seasonlbl').textContent = 'Good in ' + MS[CUR_M-1];
+$('#season').onclick = () => { seasonOn = !seasonOn; $('#season').classList.toggle('on', seasonOn); renderPins(); };
+$('#listbtn').onclick = openList;
+$('#satbtn').onclick = () => { satOn = !satOn; $('#satbtn').classList.toggle('on', satOn); if (gm) gm.setSatellite(satOn); };
+window.addEventListener('resize', moveInd);
+
+/* ---------- sheet ---------- */
+B.sheet.init();
+B.sheet.onClose = () => { if (selId){ selId = null; renderPins(); } };
+const X = B.X;
+function weatherSlot(lat, lon, date, id){
+  const el = document.getElementById(id); if (!el) return;
+  el.innerHTML = '<div class="wx loading">Checking the weather…</div>';
+  B.weather.forDay(lat, lon, date).then(w => {
+    const cur = document.getElementById(id); if (!cur) return;
+    cur.innerHTML = B.weather.html(w, w => w.sun && !w.past ? '<div class="wx-extra golden">Golden light until '+w.sun.amEnd+' and from '+w.sun.pmStart+'</div>' : '');
+  });
+}
+
+/* ---------- spot card ---------- */
+function upcomingFor(id){ return EVENTS.filter(e => e.spot === id && (e.end || e.start) >= TODAY); }
+function openSpot(id, fly){
+  const s = spotById(id); if (!s) return;
+  selId = id; renderPins();
+  if (fly && gm) gm.flyTo(s.lat, s.lon, ZOOM_FOR[s.region]);
+  const good = inSeason(s);
+  const months = ML.map((l,i) => '<span class="'+((s.months||[]).includes(i+1)?'pk':'')+(i+1===CUR_M?' now':'')+'">'+l+'</span>').join('');
+  const ev = upcomingFor(id).map(e => '<div class="tip"><b>'+esc(e.name)+'</b><br>'+fmtRange(e)+'</div>').join('');
+  const myPlans = plans.filter(p => p.spot === id && p.date >= TODAY).sort((a,b) => a.date.localeCompare(b.date))
+    .map(p => '<button class="tip" style="display:block;width:100%;text-align:left" data-plan="'+esc(p.doc)+'"><b>You\'re going</b> '+fmtDay(p.date)+(p.note?'<br>'+esc(p.note):'')+'</button>').join('');
+  B.sheet.open(
+    '<div class="shead"><div style="flex:1"><h2>'+esc(s.name)+'</h2><div class="meta">'+distLine(s)+(good?'<span class="badge">GOOD NOW</span>':'')+'</div></div>'+X+'</div>'+
+    (s.see ? '<p class="p">'+esc(s.see)+'</p>' : '')+
+    (s.tip ? '<div class="tip"><b>Photo tip.</b> '+esc(s.tip)+'</div>' : '')+
+    myPlans + ev +
+    ((s.months||[]).length ? '<div class="mlabel">Best months</div><div class="months">'+months+'</div>' : '')+
+    '<div class="acts" id="spotacts"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan a visit</button></div>'+
+    (s.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
+    b => {
+      b.querySelector('#planbtn').onclick = () => inlinePlan(s);
+      b.querySelectorAll('[data-plan]').forEach(x => x.onclick = () => openPlan(x.dataset.plan));
+      if (s.mine){
+        b.querySelector('#editbtn').onclick = () => openPlaceForm(s);
+        B.confirmTap(b.querySelector('#delbtn'), 'Tap again to remove', () => {
+          if (store.remove('places', s.doc)){ toast('Removed'); B.sheet.close(); }
+        });
+      }
+    });
+}
+function inlinePlan(s){
+  const date0 = nextSaturday();
+  $('#spotacts').outerHTML = '<div id="spotacts"><label class="field"><span>Which day?</span><input type="date" id="pd" value="'+date0+'" min="'+TODAY+'"></label>'+
+    '<div id="pwx"></div>'+
+    '<label class="field"><span>Note (optional)</span><input id="pn" placeholder="Sunrise, bring the 100-400"></label>'+
+    '<div class="acts"><button class="btn" id="pc">Cancel</button><button class="btn pri" id="ps">Save</button></div></div>';
+  weatherSlot(s.lat, s.lon, date0, 'pwx');
+  $('#pd').onchange = () => { if ($('#pd').value) weatherSlot(s.lat, s.lon, $('#pd').value, 'pwx'); };
+  $('#pc').onclick = () => openSpot(s.id, false);
+  $('#ps').onclick = () => {
+    const date = $('#pd').value; if (!date) return toast('Pick a day first');
+    if (store.put('plans', null, { spot: s.id, spotName: s.name, date, note: $('#pn').value.trim(), created: Date.now() })){
+      toast('Added to your calendar'); openSpot(s.id, false);
+    }
+  };
+}
+
+/* ---------- list ---------- */
+function openList(){
+  const all = allSpots();
+  const grp = (r, title) => {
+    let xs = all.filter(s => s.region === r);
+    if (r !== 'us') xs.sort((a,b) => miles(HOME,a) - miles(HOME,b)); else xs.sort((a,b) => a.name.localeCompare(b.name));
+    if (seasonOn) xs = xs.filter(s => inSeason(s) || s.mine);
+    if (!xs.length) return '';
+    return '<div class="grp">'+title+'</div><div class="list">'+xs.map(s =>
+      '<button class="row" data-id="'+esc(s.id)+'"><span class="mk" style="background:var(--'+(s.mine?'mine':inSeason(s)?'accent':'pri')+')"></span><span class="tx"><span class="t">'+esc(s.name)+'</span><br><span class="s">'+distLine(s)+'</span></span></button>').join('')+'</div>';
+  };
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>All places</h2><div class="meta">'+(seasonOn?'Showing what\'s good in '+MF[CUR_M-1]:'Closest first')+'</div></div>'+X+'</div>'+
+    grp('home','Near home') + grp('fl','Florida') + grp('us','Around the country') +
+    '<div class="acts"><button class="btn" id="tosend">Send my places to Brooks</button></div>',
+    b => {
+      b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); openSpot(r.dataset.id, true); });
+      b.querySelector('#tosend').onclick = openData;
+    });
+}
+
+/* ---------- add menu ---------- */
+$('#plus').onclick = () => B.sheet.open(
+  '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
+  '<button class="btn" id="m1"><span>Add a place<small>A spot you love that isn\'t on the map yet</small></span></button>'+
+  '<button class="btn" id="m2"><span>Plan an outing<small>Pick a place and a day</small></span></button>'+
+  '<button class="btn" id="m3"><span>Send to Brooks<small>Everything you\'ve added, in one file</small></span></button></div>',
+  b => { b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); b.querySelector('#m3').onclick = openData; });
+
+/* ---------- add / edit a place ---------- */
+let draft = null;
+function openPlaceForm(existing, keep){
+  if (!keep) draft = existing ? { doc: existing.doc, name: existing.name, area: existing.area, see: existing.see, months: existing.months.slice(), lat: existing.lat, lon: existing.lon }
+                              : { name:'', area:'', see:'', months:[], lat:null, lon:null };
+  const d = draft, set = d.lat != null;
+  B.sheet.open('<div class="shead"><h2>'+(d.doc?'Edit place':'Add a place')+'</h2>'+X+'</div>'+
+    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="Spoonbill pond"></label>'+
+    '<label class="field"><span>Town or area</span><input id="fa" value="'+esc(d.area)+'" placeholder="Lake Worth Beach"></label>'+
+    '<label class="field"><span>What you see there</span><textarea id="fs" placeholder="Spoonbills at low tide, light is best late afternoon">'+esc(d.see)+'</textarea></label>'+
+    '<div class="field"><span>Best months</span><div class="mpick" id="fm">'+MS.map((m,i)=>'<button data-m="'+(i+1)+'" class="'+(d.months.includes(i+1)?'on':'')+'">'+m+'</button>').join('')+'</div></div>'+
+    '<div class="field"><span>Where is it?'+(set?' Set.':'')+'</span><div class="locrow">'+
+      '<button class="locbtn'+(set?' set':'')+'" id="fhere">I\'m here now</button>'+
+      (gm ? '<button class="locbtn'+(set?' set':'')+'" id="fl">'+(set?'Move on map':'Set on map')+'</button>' : '')+
+    '</div></div>'+
+    '<div class="acts"><button class="btn pri" id="fsave">Save place</button></div>',
+    b => {
+      const sync = () => { d.name = $('#fn').value; d.area = $('#fa').value; d.see = $('#fs').value; };
+      b.querySelectorAll('#fm button').forEach(x => x.onclick = () => {
+        const m = +x.dataset.m; const i = d.months.indexOf(m);
+        if (i >= 0) d.months.splice(i,1); else d.months.push(m);
+        x.classList.toggle('on', i < 0);
+      });
+      if (gm) $('#fl').onclick = () => { sync(); startPick(); };
+      $('#fhere').onclick = () => {
+        sync();
+        if (!navigator.geolocation) return toast('Location isn\'t available');
+        $('#fhere').textContent = 'Finding you…';
+        navigator.geolocation.getCurrentPosition(pos => {
+          d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5);
+          toast('Location set'); openPlaceForm(null, true);
+        }, () => { toast('Couldn\'t get your location'); openPlaceForm(null, true); }, { enableHighAccuracy: true, timeout: 15000 });
+      };
+      $('#fsave').onclick = () => {
+        sync();
+        if (!d.name.trim()) return toast('Give it a name');
+        if (d.lat == null) return toast('Set where it is first');
+        const id = store.put('places', d.doc, { name: d.name.trim(), area: d.area.trim(), see: d.see.trim(), months: d.months.slice().sort((a,b)=>a-b), lat: d.lat, lon: d.lon });
+        if (id){ toast(d.doc ? 'Saved' : 'Added to the map'); draft = null; B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot('u_'+id, true), 450); }
+      };
+    });
+}
+function startPick(){
+  B.sheet.close(); B.tabs.go('mapview');
+  picking = true;
+  $('#pick').classList.add('on'); $('#topbar').style.opacity = 0; $('#mapfoot').style.opacity = 0; $('#topbar').style.pointerEvents = 'none';
+  if (draft.lat != null) gm.setCenter(draft.lat, draft.lon, Math.max(gm.zoom(), 14));
+}
+function endPick(ok){
+  if (ok && gm){ const c = gm.center(); draft.lat = c.lat; draft.lon = c.lon; }
+  picking = false;
+  $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
+  openPlaceForm(null, true);
+}
+$('#pickok').onclick = () => endPick(true);
+$('#pickcancel').onclick = () => endPick(false);
+
+/* ---------- plan an outing ---------- */
+function spotOptions(sel){
+  const all = allSpots();
+  const opt = s => '<option value="'+esc(s.id)+'"'+(s.id===sel?' selected':'')+'>'+esc(s.name)+'</option>';
+  const og = (r, t) => { const xs = all.filter(s => s.region === r && !s.mine).sort((a,b)=>a.name.localeCompare(b.name)); return xs.length ? '<optgroup label="'+t+'">'+xs.map(opt).join('')+'</optgroup>' : ''; };
+  const mine = all.filter(s => s.mine);
+  return (mine.length ? '<optgroup label="Your places">'+mine.map(opt).join('')+'</optgroup>' : '') +
+    og('home','Near home') + og('fl','Florida') + og('us','Around the country');
+}
+function openPlanForm(date, spot, note){
+  B.sheet.open('<div class="shead"><h2>Plan an outing</h2>'+X+'</div>'+
+    '<label class="field"><span>Where</span><select id="qs">'+spotOptions(spot || 'wako')+'</select></label>'+
+    '<label class="field"><span>When</span><input type="date" id="qd" value="'+(date || nextSaturday())+'"></label>'+
+    '<div id="qwx"></div>'+
+    '<label class="field"><span>Note (optional)</span><input id="qn" value="'+esc(note||'')+'" placeholder="Meet Dad for lunch after"></label>'+
+    '<div class="acts"><button class="btn pri" id="qsave">Save</button></div>',
+    () => {
+      const wx = () => { const s = spotById($('#qs').value), d = $('#qd').value; if (s && d) weatherSlot(s.lat, s.lon, d, 'qwx'); };
+      wx(); $('#qs').onchange = wx; $('#qd').onchange = wx;
+      $('#qsave').onclick = () => {
+        const s = spotById($('#qs').value), date = $('#qd').value;
+        if (!s || !date) return toast('Pick a place and a day');
+        if (store.put('plans', null, { spot: s.id, spotName: s.name, date, note: $('#qn').value.trim(), created: Date.now() })){
+          toast('Added to your calendar'); B.sheet.close();
+          const d = parse(date); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); calSel = date; B.tabs.go('cal');
+        }
+      };
+    });
+}
+
+/* ---------- calendar ---------- */
+let calMonth = new Date(NOW.getFullYear(), NOW.getMonth(), 1), calSel = null;
+const evOn = (e, d) => d >= e.start && d <= (e.end || e.start);
+const dayspan = e => e.end ? Math.round((parse(e.end)-parse(e.start))/864e5)+1 : 1;
+function renderCal(){
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const first = new Date(y, m, 1).getDay(), days = new Date(y, m+1, 0).getDate();
+  const mStart = ymd(new Date(y,m,1)), mEnd = ymd(new Date(y,m,days));
+  let cells = ['S','M','T','W','T','F','S'].map(d => '<div class="dow">'+d+'</div>').join('');
+  for (let i=0;i<first;i++) cells += '<div class="day blank"></div>';
+  for (let d=1; d<=days; d++){
+    const ds = ymd(new Date(y,m,d));
+    const evs = EVENTS.filter(e => evOn(e, ds) && (ds === e.start || dayspan(e) <= 7));
+    const pls = plans.filter(p => p.date === ds);
+    const dots = evs.slice(0,2).map(()=>'<i style="background:var(--event)"></i>').join('') + pls.slice(0,2).map(()=>'<i style="background:var(--pri)"></i>').join('');
+    cells += '<button class="day'+(ds===TODAY?' today':'')+(ds===calSel?' sel':'')+'" data-d="'+ds+'"><span class="n">'+d+'</span><span class="dots">'+dots+'</span></button>';
+  }
+  let below = '';
+  if (calSel){
+    const evs = EVENTS.filter(e => evOn(e, calSel)), pls = plans.filter(p => p.date === calSel);
+    below += '<div class="sec"><h3>'+fmtDay(calSel, true)+'</h3><div class="list">'+
+      (evs.map(evRow).join('') + pls.map(planRow).join('') || '<div class="empty">Nothing planned yet.</div>')+
+      '</div><div class="acts"><button class="btn pri" id="planday">Plan an outing this day</button></div></div>';
+  }
+  const mp = plans.filter(p => p.date >= mStart && p.date <= mEnd).sort((a,b)=>a.date.localeCompare(b.date));
+  const me = EVENTS.filter(e => e.start <= mEnd && (e.end || e.start) >= mStart);
+  below += '<div class="sec"><h3>Your outings</h3><div class="list">'+(mp.map(planRow).join('') || '<div class="empty">None yet this month. Tap + to plan one.</div>')+'</div></div>';
+  if (me.length) below += '<div class="sec"><h3>Festivals & events</h3><div class="list">'+me.map(evRow).join('')+'</div></div>';
+  const good = allSpots().filter(s => inSeason(s, m+1));
+  const chips = (r, t) => { const xs = good.filter(s => s.region === r); if (r!=='us') xs.sort((a,b)=>miles(HOME,a)-miles(HOME,b)); return xs.length ? '<div class="grp">'+t+'</div><div class="chips">'+xs.map(s=>'<button class="chip" data-id="'+esc(s.id)+'">'+esc(s.short || s.name)+(r!=='us'?'<small>'+Math.round(miles(HOME,s))+' mi</small>':'')+'</button>').join('')+'</div>' : ''; };
+  below += '<div class="sec"><h3>Good in '+MF[m]+'</h3>'+(chips('home','Near home')+chips('fl','Florida')+chips('us','Worth a trip') || '<div class="empty">Quiet month.</div>')+'</div>';
+  below += '<div class="note">Saved on this phone. <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
+
+  const c = $('#cal');
+  c.innerHTML = '<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
+    '<button class="round" id="cp" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3 5 8l5 5"/></svg></button>'+
+    '<button class="round" id="cn" aria-label="Next month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button></div></div>'+
+    '<div class="grid">'+cells+'</div>'+below;
+  $('#cp').onclick = () => { calMonth = new Date(y, m-1, 1); calSel = null; renderCal(); };
+  $('#cn').onclick = () => { calMonth = new Date(y, m+1, 1); calSel = null; renderCal(); };
+  c.querySelectorAll('.day[data-d]').forEach(b => b.onclick = () => { calSel = calSel === b.dataset.d ? null : b.dataset.d; renderCal(); });
+  const pd = $('#planday'); if (pd) pd.onclick = () => openPlanForm(calSel);
+  c.querySelectorAll('.chip').forEach(b => b.onclick = () => { B.tabs.go('mapview'); setTimeout(() => openSpot(b.dataset.id, true), 200); });
+  c.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEvent(b.dataset.ev));
+  c.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => openPlan(b.dataset.plan));
+  $('#calsend').onclick = openData;
+}
+function evRow(e){ return '<button class="row" data-ev="'+e.id+'"><span class="mk" style="background:var(--event)"></span><span class="tx"><span class="t">'+esc(e.name)+'</span><br><span class="s">'+esc(e.where)+'</span></span><span class="dt">'+fmtRange(e)+'</span></button>'; }
+function planRow(p){ const s = spotById(p.spot); return '<button class="row" data-plan="'+esc(p.doc)+'"><span class="mk" style="background:var(--pri)"></span><span class="tx"><span class="t">'+esc(s ? s.name : p.spotName)+'</span>'+(p.note?'<br><span class="s">'+esc(p.note)+'</span>':'')+'</span><span class="dt">'+fmtDay(p.date)+'</span></button>'; }
+function openEvent(id){
+  const e = EVENTS.find(x => x.id === id); if (!e) return;
+  const s = e.spot ? spotById(e.spot) : null;
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(e.name)+'</h2><div class="meta">'+fmtRange(e)+' · '+esc(e.where)+'</div></div>'+X+'</div>'+
+    '<div class="acts"><a class="btn" href="'+esc(e.url)+'" target="_blank" rel="noopener">Event details</a>'+(s?'<button class="btn" id="eshow">Show on map</button>':'')+'</div>'+
+    '<div class="acts"><button class="btn pri" id="eadd">Add to my outings</button></div>',
+    () => {
+      const sh = $('#eshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot(s.id, true), 300); };
+      $('#eadd').onclick = () => openPlanForm(e.start >= TODAY ? e.start : TODAY, s ? s.id : null, e.name);
+    });
+}
+function openPlan(doc){
+  const p = plans.find(x => x.doc === doc); if (!p) return;
+  const s = spotById(p.spot);
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(s ? s.name : p.spotName)+'</h2><div class="meta">'+fmtDay(p.date, true)+'</div></div>'+X+'</div>'+
+    (p.note ? '<p class="p">'+esc(p.note)+'</p>' : '')+
+    (s ? '<div id="plwx"></div>' : '')+
+    '<div class="acts">'+(s?'<button class="btn" id="pshow">Show on map</button><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">Directions</a>':'')+'</div>'+
+    '<div class="acts"><button class="btn warn" id="pdel">Remove outing</button></div>',
+    () => {
+      if (s) weatherSlot(s.lat, s.lon, p.date, 'plwx');
+      const sh = $('#pshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot(s.id, true), 300); };
+      B.confirmTap($('#pdel'), 'Tap again to remove', () => { if (store.remove('plans', p.doc)){ toast('Removed'); B.sheet.close(); } });
+    });
+}
+
+/* ---------- send to Brooks / bring in a file ---------- */
+function openData(){
+  const np = store.count('places'), no = store.count('plans');
+  const what = (np ? np+' place'+(np>1?'s':'') : '') + (np && no ? ' and ' : '') + (no ? no+' outing'+(no>1?'s':'') : '');
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Send to Brooks</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+    '<p class="p">This makes one file with every place and outing you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
+    '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
+    '<div class="grp">Got a file?</div>'+
+    '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
+    '<div class="note">Everything is saved on this phone. Bringing in a file adds anything new and skips what\'s already here.</div>',
+    () => {
+      $('#dsend').onclick = () => {
+        const text = JSON.stringify(store.exportData(), null, 1);
+        B.shareFile('Marsh Light '+TODAY+'.json', text, 'Marsh Light places').then(ok => { if (ok) toast('Ready to send'); });
+      };
+      $('#dimp').onclick = async () => {
+        const text = await B.pickFile(); if (!text) return;
+        try {
+          const t = store.importData(JSON.parse(text));
+          const n = t.places.added + t.places.updated, o = t.plans.added + t.plans.updated;
+          toast(n || o ? 'Brought in '+n+' place'+(n===1?'':'s')+' and '+o+' outing'+(o===1?'':'s') : 'Already up to date');
+          B.sheet.close();
+        } catch(e){ toast('That file didn\'t work: '+e.message); }
+      };
+    });
+}
+
+/* ---------- start ---------- */
+B.tabs.init();
+B.tabs.onSwitch = id => { if (id === 'cal') renderCal(); };
+store.onChange(loadFromStore);
+loadFromStore();
+requestAnimationFrame(moveInd);
+initMap();
+B.registerSW('sw.js');
+// Debug hooks for checks. Harmless on the phone.
+window.ML = { store, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
+})();

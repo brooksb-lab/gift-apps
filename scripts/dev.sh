@@ -1,0 +1,9 @@
+#!/bin/zsh
+# Local preview at http://localhost:8080/marsh-light/
+# The Maps key is limited to localhost, so use localhost (not 127.0.0.1).
+# Key: MAPS_KEY in the environment, e.g. from 1Password:
+#   MAPS_KEY=$(op read "op://<vault>/<item>/credential") scripts/dev.sh
+cd "$(dirname "$0")/.."
+node scripts/write-config.mjs > config.js
+echo "Serving http://localhost:8080/marsh-light/  (Maps key: $([ -n "$MAPS_KEY" ] && echo set || echo none))"
+exec python3 -m http.server 8080 --bind 127.0.0.1

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Marsh Light</title>
+<meta name="theme-color" content="#F5F1E8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Marsh Light">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,560&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../base/base.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="app">
+  <div class="views">
+    <section class="view" id="mapview">
+      <div id="map"></div>
+      <div class="topbar" id="topbar">
+        <div class="seg" id="seg"><div class="ind"></div>
+          <button data-v="home" class="on">Home</button><button data-v="fl">Florida</button><button data-v="us">USA</button>
+        </div>
+        <button class="chipbtn" id="season"><span class="sw"></span><span id="seasonlbl">In season</span></button>
+      </div>
+      <div class="mapfoot" id="mapfoot">
+        <div class="legend"><span><i style="background:var(--accent)"></i>Good now</span><span><i style="background:var(--pri)"></i>Later</span><span><i style="background:var(--mine)"></i>Yours</span></div>
+        <div class="right">
+          <button class="chipbtn" id="satbtn" aria-label="Satellite view"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/></svg></button>
+          <button class="chipbtn" id="listbtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>List</button>
+        </div>
+      </div>
+      <div class="pick" id="pick">
+        <div class="bar"><b>Move the map</b> until the pin sits on the spot.</div>
+        <svg class="cross" viewBox="0 0 46 46"><path d="M23 44c-1 0-14-15-14-25a14 14 0 0 1 28 0c0 10-13 25-14 25z" fill="var(--mine)" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="19" r="5" fill="#fff"/></svg>
+        <div class="acts"><button class="btn" id="pickcancel" style="background:var(--card)">Cancel</button><button class="btn pri" id="pickok">Use this spot</button></div>
+      </div>
+    </section>
+    <section class="view page off" id="cal"></section>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-tab="mapview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/></svg>Map</button>
+    <button class="plus" id="plus" aria-label="Add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="tab" data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
+  </nav>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div class="sbody" id="sbody"></div></div>
+<div class="toast" id="toast"></div>
+<script src="../config.js" onerror="window.APP_CONFIG = window.APP_CONFIG || {}"></script>
+<script src="../base/core.js"></script>
+<script src="../base/store.js"></script>
+<script src="../base/gmap.js"></script>
+<script src="../base/weather.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

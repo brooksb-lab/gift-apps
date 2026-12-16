@@ -1,0 +1,113 @@
+// Shared base: Google Maps with our own HTML pins (an OverlayView), so each app
+// styles its pins and base map its own way. The key comes from ../config.js,
+// which the deploy writes from a GitHub secret. It is never in the repo.
+(function(){
+const B = window.Base = window.Base || {};
+
+function loadScript(key){
+  if (window.google && google.maps && google.maps.OverlayView) return Promise.resolve(google);
+  if (loadScript.p) return loadScript.p;
+  loadScript.p = new Promise((res, rej) => {
+    const cb = '__gmapReady' + Date.now();
+    window[cb] = () => { delete window[cb]; res(window.google); };
+    window.gm_authFailure = () => rej(new Error('Maps key refused'));
+    const s = document.createElement('script');
+    s.src = 'https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&loading=async&callback='+cb;
+    s.async = true; s.onerror = () => rej(new Error('Maps did not load'));
+    document.head.appendChild(s);
+    setTimeout(() => rej(new Error('Maps timed out')), 15000);
+  });
+  return loadScript.p;
+}
+
+/* opts: { el, key, styles, center:{lat,lon}, zoom, labelZoom, onTap(id), onIdle() }
+   returns a map wrapper, or rejects if Maps can't load (no key, offline, key refused). */
+B.createMap = async function(opts){
+  if (!opts.key) throw new Error('No Maps key');
+  const g = await loadScript(opts.key);
+  const map = new g.maps.Map(opts.el, {
+    center: { lat: opts.center.lat, lng: opts.center.lon }, zoom: opts.zoom || 9,
+    styles: opts.styles || null, disableDefaultUI: true, gestureHandling: 'greedy',
+    clickableIcons: false, keyboardShortcuts: false, backgroundColor: opts.bg || '#D3E3DF',
+  });
+
+  class PinLayer extends g.maps.OverlayView {
+    constructor(){ super(); this.box = document.createElement('div'); this.box.className = 'gpins'; this.items = []; this.els = new Map(); this.sel = null; }
+    onAdd(){ this.getPanes().overlayMouseTarget.appendChild(this.box); }
+    onRemove(){ this.box.remove(); }
+    setItems(items, sel){
+      this.items = items; this.sel = sel;
+      const keep = new Set(items.map(d => d.id));
+      this.els.forEach((el, id) => { if (!keep.has(id)){ el.remove(); this.els.delete(id); } });
+      items.forEach(d => {
+        let el = this.els.get(d.id);
+        if (!el){
+          el = document.createElement('button'); el.className = 'gpin'; el.type = 'button';
+          el.innerHTML = '<span class="dot"></span><span class="lbl"></span>';
+          el.addEventListener('click', e => { e.stopPropagation(); if (opts.onTap && !d.static) opts.onTap(el.dataset.id); });
+          g.maps.OverlayView.preventMapHitsFrom(el);
+          this.box.appendChild(el); this.els.set(d.id, el);
+        }
+        el.dataset.id = d.id;
+        el.className = 'gpin ' + (d.cls || '') + (d.id === sel ? ' sel' : '');
+        el.querySelector('.lbl').textContent = d.label || '';
+        el.setAttribute('aria-label', d.label || '');
+        el.style.zIndex = d.id === sel ? 5 : (d.z || 1);
+      });
+      this.draw();
+    }
+    draw(){
+      const pr = this.getProjection(); if (!pr) return;
+      const zoom = map.getZoom(), showAll = zoom >= (opts.labelZoom || 10);
+      const taken = [], pts = new Map();
+      this.items.forEach(d => {
+        const p = pr.fromLatLngToDivPixel(new g.maps.LatLng(d.lat, d.lon));
+        pts.set(d.id, p);
+        taken.push({ x0:p.x-9, x1:p.x+9, y0:p.y-9, y1:p.y+9, id:d.id });
+      });
+      const order = this.items.slice().sort((a,b) => (b.id===this.sel) - (a.id===this.sel) || (b.rank||0) - (a.rank||0));
+      order.forEach(d => {
+        const el = this.els.get(d.id), p = pts.get(d.id), lbl = el.querySelector('.lbl');
+        el.style.left = p.x+'px'; el.style.top = p.y+'px';
+        lbl.className = 'lbl';
+        if (!d.label || !(showAll || d.id === this.sel || d.alwaysLabel)){ lbl.style.display = 'none'; return; }
+        const w = d.label.length * 7.1 + 6;
+        const cands = [
+          { x0:p.x+12, x1:p.x+12+w, y0:p.y-9, y1:p.y+9, side:'r' },
+          { x0:p.x-12-w, x1:p.x-12, y0:p.y-9, y1:p.y+9, side:'l' },
+          { x0:p.x-w/2, x1:p.x+w/2, y0:p.y+10, y1:p.y+28, side:'b' },
+          { x0:p.x-w/2, x1:p.x+w/2, y0:p.y-28, y1:p.y-10, side:'t' } ];
+        const free = b => !taken.some(t => t.id !== d.id && b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0);
+        let b = cands.find(free);
+        if (!b && (d.id === this.sel || d.alwaysLabel)) b = cands[0];
+        if (!b){ lbl.style.display = 'none'; return; }
+        taken.push(b); lbl.style.display = ''; lbl.classList.add(b.side);
+      });
+    }
+  }
+  const layer = new PinLayer(); layer.setMap(map);
+  map.addListener('zoom_changed', () => layer.draw());
+  map.addListener('click', () => { if (opts.onMapTap) opts.onMapTap(); });
+  if (opts.onIdle) map.addListener('idle', opts.onIdle);
+
+  const el = opts.el;
+  return {
+    google: g, map,
+    setPins(items, sel){ layer.setItems(items, sel); },
+    fitBox(box, pad){
+      const b = new g.maps.LatLngBounds({ lat: box[0][1], lng: box[0][0] }, { lat: box[1][1], lng: box[1][0] });
+      map.fitBounds(b, pad || { top: 80, bottom: 70, left: 24, right: 24 });
+    },
+    // Put a point in the upper part of the screen, above the open card.
+    flyTo(lat, lon, zoom){
+      if (zoom && map.getZoom() < zoom) map.setZoom(zoom);
+      map.panTo({ lat, lng: lon });
+      setTimeout(() => map.panBy(0, el.clientHeight * 0.2), 350);
+    },
+    center(){ const c = map.getCenter(); return { lat: +c.lat().toFixed(5), lon: +c.lng().toFixed(5) }; },
+    setCenter(lat, lon, zoom){ map.setCenter({ lat, lng: lon }); if (zoom) map.setZoom(zoom); },
+    zoom(){ return map.getZoom(); },
+    setSatellite(on){ map.setMapTypeId(on ? 'hybrid' : 'roadmap'); },
+  };
+};
+})();
