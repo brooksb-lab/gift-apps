@@ -4,6 +4,7 @@
 const B = window.Base, { $, $$, esc, MS, MF, ML, ymd, parse, fmtDay, fmtRange, nextSaturday, miles, toast } = B;
 const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
+B.watchDay(() => ymd(new Date()));
 
 const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans'] });
 const cloud = B.cloud.setup(store, { app: 'marsh-light', ns: 'ml' });
@@ -148,9 +149,7 @@ function openSpot(id, fly){
       b.querySelectorAll('[data-plan]').forEach(x => x.onclick = () => openPlan(x.dataset.plan));
       if (s.mine){
         b.querySelector('#editbtn').onclick = () => openPlaceForm(s);
-        B.confirmTap(b.querySelector('#delbtn'), 'Tap again to remove', () => {
-          if (store.remove('places', s.doc)){ toast('Removed'); B.sheet.close(); }
-        });
+        b.querySelector('#delbtn').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'places', s.doc, s.short || s.name); };
       }
     });
 }
@@ -317,7 +316,7 @@ function renderCal(){
   const good = allSpots().filter(s => inSeason(s, m+1));
   const chips = (r, t) => { const xs = good.filter(s => s.region === r); if (r!=='us') xs.sort((a,b)=>miles(HOME,a)-miles(HOME,b)); return xs.length ? '<div class="grp">'+t+'</div><div class="chips">'+xs.map(s=>'<button class="chip" data-id="'+esc(s.id)+'">'+esc(s.short || s.name)+(r!=='us'?'<small>'+Math.round(miles(HOME,s))+' mi</small>':'')+'</button>').join('')+'</div>' : ''; };
   below += '<div class="sec"><h3>Good in '+MF[m]+'</h3>'+(chips('home','Near home')+chips('fl','Florida')+chips('us','Worth a trip') || '<div class="empty">Quiet month.</div>')+'</div>';
-  below += '<div class="note">Saved on this phone. <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
+  below += '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
 
   const c = $('#cal');
   c.innerHTML = '<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
@@ -357,7 +356,7 @@ function openPlan(doc){
     () => {
       if (s) weatherSlot(s.lat, s.lon, p.date, 'plwx');
       const sh = $('#pshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot(s.id, true), 300); };
-      B.confirmTap($('#pdel'), 'Tap again to remove', () => { if (store.remove('plans', p.doc)){ toast('Removed'); B.sheet.close(); } });
+      $('#pdel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'plans', p.doc, 'Outing'); };
     });
 }
 
@@ -365,13 +364,13 @@ function openPlan(doc){
 function openData(){
   const np = store.count('places'), no = store.count('plans');
   const what = (np ? np+' place'+(np>1?'s':'') : '') + (np && no ? ' and ' : '') + (no ? no+' outing'+(no>1?'s':'') : '');
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Send to Brooks</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
-    '<div id="cloudbox"></div><div class="grp">Send a file</div>'+
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(cloud.code ? 'Backup' : 'Send to Brooks')+'</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+    '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
     '<p class="p">This makes one file with every place and outing you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
-    '<div class="note">'+(cloud.code ? 'Saved on this phone and backed up online.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>',
+    '<div class="note">'+(cloud.code ? 'Backed up online, and saved on this phone too.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>'+(cloud.code ? '</details>' : '')+B.cloud.versionLine(),
     () => {
       const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());
       $('#dsend').onclick = () => {

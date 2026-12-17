@@ -4,6 +4,7 @@
 const B = window.Base, { $, $$, esc, MF, ymd, parse, fmtDay, nextSaturday, miles, toast } = B;
 const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), TODAY = ymd(NOW);
+B.watchDay(() => ymd(new Date()));
 
 const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs'] });
 const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
@@ -152,7 +153,8 @@ $('#satbtn').onclick = () => { satOn = !satOn; $('#satbtn').classList.toggle('on
 window.addEventListener('resize', moveInd);
 
 /* ---------- wind-first weather ---------- */
-const windLevel = mph => mph < 8 ? 0 : mph < 14 ? 1 : mph < 21 ? 2 : 3;
+// Gusts count: a 6 mph day with 26 mph gusts is not calm on a putt.
+const windLevel = (mph, gust) => Math.max(mph < 8 ? 0 : mph < 14 ? 1 : mph < 21 ? 2 : 3, gust == null ? 0 : gust < 18 ? 0 : gust < 28 ? 1 : gust < 36 ? 2 : 3);
 const WIND_WORD = ['Calm', 'Breezy', 'Windy', 'Very windy'];
 const hr12 = h => (h % 12 || 12) + (h < 12 ? ' am' : ' pm');
 const hrShort = h => (h % 12 || 12) + (h < 12 ? 'a' : 'p');
@@ -180,7 +182,7 @@ function calmest(hours, from, to){
 function windHTML(w, hours, date){
   let h = '<div class="wind">';
   if (w.fc){
-    const lv = windLevel(w.fc.wind), dir = B.weather.compass(w.fc.dir);
+    const lv = windLevel(w.fc.wind, w.fc.gust), dir = B.weather.compass(w.fc.dir);
     h += '<div class="wind-top">'+(w.fc.dir != null ? arrow(w.fc.dir) : '')+
       '<div><div class="wind-big">'+w.fc.wind+' <small>mph'+(dir ? ' from the '+dir : '')+'</small></div>'+
       '<div style="font-size:14px;color:var(--muted)">'+(w.fc.gust > w.fc.wind + 4 ? 'Gusts to '+w.fc.gust+' mph' : 'Steady')+'</div></div>'+
@@ -253,9 +255,7 @@ function openCourse(id, fly){
       b.querySelectorAll('[data-ev]').forEach(x => x.onclick = () => openEvent(x.dataset.ev));
       if (c.mine){
         b.querySelector('#editbtn').onclick = () => openCourseForm(c);
-        B.confirmTap(b.querySelector('#delbtn'), 'Tap again to remove', () => {
-          if (store.remove('courses', c.doc)){ toast('Removed'); B.sheet.close(); }
-        });
+        b.querySelector('#delbtn').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'courses', c.doc, c.short || c.name); };
       }
     });
 }
@@ -410,10 +410,11 @@ async function loadWeek(){
   const k = 'dg:week:'+TODAY;
   try { const hit = JSON.parse(localStorage.getItem(k)); if (hit && Date.now() - hit.at < 3*36e5){ week = hit.days; return; } } catch(e){}
   try {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 8000);
     const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude='+HOME.lat+'&longitude='+HOME.lon+
       '&daily=wind_speed_10m_max,wind_gusts_10m_max,precipitation_probability_max,temperature_2m_max'+
-      '&hourly=wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7');
-    const j = await r.json(), d = j.daily;
+      '&hourly=wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=7', { signal: ac.signal });
+    const j = await r.json(), d = j.daily; clearTimeout(timer);
     // Daytime wind (8 am to 5 pm) matters more than the daily max, which is often mid-afternoon or overnight.
     const dayWind = date => { const xs = j.hourly.time.map((t,i) => [t, j.hourly.wind_speed_10m[i]]).filter(([t]) => t.startsWith(date) && +t.slice(11,13) >= 8 && +t.slice(11,13) <= 17).map(x => x[1]);
       return xs.length ? Math.round(xs.reduce((a,b) => a+b, 0)/xs.length) : null; };
@@ -426,12 +427,13 @@ async function loadWeek(){
 }
 function weekHTML(){
   if (!week) return '<div class="sec"><h3>Wind this week</h3><div class="empty">No signal for the forecast right now.</div></div>';
-  const score = d => d.wind + 0.3*d.gust + (d.pop||0)/10;
-  const best = week.slice().sort((a,b) => score(a) - score(b))[0];
-  return '<div class="sec"><h3>Wind this week</h3><div class="list">'+week.map(d =>
-    '<button class="row" data-wd="'+d.date+'"><span class="mk" style="background:'+['var(--short)','#C9B84A','var(--accent)','var(--warn)'][windLevel(d.wind)]+'"></span>'+
+  const days = week.filter(d => d.date >= TODAY);
+  const score = d => d.wind + 0.6*d.gust + (d.pop||0)/10;
+  const best = days.slice().sort((a,b) => score(a) - score(b))[0];
+  return '<div class="sec"><h3>Wind this week</h3><div class="list">'+days.map(d =>
+    '<button class="row" data-wd="'+d.date+'"><span class="mk" style="background:'+['var(--short)','#C9B84A','var(--accent)','var(--warn)'][windLevel(d.wind, d.gust)]+'"></span>'+
     '<span class="tx"><span class="t">'+(d.date === TODAY ? 'Today' : fmtDay(d.date))+(d === best ? ' <span class="badge">BEST DAY</span>' : '')+'</span><br>'+
-    '<span class="s">'+WIND_WORD[windLevel(d.wind)]+', gusts '+d.gust+' · rain '+d.pop+'% · '+d.hi+'°</span></span><span class="dt">'+d.wind+' mph</span></button>').join('')+
+    '<span class="s">'+WIND_WORD[windLevel(d.wind, d.gust)]+', gusts '+d.gust+' · rain '+d.pop+'% · '+d.hi+'°</span></span><span class="dt">'+d.wind+' mph</span></button>').join('')+
     '</div><div class="note" style="margin-top:6px">Daytime wind near home. Tap a day to plan a round.</div></div>';
 }
 function renderCal(){
@@ -464,7 +466,7 @@ function renderCal(){
       (list.map(evRow).join('') || '<div class="empty">None posted yet within two hours.</div>')+'</div>'+
       '<div class="note" style="margin-top:6px">PDGA events within about two hours'+(eventsAt ? ', updated '+fmtDay(eventsAt.slice(0,10)) : '')+'.</div></div>';
   }
-  below += '<div class="note">Saved on this phone. <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
+  below += '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
 
   const c = $('#cal');
   c.innerHTML = (isThisMonth ? weekHTML() : '')+
@@ -594,6 +596,20 @@ function finishCard(doc, c){
   toast(isBest ? 'New personal best at '+(c ? c.short || c.name : 'this course') : 'Round saved: '+relText(cardTotals(card).rel));
   openRound(doc);
 }
+// iPhone ignores vibrate, so a moment gets a soft two-note chime (quiet, and silent if sound is off).
+let actx = null;
+function chime(level){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = level >= 3 ? [659, 784, 988, 1319] : level === 2 ? [659, 880, 1175] : [784, 1047];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * 0.09;
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + 0.4);
+    });
+  } catch(e){}
+}
 function celebrate(text, n){
   const box = document.createElement('div'); box.className = 'confetti';
   const colors = ['#E8682A', '#2F6B45', '#8FA86A', '#F3C14B', '#2E5E8E'];
@@ -604,7 +620,7 @@ function celebrate(text, n){
   }
   const t = document.createElement('div'); t.className = 'cele'; t.textContent = text; box.appendChild(t);
   document.body.appendChild(box);
-  if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch(e){}
+  chime(n >= 40 ? 3 : n >= 30 ? 2 : 1);
   setTimeout(() => box.remove(), 2200);
 }
 function openRound(doc){
@@ -624,7 +640,7 @@ function openRound(doc){
       const rc = $('#rcar'); if (rc) rc.onclick = () => sendToCar(c);
       const rk = $('#rcard'); if (rk) rk.onclick = () => openCard(r.doc);
       const ss = $('#rss'); if (ss) ss.onclick = () => { if (store.put('rounds', r.doc, { score: $('#rsc').value.trim() })){ toast('Saved'); B.sheet.close(); } };
-      B.confirmTap($('#rdel'), 'Tap again to remove', () => { if (store.remove('rounds', r.doc)){ toast('Removed'); B.sheet.close(); } });
+      $('#rdel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'rounds', r.doc, 'Round'); };
     });
 }
 
@@ -633,13 +649,13 @@ function openData(){
   const nf = store.count('favs'), nc = store.count('courses'), nr = store.count('rounds');
   const parts = [nf && nf+' favorite'+(nf>1?'s':''), nc && nc+' course'+(nc>1?'s':''), nr && nr+' round'+(nr>1?'s':'')].filter(Boolean);
   const what = parts.length > 1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Send to Brooks</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
-    '<div id="cloudbox"></div><div class="grp">Send a file</div>'+
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(cloud.code ? 'Backup' : 'Send to Brooks')+'</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+    '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
     '<p class="p">This makes one file with your favorites, the courses you\'ve added and your rounds. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Chains file</button></div>'+
-    '<div class="note">'+(cloud.code ? 'Saved on this phone and backed up online.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>',
+    '<div class="note">'+(cloud.code ? 'Backed up online, and saved on this phone too.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>'+(cloud.code ? '</details>' : '')+B.cloud.versionLine(),
     () => {
       const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());
       $('#dsend').onclick = () => {
@@ -721,7 +737,7 @@ function openDisc(id){
     b => {
       b.querySelector('#dinbag').onchange = e => { store.put('discs', id, { inBag: e.target.checked }); toast(e.target.checked ? 'In the bag' : 'On the shelf'); renderBag(); };
       b.querySelector('#dedit').onclick = () => openDiscForm(id);
-      b.querySelector('#ddel').onclick = () => { if (confirm('Remove '+d.name+'?')){ store.remove('discs', id); B.sheet.close(); renderBag(); toast('Removed'); } };
+      b.querySelector('#ddel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'discs', id, d.name, renderBag); };
     });
 }
 function flightWords(d){

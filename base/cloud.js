@@ -24,6 +24,9 @@ B.cloud = {
   },
   clean(code){ return String(code || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); },
   valid(code){ return /^[a-z]+-[a-z]+-[a-z]+-\d{4}$/.test(code); },
+  // "eagle-cliff-pine-6470" read out loud: "eagle cliff pine 6470". Typing it with spaces works too.
+  spoken(code){ return String(code || '').replace(/-/g, ' '); },
+  versionLine(){ const v = (window.APP_CONFIG || {}).version; return v ? '<div class="note ver">Version '+B.esc(v)+'</div>' : ''; },
 
   // Returns a controller for one app's store: { status, code, start(code), link(), onStatus }
   setup(store, { app, ns, base }){
@@ -45,6 +48,7 @@ B.cloud = {
     const set = (s, e) => { ctl.status = s; ctl.error = e || ''; if (ctl.onStatus) try { ctl.onStatus(s); } catch(x){} };
     async function connect(){
       if (store.isConnected()) return true;
+      if (navigator.onLine === false){ set('offline'); return false; } // the 'online' listener connects later
       set('connecting');
       try {
         const { appMod, fsMod } = await sdk();
@@ -54,6 +58,7 @@ B.cloud = {
         if (cfg.emulator) try { fsMod.connectFirestoreEmulator(db, 'localhost', cfg.emulator); } catch(e){} // local testing only
         const space = app + '-' + ctl.code;
         const adapter = {
+          id: space,
           async push(col, records){
             for (let i = 0; i < records.length; i += 400){
               const batch = fsMod.writeBatch(db);
@@ -98,14 +103,14 @@ B.cloud = {
     if (!ctl.code){
       el.innerHTML = '<div class="grp" style="margin-top:4px">Cloud backup</div>'+
         '<p class="p">Keep everything safe online, the same on every phone, car or computer you use.</p>'+
-        '<div class="acts" style="margin-top:0"><button class="btn pri" id="cbon">Turn on backup</button><button class="btn" id="cbhave">I have a code</button></div>';
+        '<div class="acts" style="margin-top:0"><button class="btn pri" id="cbon">Turn on backup</button><button class="btn" id="cbhave">Type a code</button></div>';
       el.querySelector('#cbon').onclick = async () => {
         el.querySelector('#cbon').textContent = 'Turning on…';
         try { await ctl.start(B.cloud.newCode()); } catch(e){ B.toast(e.message); }
         rerender();
       };
       el.querySelector('#cbhave').onclick = () => {
-        el.querySelector('.acts').outerHTML = '<label class="field"><span>Your code</span><input id="cbcode" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="heron-maple-cove-4729"></label>'+
+        el.querySelector('.acts').outerHTML = '<label class="field"><span>Your code</span><input id="cbcode" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="heron maple cove 4729"></label>'+
           '<div class="acts" style="margin-top:0"><button class="btn pri" id="cbgo">Connect</button></div>';
         el.querySelector('#cbgo').onclick = async () => {
           try { await ctl.start(el.querySelector('#cbcode').value); B.toast('Connected'); } catch(e){ B.toast(e.message); }
@@ -118,13 +123,14 @@ B.cloud = {
       offline: 'No signal. Saved on this phone; it backs up when you\'re online.', error: 'Couldn\'t reach the backup. Saved on this phone for now.' }[ctl.status] || 'Saved on this phone.';
     el.innerHTML = '<div class="grp">Cloud backup</div>'+
       '<p class="p">'+st+'</p>'+
-      '<div class="tip"><b>Your code</b><br><span style="font-size:18px;font-weight:600;letter-spacing:.02em">'+esc(ctl.code)+'</span><br>'+
-      'Use it on a new phone, in the car, or on a computer to see the same things.</div>'+
-      '<div class="acts"><button class="btn" id="cblink">Share link to another device</button></div>';
+      '<div class="tip codebox"><b>Your code</b><div class="code">'+esc(B.cloud.spoken(ctl.code))+'</div>'+
+      'On another phone, open the app from its Home Screen icon, tap Backup, then Type a code. On a computer or in the car, the link works too.</div>'+
+      '<div class="acts"><button class="btn" id="cblink">Send the code</button></div>';
     el.querySelector('#cblink').onclick = () => {
-      const url = ctl.link();
-      if (navigator.share) navigator.share({ title: document.title, text: 'Open this to see the same things on another device:', url }).catch(() => {});
-      else { navigator.clipboard && navigator.clipboard.writeText(url); B.toast('Link copied'); }
+      const url = ctl.link(), words = B.cloud.spoken(ctl.code);
+      const text = 'Backup code: ' + words + '\nIn the app on a phone: Backup, Type a code. On a computer or in the car, open this link:';
+      if (navigator.share) navigator.share({ title: document.title, text, url }).catch(() => {});
+      else { navigator.clipboard && navigator.clipboard.writeText(text + ' ' + url); B.toast('Code and link copied'); }
     };
     if (ctl.status === 'error' || ctl.status === 'offline'){
       el.querySelector('.acts').insertAdjacentHTML('beforeend', '<button class="btn" id="cbretry">Try again</button>');

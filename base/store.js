@@ -42,24 +42,33 @@ B.createStore = function({ app, ns, collections }){
     all(col){ return Object.values(data[col]).filter(r => !r.deleted); },
     get(col, id){ const r = data[col][id]; return r && !r.deleted ? r : null; },
     count(col){ return store.all(col).length; },
+    // Memory only keeps a change once it's saved on the phone. If the save fails, it's rolled back.
     put(col, id, fields){
       id = id || B.newId();
-      const r = Object.assign({}, data[col][id] || {}, fields, { id, updated: Date.now() });
+      const prev = data[col][id];
+      const r = Object.assign({}, prev || {}, fields, { id, updated: Date.now() });
       delete r.deleted;
       data[col][id] = r;
-      if (!write()) return null;
+      if (!write()){ if (prev) data[col][id] = prev; else delete data[col][id]; return null; }
       emit();
       if (cloud) cloud.push(col, [r]).catch(() => {});
       return id;
     },
     remove(col, id){
-      if (!data[col][id]) return true;
+      const prev = data[col][id];
+      if (!prev) return true;
       const r = { id, deleted: true, updated: Date.now() };
       data[col][id] = r;
-      if (!write()) return false;
+      if (!write()){ data[col][id] = prev; return false; }
       emit();
       if (cloud) cloud.push(col, [r]).catch(() => {});
       return true;
+    },
+    // Undo a remove: put back what was there, with a fresh time so it wins every merge.
+    restore(col, rec){
+      if (!rec || !rec.id) return null;
+      const f = Object.assign({}, rec); delete f.deleted; delete f.updated;
+      return store.put(col, rec.id, f);
     },
 
     /* ---------- one file with everything added on this phone ---------- */
@@ -90,8 +99,18 @@ B.createStore = function({ app, ns, collections }){
          push(col, records) -> Promise         // upsert, tombstones included
          subscribe(col, onRecords) -> unsubscribe  // onRecords(records) with every remote record
        } */
+    // Only records changed since the last good upload to this backup go up. A new code starts at 0,
+    // so everything goes up once. Each mark is set only after its upload worked.
     async connect(adapter){
-      for (const c of collections) await adapter.push(c, Object.values(data[c]));
+      const space = adapter.id || 'cloud';
+      data.synced = data.synced || {};
+      const mark = data.synced[space] = data.synced[space] || {};
+      for (const c of collections){
+        const since = +mark[c] || 0, started = Date.now();
+        const recs = Object.values(data[c]).filter(r => (+r.updated || 0) > since);
+        if (recs.length) await adapter.push(c, recs);
+        mark[c] = started; write();
+      }
       cloud = adapter;
       collections.forEach(c => adapter.subscribe(c, recs => {
         let changed = 0;

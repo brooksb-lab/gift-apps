@@ -8,4 +8,7 @@ if (firebase){
   const keep = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'emulator'];
   firebase = Object.fromEntries(keep.filter(k => firebase[k]).map(k => [k, firebase[k]]));
 }
-process.stdout.write('window.APP_CONFIG = ' + JSON.stringify({ mapsKey: key, firebase }) + ';\n');
+// A short build label for the Backup screen, so Brooks can tell which build a phone has.
+const sha = (process.env.GITHUB_SHA || '').slice(0, 7);
+const version = new Date().toISOString().slice(5, 10).replace('-', '.') + (sha ? ' · ' + sha : ' · local');
+process.stdout.write('window.APP_CONFIG = ' + JSON.stringify({ mapsKey: key, firebase, version }) + ';\n');

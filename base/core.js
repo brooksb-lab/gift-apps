@@ -31,9 +31,39 @@ B.miles = (a, b) => {
 B.directions = (lat, lon, query) => 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query || (lat.toFixed(5)+','+lon.toFixed(5)));
 
 /* ---------- toast ---------- */
-B.toast = msg => {
-  const t = B.$('#toast'); t.textContent = msg; t.classList.add('on');
-  clearTimeout(B.toast.t); B.toast.t = setTimeout(() => t.classList.remove('on'), 2600);
+// toast('Saved') or toast('Removed', { action: 'Undo', run: fn }). With an action it stays 5 seconds.
+B.toast = (msg, opt) => {
+  const t = B.$('#toast');
+  t.textContent = '';
+  const span = document.createElement('span'); span.textContent = msg; t.appendChild(span);
+  t.classList.toggle('act', !!(opt && opt.run));
+  if (opt && opt.run){
+    const b = document.createElement('button'); b.textContent = opt.action || 'Undo';
+    b.onclick = () => { t.classList.remove('on'); clearTimeout(B.toast.t); opt.run(); };
+    t.appendChild(b);
+  }
+  t.classList.add('on');
+  clearTimeout(B.toast.t); B.toast.t = setTimeout(() => t.classList.remove('on'), opt && opt.run ? 5000 : 2800);
+};
+// The one way things are removed in both apps: gone right away, with 5 seconds to undo.
+B.removeWithUndo = (store, col, id, what, after) => {
+  const keep = store.get(col, id);
+  if (!store.remove(col, id)) return false;
+  if (after) after();
+  B.toast((what ? what + ' removed' : 'Removed'), { action: 'Undo', run: () => { store.restore(col, keep); B.toast('Back again'); if (after) after(); } });
+  return true;
+};
+// A Home Screen app can stay open for days. When the date changes, reload the next time
+// it comes to the front with no card open, so "today" and the month are always right.
+B.watchDay = ymdNow => {
+  const start = ymdNow();
+  const check = () => {
+    if (document.visibilityState !== 'visible' || ymdNow() === start) return;
+    if (document.querySelector('#sheet.on')) return;
+    location.reload();
+  };
+  document.addEventListener('visibilitychange', check);
+  setInterval(check, 60000);
 };
 
 /* ---------- bottom sheet ---------- */
