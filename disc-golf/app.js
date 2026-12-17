@@ -19,10 +19,22 @@ function cleanCourse(d){
     note:String(d.note||'').slice(0,600), holes, lat, lon, layouts:[], amen:[],
     drive: Math.round(miles(HOME, { lat, lon }) * 1.5 + 5) };
 }
+function cleanCard(c){
+  if (!c || !Array.isArray(c.par) || !Array.isArray(c.s)) return null;
+  const n = Math.min(36, c.par.length);
+  return { par: c.par.slice(0, n).map(x => Math.max(2, Math.min(6, +x || 3))), s: c.s.slice(0, n).map(x => x == null ? null : Math.max(1, Math.min(15, +x || 0)) || null) };
+}
+function cardTotals(card){
+  let strokes = 0, par = 0, played = 0;
+  card.s.forEach((x, i) => { if (x){ strokes += x; par += card.par[i]; played++; } });
+  return { strokes, rel: strokes - par, played };
+}
+const relText = n => n === 0 ? 'E' : (n > 0 ? '+' + n : String(n));
 function cleanRound(d){
   if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
   return { doc:d.id, course:String(d.course||''), courseName:String(d.courseName||'').slice(0,80), date:d.date,
-    layout:String(d.layout||'').slice(0,60), note:String(d.note||'').slice(0,200), score:String(d.score||'').slice(0,12) };
+    layout:String(d.layout||'').slice(0,60), note:String(d.note||'').slice(0,200), score:String(d.score||'').slice(0,12),
+    card: cleanCard(d.card), wx: d.wx && typeof d.wx === 'object' ? d.wx : null, done: !!d.done };
 }
 function loadFromStore(){
   mine = store.all('courses').map(cleanCourse).filter(Boolean);
@@ -229,13 +241,14 @@ function openCourse(id, fly){
     (bits.length ? '<div class="small">'+bits.join(' · ')+'</div>' : '')+
     (c.udisc ? '<div class="small">Rated by '+(c.ratings||0).toLocaleString('en-US')+' players. <a href="https://udisc.com/courses/'+esc(c.udisc)+'" target="_blank" rel="noopener">Hole maps on UDisc</a></div>' : '')+
     '<div class="acts" id="courseacts"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan a round</button></div>'+
-    '<div class="acts" style="margin-top:8px"><button class="btn" id="carbtn">'+CAR+'Send to Tesla</button></div>'+
+    '<div class="acts" style="margin-top:8px"><button class="btn" id="carbtn">'+CAR+'Send to Tesla</button><button class="btn pri" id="playbtn">Keep score</button></div>'+
     (c.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
     b => {
       windSlot(c.lat, c.lon, TODAY, 'cwx');
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); b.querySelector('#favbtn').classList.toggle('on', isFav(c)); };
       b.querySelector('#planbtn').onclick = () => inlineRound(c);
       b.querySelector('#carbtn').onclick = () => sendToCar(c);
+      b.querySelector('#playbtn').onclick = () => startScore(c);
       b.querySelectorAll('[data-round]').forEach(x => x.onclick = () => openRound(x.dataset.round));
       b.querySelectorAll('[data-ev]').forEach(x => x.onclick = () => openEvent(x.dataset.ev));
       if (c.mine){
@@ -494,19 +507,121 @@ function roundRow(r){
   const sub = [r.layout, r.score && 'Score '+r.score, r.note].filter(Boolean).map(esc).join(' · ');
   return '<button class="row" data-round="'+esc(r.doc)+'"><span class="mk" style="background:var(--'+(r.date < TODAY ? 'short' : 'pri')+')"></span><span class="tx"><span class="t">'+esc(c ? c.name : r.courseName)+'</span>'+(sub?'<br><span class="s">'+sub+'</span>':'')+'</span><span class="dt">'+fmtDay(r.date)+'</span></button>';
 }
+/* ---------- scorecard ---------- */
+// Hole by hole. Par defaults to 3 and is one tap to change. The round also keeps
+// the wind and temperature at tee-off, so scores can be read against conditions later.
+function cardSummary(r){
+  const t = cardTotals(r.card), best = bestFor(r.course, r);
+  const dots = r.card.s.map((x, i) => '<i class="'+scoreCls(x, r.card.par[i])+'"></i>').join('');
+  return '<div class="cardsum"><div><b>'+relText(t.rel)+'</b><span>'+t.strokes+' throws · '+t.played+' of '+r.card.s.length+' holes</span></div>'+
+    (r.wx ? '<div class="wxsnap">'+r.wx.wind+' mph '+(B.weather.compass(r.wx.dir)||'')+' · '+r.wx.t+'°</div>' : '')+
+    '<div class="holedots">'+dots+'</div>'+(best && best.doc === r.doc && t.played === r.card.s.length && rounds.filter(x => x.course === r.course && x.card && x.card.s.every(Boolean)).length > 1 ? '<div class="pb">Personal best here</div>' : '')+'</div>';
+}
+function scoreCls(x, p){ if (!x) return ''; const d = x - p; return x === 1 ? 'ace' : d <= -1 ? 'birdie' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'double'; }
+function bestFor(courseId, except){
+  const done = rounds.filter(r => r.course === courseId && r.card && r.card.s.every(Boolean));
+  if (!done.length) return null;
+  return done.slice().sort((a, b) => cardTotals(a.card).rel - cardTotals(b.card).rel)[0];
+}
+async function snapWeather(c){
+  try {
+    const hours = await B.weather.hours(c.lat, c.lon, TODAY); if (!hours) return null;
+    const h = new Date().getHours(), x = hours.find(y => y.h === h) || hours[0];
+    return { wind: x.wind, gust: x.gust, dir: x.dir, t: x.t, pop: x.pop, at: Date.now() };
+  } catch(e){ return null; }
+}
+async function startScore(c){
+  // Reuse today's round at this course if there is one, else start one.
+  let r = rounds.find(x => x.course === c.id && x.date === TODAY && !x.done);
+  let id = r ? r.doc : null;
+  const n = c.holes || 18;
+  const fields = {};
+  if (!r || !r.card) fields.card = { par: Array(n).fill(3), s: Array(n).fill(null) };
+  if (!r) Object.assign(fields, { course: c.id, courseName: c.name, date: TODAY, layout: '', note: '', created: Date.now() });
+  id = store.put('rounds', id, fields);
+  if (!id) return;
+  openCard(id);
+  if (!r || !r.wx){ const wx = await snapWeather(c); if (wx) store.put('rounds', id, { wx }); }
+}
+let cardHole = 0;
+function openCard(doc, hole){
+  const r = rounds.find(x => x.doc === doc) || cleanRound(Object.assign({ id: doc }, store.get('rounds', doc) || {}));
+  if (!r || !r.card) return;
+  const c = courseById(r.course), card = r.card, n = card.s.length;
+  if (hole == null) hole = Math.max(0, card.s.findIndex(x => !x)); if (hole < 0) hole = 0;
+  cardHole = Math.min(hole, n - 1);
+  const draw = () => {
+    const i = cardHole, x = card.s[i], p = card.par[i], t = cardTotals(card);
+    const word = x ? ({ ace:'Ace!', birdie: x - p <= -2 ? 'Eagle' : 'Birdie', par:'Par', bogey:'Bogey', double: '+' + (x - p) })[scoreCls(x, p)] : 'Tap + to score';
+    $('#sc').innerHTML =
+      '<div class="sc-top"><div><div class="sc-hole">Hole '+(i + 1)+'<small> of '+n+'</small></div>'+
+      '<button class="sc-par" id="scpar">Par '+p+'</button></div>'+
+      '<div class="sc-tot"><b>'+relText(t.rel)+'</b><span>'+(t.played ? 'through '+t.played : 'let\'s go')+'</span></div></div>'+
+      '<div class="sc-main"><button class="sc-btn" id="scm" aria-label="One less">−</button>'+
+      '<div class="sc-num '+scoreCls(x, p)+'"><span id="scn">'+(x || '–')+'</span><small>'+word+'</small></div>'+
+      '<button class="sc-btn plus" id="scp" aria-label="One more">+</button></div>'+
+      '<div class="sc-strip">'+card.s.map((y, j) => '<button data-h="'+j+'" class="'+scoreCls(y, card.par[j])+(j === i ? ' on' : '')+'">'+(j + 1)+'</button>').join('')+'</div>'+
+      '<div class="acts"><button class="btn" id="scprev"'+(i ? '' : ' disabled')+'>Back</button>'+
+      (i < n - 1 ? '<button class="btn pri" id="scnext">Next hole</button>' : '<button class="btn pri" id="scdone">Finish round</button>')+'</div>';
+    const save = () => store.put('rounds', doc, { card: { par: card.par.slice(), s: card.s.slice() }, score: relText(cardTotals(card).rel) });
+    const bump = d => {
+      const before = card.s[i];
+      card.s[i] = Math.max(1, Math.min(15, (before || (d > 0 ? p - 1 : p + 1)) + d));
+      save(); draw();
+      const cls = scoreCls(card.s[i], p);
+      if (cls === 'ace') celebrate('ACE!', 40); else if (cls === 'birdie') celebrate(card.s[i] - p <= -2 ? 'Eagle!' : 'Birdie!', 18);
+    };
+    $('#scm').onclick = () => bump(-1);
+    $('#scp').onclick = () => bump(1);
+    $('#scpar').onclick = () => { card.par[i] = p >= 5 ? 3 : p + 1; save(); draw(); };
+    $$('#sc .sc-strip button').forEach(b => b.onclick = () => { cardHole = +b.dataset.h; draw(); });
+    const pv = $('#scprev'); if (pv) pv.onclick = () => { cardHole = Math.max(0, i - 1); draw(); };
+    const nx = $('#scnext'); if (nx) nx.onclick = () => { if (!card.s[i]){ card.s[i] = p; save(); } cardHole = i + 1; draw(); };
+    const dn = $('#scdone'); if (dn) dn.onclick = () => finishCard(doc, c);
+    const strip = $('#sc .sc-strip button.on'); if (strip) strip.scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ' · '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div></div>'+X+'</div><div id="sc"></div>', draw);
+}
+function finishCard(doc, c){
+  const rec = store.get('rounds', doc); if (!rec) return;
+  const card = cleanCard(rec.card); if (!card) return;
+  card.s = card.s.map((x, i) => x || card.par[i]);
+  store.put('rounds', doc, { card, score: relText(cardTotals(card).rel), done: true });
+  const best = bestFor(rec.course);
+  const isBest = best && best.doc === doc && rounds.filter(r => r.course === rec.course && r.card && r.card.s.every(Boolean)).length > 1;
+  if (isBest) celebrate('Personal best!', 50);
+  toast(isBest ? 'New personal best at '+(c ? c.short || c.name : 'this course') : 'Round saved: '+relText(cardTotals(card).rel));
+  openRound(doc);
+}
+function celebrate(text, n){
+  const box = document.createElement('div'); box.className = 'confetti';
+  const colors = ['#E8682A', '#2F6B45', '#8FA86A', '#F3C14B', '#2E5E8E'];
+  for (let k = 0; k < n; k++){
+    const i = document.createElement('i');
+    i.style.cssText = 'left:'+(10 + Math.random()*80)+'%;background:'+colors[k % colors.length]+';animation-delay:'+(Math.random()*0.25)+'s;--dx:'+((Math.random()-0.5)*160)+'px;--r:'+(Math.random()*720-360)+'deg';
+    box.appendChild(i);
+  }
+  const t = document.createElement('div'); t.className = 'cele'; t.textContent = text; box.appendChild(t);
+  document.body.appendChild(box);
+  if (navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch(e){}
+  setTimeout(() => box.remove(), 2200);
+}
 function openRound(doc){
   const r = rounds.find(x => x.doc === doc); if (!r) return;
   const c = courseById(r.course), done = r.date <= TODAY;
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date, true)+(r.layout?' · '+esc(r.layout):'')+'</div></div>'+X+'</div>'+
     (r.note ? '<p class="p">'+esc(r.note)+'</p>' : '')+
     (c && r.date >= TODAY ? '<div id="rwx"></div>' : '')+
-    (done ? '<label class="field"><span>How did it go? Score (optional)</span><div class="score"><input id="rsc" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn pri" id="rss" style="flex:none;width:auto;padding:0 18px">Save</button></div></label>' : '')+
+    (r.card ? cardSummary(r) : '')+
+    (done && c ? '<div class="acts"><button class="btn pri" id="rcard">'+(r.card ? (r.done ? 'Open scorecard' : 'Keep scoring') : 'Keep score hole by hole')+'</button></div>' : '')+
+    (done && !r.card ? '<label class="field"><span>Or just the total (optional)</span><div class="score"><input id="rsc" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn pri" id="rss" style="flex:none;width:auto;padding:0 18px">Save</button></div></label>' : '')+
     '<div class="acts">'+(c?'<button class="btn" id="rshow">Show on map</button><button class="btn" id="rcar">'+CAR+'Send to Tesla</button>':'')+'</div>'+
     '<div class="acts"><button class="btn warn" id="rdel">Remove round</button></div>',
     () => {
       if (c && r.date >= TODAY) windSlot(c.lat, c.lon, r.date, 'rwx');
       const sh = $('#rshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
       const rc = $('#rcar'); if (rc) rc.onclick = () => sendToCar(c);
+      const rk = $('#rcard'); if (rk) rk.onclick = () => openCard(r.doc);
       const ss = $('#rss'); if (ss) ss.onclick = () => { if (store.put('rounds', r.doc, { score: $('#rsc').value.trim() })){ toast('Saved'); B.sheet.close(); } };
       B.confirmTap($('#rdel'), 'Tap again to remove', () => { if (store.remove('rounds', r.doc)){ toast('Removed'); B.sheet.close(); } });
     });
