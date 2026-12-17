@@ -5,7 +5,7 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 | App | For | Folder | Live |
 |---|---|---|---|
 | Marsh Light | Mom: wildlife and bird photography spots | `marsh-light/` | https://brooksb-lab.github.io/gift-apps/marsh-light/ |
-| Disc golf (name TBD) | Dad | `disc-golf/` | not started, waiting on his courses |
+| Chains | Dad: disc golf courses near home, wind for the day he plays | `disc-golf/` | https://brooksb-lab.github.io/gift-apps/disc-golf/ |
 
 ## Layout
 - `base/`: shared code. `core.js` (sheet, tabs, toast, dates, share/import files), `store.js` (saved on the phone, export/import, cloud sync hook), `gmap.js` (Google Maps with HTML pins), `weather.js` (forecast + sunrise/sunset), `sw-core.js` (offline), `base.css` (layout, themed by CSS variables).
@@ -25,14 +25,18 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 - "Bring in a Marsh Light file" on any copy merges a file in. Brooks uses this on his copy.
 - Later, Firebase: write an adapter with `push(col, records)` and `subscribe(col, cb)` and call `store.connect(adapter)`. It uploads everything on the phone first, then listens. See `base/store.js`.
 
+## Chains courses
+18 public courses within about an hour's drive of home (Bellaggio, Lake Worth), from UDisc listings in Dec 2026: holes, tee sets and lengths, baskets, restrooms, rating, and a link to UDisc hole maps. Drive times are rough, without traffic. Left out: Keiser University and Beachside Rehab (not open to the public), and everything past about an hour (Bamford, Brian Piccolo, Markham, Rotary, McCarty). To add one, add an entry to `disc-golf/data.js`; `check.mjs` fails on a drive time over 62 minutes.
+
 ## Weather
+Chains leads with wind: speed, direction, gusts, the calmest two hours of daylight, and the best day this week near home.
 Open-Meteo, free, no key. Forecast up to 15 days out, cached 3 hours. Sunrise, sunset and golden hour are worked out on the phone for any date, in the spot's own time zone.
 
 ## Run locally
 ```bash
 scripts/dev.sh
 ```
-Then open http://localhost:8080/marsh-light/. With a key: `MAPS_KEY=... scripts/dev.sh`.
+Then open http://localhost:8080/marsh-light/ or http://localhost:8080/disc-golf/. With a key: `MAPS_KEY=... scripts/dev.sh`.
 
 ## Deploy
 Push to `main`. The Pages workflow checks the data, writes `config.js` from the secret, and publishes `index.html`, `base/` and the app folders.

@@ -22,4 +22,17 @@ for (const e of EVENTS){
   if ((e.end || e.start) > '2027-05-31') bad('event past May 2027 ' + e.id);
 }
 console.log(`marsh-light: ${SPOTS.length} spots, ${EVENTS.length} events, last ${EVENTS.map(e => e.end || e.start).sort().pop()}`);
+
+const dg = {}; vm.createContext(dg);
+vm.runInContext(readFileSync('disc-golf/data.js', 'utf8') + ';this.COURSES=COURSES;this.HOME=HOME;', dg);
+const cids = new Set();
+for (const c of dg.COURSES){
+  if (cids.has(c.id)) bad('duplicate course ' + c.id); cids.add(c.id);
+  if (!(c.lat > 25.5 && c.lat < 27.6 && c.lon > -80.8 && c.lon < -79.9)) bad('odd coords ' + c.id);
+  if (!c.name || !c.city || !c.note || !(c.holes > 0)) bad('missing text ' + c.id);
+  if (!(c.drive > 0 && c.drive <= 62)) bad('drive time past an hour ' + c.id);
+  if (!c.layouts.length || c.layouts.some(l => !l.n || !(l.ft > 0))) bad('layouts ' + c.id);
+}
+if (dg.COURSES.length < 15) bad('expected at least 15 courses, got ' + dg.COURSES.length);
+console.log(`disc-golf: ${dg.COURSES.length} courses, farthest ${Math.max(...dg.COURSES.map(c => c.drive))} min`);
 process.exit(fail ? 1 : 0);

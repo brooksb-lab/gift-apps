@@ -6,6 +6,6 @@ Read `README.md` first.
 - No build step. Plain HTML, CSS and JS, loaded as scripts. Keep it that way.
 - Shared code goes in `base/`. App look goes in `<app>/theme.css`; app logic and data in `<app>/`. Don't put app-specific logic in `base/`.
 - The Maps key never goes in the repo or in chat. It reaches the site only through the `MAPS_KEY` Actions secret.
-- All apps share the origin `brooksb-lab.github.io`, so every localStorage key and cache name is prefixed per app (`ml:`, `marsh-light-`).
+- All apps share the origin `brooksb-lab.github.io`, so every localStorage key and cache name is prefixed per app (`ml:`, `marsh-light-`; `dg:`, `disc-golf-`).
 - Run `node scripts/check.mjs` before pushing. Test at phone width (375 px).
 - Never drop a user's saved data. Storage format changes need a migration in `base/store.js`.

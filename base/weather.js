@@ -76,12 +76,13 @@ B.weather = {
     if (hit && Date.now() - hit.at < 3*36e5){ out.fc = hit.fc; return out; }
     try {
       const j = await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+
-        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max'+
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant'+
         '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date='+date+'&end_date='+date);
       const d = j && j.daily;
       if (d && d.time && d.time.length){
         out.fc = { label: label(d.weather_code[0]), code: d.weather_code[0], hi: Math.round(d.temperature_2m_max[0]), lo: Math.round(d.temperature_2m_min[0]),
-          pop: d.precipitation_probability_max[0], wind: Math.round(d.wind_speed_10m_max[0]), gust: Math.round(d.wind_gusts_10m_max[0]) };
+          pop: d.precipitation_probability_max[0], wind: Math.round(d.wind_speed_10m_max[0]), gust: Math.round(d.wind_gusts_10m_max[0]),
+          dir: d.wind_direction_10m_dominant ? d.wind_direction_10m_dominant[0] : null };
         cacheSet(k, { at: Date.now(), fc: out.fc });
       }
     } catch(e){
@@ -89,6 +90,26 @@ B.weather = {
     }
     return out;
   },
+  // Hour by hour for one day, local time: [{ h, t, wind, gust, dir, pop, code }]. null if offline or too far out.
+  async hours(lat, lon, date){
+    const days = Math.round((B.parse(date) - B.parse(B.today()))/864e5);
+    if (days < 0 || days > 15) return null;
+    const k = 'hr:'+keyFor(lat, lon)+':'+date;
+    const hit = cacheGet(k);
+    if (hit && Date.now() - hit.at < 3*36e5) return hit.hours;
+    try {
+      const j = await getJSON('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+
+        '&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation_probability,weather_code'+
+        '&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date='+date+'&end_date='+date);
+      const H = j && j.hourly;
+      if (!H || !H.time) return hit ? hit.hours : null;
+      const hours = H.time.map((t, i) => ({ h: +t.slice(11, 13), t: Math.round(H.temperature_2m[i]), wind: Math.round(H.wind_speed_10m[i]),
+        gust: Math.round(H.wind_gusts_10m[i]), dir: H.wind_direction_10m[i], pop: H.precipitation_probability[i], code: H.weather_code[i], label: label(H.weather_code[i]) }));
+      cacheSet(k, { at: Date.now(), hours });
+      return hours;
+    } catch(e){ return hit ? hit.hours : null; }
+  },
+  compass(deg){ return deg == null ? '' : ['N','NE','E','SE','S','SW','W','NW'][Math.round(((deg % 360) + 360) % 360 / 45) % 8]; },
   // A ready-made block for a card. extra(w) can add an app-specific line.
   html(w, extra){
     let h = '<div class="wx">';
