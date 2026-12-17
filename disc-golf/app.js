@@ -54,6 +54,19 @@ async function loadEvents(){
     if (B.tabs.current() === 'cal') renderCal();
   } catch(e){}
 }
+// Send to Tesla: the iPhone share sheet with the course name and a map link.
+// The Tesla app shows up in that list and sends it to the car's navigation.
+function sendToCar(c){
+  const where = c.mine ? c.name : c.name + ', ' + c.city + ', FL';
+  const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.lat.toFixed(5) + ',' + c.lon.toFixed(5));
+  if (navigator.share){
+    navigator.share({ title: c.name, text: where, url }).catch(() => {});
+    try { if (!localStorage.getItem('dg:teslatip')){ localStorage.setItem('dg:teslatip', '1'); toast('Choose Tesla in the list'); } } catch(e){}
+  } else {
+    (navigator.clipboard ? navigator.clipboard.writeText(where + ' ' + url) : Promise.reject()).then(() => toast('Copied. Paste it in the Tesla app.'), () => toast('Sharing isn\'t available here'));
+  }
+}
+const CAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v2H3z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/></svg>';
 function toggleFav(c){
   if (isFav(c)) store.remove('favs', c.id); else store.put('favs', c.id, { name: c.name });
   toast(isFav(c) ? 'Saved to favorites' : 'Removed from favorites');
@@ -216,11 +229,13 @@ function openCourse(id, fly){
     (bits.length ? '<div class="small">'+bits.join(' · ')+'</div>' : '')+
     (c.udisc ? '<div class="small">Rated by '+(c.ratings||0).toLocaleString('en-US')+' players. <a href="https://udisc.com/courses/'+esc(c.udisc)+'" target="_blank" rel="noopener">Hole maps on UDisc</a></div>' : '')+
     '<div class="acts" id="courseacts"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan a round</button></div>'+
+    '<div class="acts" style="margin-top:8px"><button class="btn" id="carbtn">'+CAR+'Send to Tesla</button></div>'+
     (c.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
     b => {
       windSlot(c.lat, c.lon, TODAY, 'cwx');
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); b.querySelector('#favbtn').classList.toggle('on', isFav(c)); };
       b.querySelector('#planbtn').onclick = () => inlineRound(c);
+      b.querySelector('#carbtn').onclick = () => sendToCar(c);
       b.querySelectorAll('[data-round]').forEach(x => x.onclick = () => openRound(x.dataset.round));
       b.querySelectorAll('[data-ev]').forEach(x => x.onclick = () => openEvent(x.dataset.ev));
       if (c.mine){
@@ -486,11 +501,12 @@ function openRound(doc){
     (r.note ? '<p class="p">'+esc(r.note)+'</p>' : '')+
     (c && r.date >= TODAY ? '<div id="rwx"></div>' : '')+
     (done ? '<label class="field"><span>How did it go? Score (optional)</span><div class="score"><input id="rsc" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn pri" id="rss" style="flex:none;width:auto;padding:0 18px">Save</button></div></label>' : '')+
-    '<div class="acts">'+(c?'<button class="btn" id="rshow">Show on map</button><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">Directions</a>':'')+'</div>'+
+    '<div class="acts">'+(c?'<button class="btn" id="rshow">Show on map</button><button class="btn" id="rcar">'+CAR+'Send to Tesla</button>':'')+'</div>'+
     '<div class="acts"><button class="btn warn" id="rdel">Remove round</button></div>',
     () => {
       if (c && r.date >= TODAY) windSlot(c.lat, c.lon, r.date, 'rwx');
       const sh = $('#rshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
+      const rc = $('#rcar'); if (rc) rc.onclick = () => sendToCar(c);
       const ss = $('#rss'); if (ss) ss.onclick = () => { if (store.put('rounds', r.doc, { score: $('#rsc').value.trim() })){ toast('Saved'); B.sheet.close(); } };
       B.confirmTap($('#rdel'), 'Tap again to remove', () => { if (store.remove('rounds', r.doc)){ toast('Removed'); B.sheet.close(); } });
     });
