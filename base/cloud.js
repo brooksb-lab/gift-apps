@@ -96,7 +96,7 @@ B.cloud = {
     if (!ctl.available){ el.innerHTML = ''; return; }
     const esc = B.esc;
     if (!ctl.code){
-      el.innerHTML = '<div class="grp">Cloud backup</div>'+
+      el.innerHTML = '<div class="grp" style="margin-top:4px">Cloud backup</div>'+
         '<p class="p">Keep everything safe online, the same on every phone, car or computer you use.</p>'+
         '<div class="acts" style="margin-top:0"><button class="btn pri" id="cbon">Turn on backup</button><button class="btn" id="cbhave">I have a code</button></div>';
       el.querySelector('#cbon').onclick = async () => {

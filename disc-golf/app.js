@@ -518,11 +518,11 @@ function openData(){
   const parts = [nf && nf+' favorite'+(nf>1?'s':''), nc && nc+' course'+(nc>1?'s':''), nr && nr+' round'+(nr>1?'s':'')].filter(Boolean);
   const what = parts.length > 1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>Send to Brooks</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+    '<div id="cloudbox"></div><div class="grp">Send a file</div>'+
     '<p class="p">This makes one file with your favorites, the courses you\'ve added and your rounds. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Chains file</button></div>'+
-    '<div id="cloudbox"></div>'+
     '<div class="note">'+(cloud.code ? 'Saved on this phone and backed up online.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>',
     () => {
       const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());

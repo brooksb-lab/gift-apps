@@ -366,11 +366,11 @@ function openData(){
   const np = store.count('places'), no = store.count('plans');
   const what = (np ? np+' place'+(np>1?'s':'') : '') + (np && no ? ' and ' : '') + (no ? no+' outing'+(no>1?'s':'') : '');
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>Send to Brooks</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+    '<div id="cloudbox"></div><div class="grp">Send a file</div>'+
     '<p class="p">This makes one file with every place and outing you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
-    '<div id="cloudbox"></div>'+
     '<div class="note">'+(cloud.code ? 'Saved on this phone and backed up online.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>',
     () => {
       const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());
