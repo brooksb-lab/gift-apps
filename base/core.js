@@ -120,7 +120,7 @@ B.confirmTap = (btn, label, fn) => {
 /* ---------- tabs ---------- */
 B.tabs = {
   onSwitch: null,
-  init(){ B.$$('.tab').forEach(t => t.onclick = () => { B.sheet.close(); B.tabs.go(t.dataset.tab); }); },
+  init(){ B.$$('.tab[data-tab]').forEach(t => t.onclick = () => { B.sheet.close(); B.tabs.go(t.dataset.tab); }); },
   go(id){
     B.$$('.view').forEach(v => v.classList.toggle('off', v.id !== id));
     B.$$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
