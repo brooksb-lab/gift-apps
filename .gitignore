@@ -1,6 +1,8 @@
 .DS_Store
-Icon
+Icon
+
 config.js
+disc-golf/events.json
 _site/
 node_modules/
 .env

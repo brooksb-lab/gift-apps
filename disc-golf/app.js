@@ -6,7 +6,7 @@ const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), TODAY = ymd(NOW);
 
 const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds'] });
-let mine = [], rounds = [], favs = new Set();
+let mine = [], rounds = [], favs = new Set(), events = [], eventsAt = null;
 let favOnly = false, selId = null, picking = false, gm = null, satOn = false;
 
 /* ---------- data helpers ---------- */
@@ -39,6 +39,20 @@ const directions = c => B.directions(c.lat, c.lon, c.mine ? null : c.name+', '+c
 const pinCls = c => isFav(c) ? 'fav' : c.mine ? 'mine' : isShort(c) ? 'short' : 'full';
 const LV = { 'easy':'Easy', 'intermediate':'Medium', 'challenging':'Hard', 'very hard':'Very hard' };
 const fmtFt = ft => ft.toLocaleString('en-US') + ' ft';
+const evRange = e => e.end && e.end !== e.start ? fmtDay(e.start)+' to '+fmtDay(e.end) : fmtDay(e.start);
+const evOn = (e, d) => d >= e.start && d <= (e.end || e.start);
+const evCourse = e => courseById(e.course || e.near);
+const evWhere = e => e.course && courseById(e.course) ? courseById(e.course).name : esc(e.city)+', near '+(courseById(e.near) ? courseById(e.near).short || courseById(e.near).name : 'a course');
+const TIER = { A:'A-tier', B:'B-tier', C:'C-tier', XA:'A-tier', XB:'B-tier', XC:'C-tier', M:'Major', NT:'Elite', ES:'Elite Series' };
+async function loadEvents(){
+  try {
+    const r = await fetch('events.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const j = await r.json();
+    events = (j.events || []).filter(e => e && typeof e.start === 'string' && (e.end || e.start) >= TODAY);
+    eventsAt = j.fetched || null;
+    if (B.tabs.current() === 'cal') renderCal();
+  } catch(e){}
+}
 function toggleFav(c){
   if (isFav(c)) store.remove('favs', c.id); else store.put('favs', c.id, { name: c.name });
   toast(isFav(c) ? 'Saved to favorites' : 'Removed from favorites');
@@ -49,7 +63,7 @@ function boxOf(list){
   const la = list.map(c => c.lat).concat(HOME.lat), lo = list.map(c => c.lon).concat(HOME.lon);
   return [[Math.min(...lo)-0.02, Math.min(...la)-0.02], [Math.max(...lo)+0.02, Math.max(...la)+0.02]];
 }
-const BOX = { near: () => boxOf(COURSES.filter(c => c.drive <= 30)), all: () => boxOf(allCourses()) };
+const BOX = { near: () => boxOf(COURSES.filter(c => c.drive <= 30)), hour: () => boxOf(COURSES.filter(c => c.drive <= 60)), all: () => boxOf(allCourses()) };
 const MAP_STYLE = [
   { elementType:'geometry', stylers:[{ color:'#E9EEE4' }] },
   { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3EADC' }] },
@@ -188,12 +202,14 @@ function openCourse(id, fly){
   const myRounds = rounds.filter(r => r.course === id && r.date >= TODAY).sort((a,b) => a.date.localeCompare(b.date))
     .map(r => '<button class="tip" style="display:block;width:100%;text-align:left" data-round="'+esc(r.doc)+'"><b>You\'re playing</b> '+fmtDay(r.date)+(r.layout?' · '+esc(r.layout):'')+(r.note?'<br>'+esc(r.note):'')+'</button>').join('');
   const played = rounds.filter(r => r.course === id && r.date < TODAY).length;
+  const evHere = events.filter(e => (e.course || e.near) === id).map(e =>
+    '<button class="tip" style="display:block;width:100%;text-align:left" data-ev="'+esc(e.id)+'"><b>Tournament</b> '+evRange(e)+'<br>'+esc(e.name)+'</button>').join('');
   B.sheet.open(
     '<div class="shead"><button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite">★</button><div style="flex:1"><h2>'+esc(c.name)+'</h2><div class="meta">'+driveLine(c)+'</div></div>'+X+'</div>'+
     '<div class="facts"><div><b>'+(c.holes || '?')+'</b><span>holes</span></div><div><b>'+c.drive+'</b><span>min away</span></div>'+
       (c.rating ? '<div><b>'+c.rating.toFixed(1)+'</b><span>player rating</span></div>' : '<div><b>'+played+'</b><span>rounds played</span></div>')+'</div>'+
     (c.note ? '<p class="p">'+esc(c.note)+'</p>' : '')+
-    myRounds+
+    myRounds+ evHere +
     '<div class="mlabel">Wind today</div><div id="cwx"></div>'+
     (lays ? '<div class="mlabel">Tees and length</div><div class="lays">'+lays+'</div>' : '')+
     (bits.length ? '<div class="small">'+bits.join(' · ')+'</div>' : '')+
@@ -205,6 +221,7 @@ function openCourse(id, fly){
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); b.querySelector('#favbtn').classList.toggle('on', isFav(c)); };
       b.querySelector('#planbtn').onclick = () => inlineRound(c);
       b.querySelectorAll('[data-round]').forEach(x => x.onclick = () => openRound(x.dataset.round));
+      b.querySelectorAll('[data-ev]').forEach(x => x.onclick = () => openEvent(x.dataset.ev));
       if (c.mine){
         b.querySelector('#editbtn').onclick = () => openCourseForm(c);
         B.confirmTap(b.querySelector('#delbtn'), 'Tap again to remove', () => {
@@ -252,7 +269,8 @@ function openList(){
   const fav = all.filter(isFav), rest = all.filter(c => !isFav(c));
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>All courses</h2><div class="meta">Closest first. Drive times are rough, without traffic.</div></div>'+X+'</div>'+
     grp(fav, 'Favorites') + grp(rest.filter(c => c.mine), 'Your courses') +
-    grp(rest.filter(c => !c.mine && c.drive <= 30), 'Within 30 minutes') + grp(rest.filter(c => !c.mine && c.drive > 30), '30 minutes to an hour') +
+    grp(rest.filter(c => !c.mine && c.drive <= 30), 'Within 30 minutes') + grp(rest.filter(c => !c.mine && c.drive > 30 && c.drive <= 60), '30 minutes to an hour') +
+    grp(rest.filter(c => !c.mine && c.drive > 60), 'One to two hours') +
     '<div class="acts"><button class="btn" id="tosend">Send my favorites and rounds to Brooks</button></div>',
     b => {
       b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); openCourse(r.dataset.id, true); });
@@ -394,24 +412,30 @@ function renderCal(){
   for (let i=0;i<first;i++) cells += '<div class="day blank"></div>';
   for (let d=1; d<=days; d++){
     const ds = ymd(new Date(y,m,d));
-    const rs = rounds.filter(r => r.date === ds);
-    const dots = rs.slice(0,3).map(r => '<i style="background:var(--'+(r.date < TODAY ? 'short' : 'pri')+')"></i>').join('');
+    const rs = rounds.filter(r => r.date === ds), es = events.filter(e => evOn(e, ds));
+    const dots = es.slice(0,1).map(() => '<i style="background:var(--accent)"></i>').join('') + rs.slice(0,2).map(r => '<i style="background:var(--'+(r.date < TODAY ? 'short' : 'pri')+')"></i>').join('');
     cells += '<button class="day'+(ds===TODAY?' today':'')+(ds===calSel?' sel':'')+'" data-d="'+ds+'"><span class="n">'+d+'</span><span class="dots">'+dots+'</span></button>';
   }
+  const isThisMonth = y === NOW.getFullYear() && m === NOW.getMonth();
   let below = '';
   if (calSel){
-    const rs = rounds.filter(r => r.date === calSel);
+    const rs = rounds.filter(r => r.date === calSel), es = events.filter(e => evOn(e, calSel));
     below += '<div class="sec"><h3>'+fmtDay(calSel, true)+'</h3><div class="list">'+
-      (rs.map(roundRow).join('') || '<div class="empty">Nothing planned yet.</div>')+
+      (es.map(evRow).join('') + rs.map(roundRow).join('') || '<div class="empty">Nothing planned yet.</div>')+
       '</div><div class="acts"><button class="btn pri" id="planday">Plan a round this day</button></div></div>';
   }
   const up = rounds.filter(r => r.date >= mStart && r.date <= mEnd && r.date >= TODAY).sort((a,b)=>a.date.localeCompare(b.date));
   const past = rounds.filter(r => r.date >= mStart && r.date <= mEnd && r.date < TODAY).sort((a,b)=>b.date.localeCompare(a.date));
   below += '<div class="sec"><h3>Coming up</h3><div class="list">'+(up.map(roundRow).join('') || '<div class="empty">Nothing planned this month. Tap + to plan a round.</div>')+'</div></div>';
   if (past.length) below += '<div class="sec"><h3>Played</h3><div class="list">'+past.map(roundRow).join('')+'</div></div>';
+  if (isThisMonth || events.some(e => e.start <= mEnd && (e.end || e.start) >= mStart)){
+    const list = isThisMonth ? events.slice(0, 12) : events.filter(e => e.start <= mEnd && (e.end || e.start) >= mStart);
+    below += '<div class="sec"><h3>Tournaments'+(isThisMonth ? ' coming up' : '')+'</h3><div class="list">'+
+      (list.map(evRow).join('') || '<div class="empty">None posted yet within two hours.</div>')+'</div>'+
+      '<div class="note" style="margin-top:6px">PDGA events within about two hours'+(eventsAt ? ', updated '+fmtDay(eventsAt.slice(0,10)) : '')+'.</div></div>';
+  }
   below += '<div class="note">Saved on this phone. <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
 
-  const isThisMonth = y === NOW.getFullYear() && m === NOW.getMonth();
   const c = $('#cal');
   c.innerHTML = (isThisMonth ? weekHTML() : '')+
     '<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
@@ -424,7 +448,30 @@ function renderCal(){
   c.querySelectorAll('[data-wd]').forEach(b => b.onclick = () => openRoundForm(b.dataset.wd));
   const pd = $('#planday'); if (pd) pd.onclick = () => openRoundForm(calSel);
   c.querySelectorAll('[data-round]').forEach(b => b.onclick = () => openRound(b.dataset.round));
+  c.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEvent(b.dataset.ev));
   $('#calsend').onclick = openData;
+}
+function evRow(e){
+  return '<button class="row" data-ev="'+esc(e.id)+'"><span class="mk" style="background:var(--accent)"></span><span class="tx"><span class="t">'+esc(e.name)+'</span><br>'+
+    '<span class="s">'+(TIER[e.tier] ? TIER[e.tier]+' · ' : '')+evWhere(e)+'</span></span><span class="dt">'+fmtDay(e.start)+'</span></button>';
+}
+function openEvent(id){
+  const e = events.find(x => x.id === id); if (!e) return;
+  const c = evCourse(e);
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(e.name)+'</h2><div class="meta">'+evRange(e)+(TIER[e.tier] ? ' · '+TIER[e.tier] : '')+'</div></div>'+X+'</div>'+
+    '<p class="p">'+(e.course && c ? 'At '+esc(c.name)+', '+esc(c.city)+'. About '+c.drive+' min away.' :
+      'In '+esc(e.city)+'. PDGA doesn\'t list the course here, so check the event page. '+(c ? 'The closest course in this app is '+esc(c.name)+', about '+c.drive+' min away.' : ''))+'</p>'+
+    (c && e.start <= ymd(new Date(Date.now() + 15*864e5)) ? '<div class="mlabel">Wind that day</div><div id="ewx"></div>' : '')+
+    '<div class="acts"><a class="btn pri" href="'+esc(e.url)+'" target="_blank" rel="noopener">Event page on PDGA</a></div>'+
+    '<div class="acts">'+(c ? '<button class="btn" id="eshow">Show course</button>' : '')+'<button class="btn" id="eadd">Add to my rounds</button></div>',
+    () => {
+      if (c && $('#ewx')) windSlot(c.lat, c.lon, e.start, 'ewx');
+      const sh = $('#eshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
+      $('#eadd').onclick = () => {
+        if (rounds.some(r => r.date === e.start && r.note === e.name)) return toast('Already in your rounds');
+        if (store.put('rounds', null, { course: c ? c.id : '', courseName: c ? c.name : e.city, date: e.start, layout: '', note: e.name, created: Date.now() })){ toast('Added to your rounds'); B.sheet.close(); }
+      };
+    });
 }
 function roundRow(r){
   const c = courseById(r.course);
@@ -483,7 +530,8 @@ store.onChange(loadFromStore);
 loadFromStore();
 requestAnimationFrame(moveInd);
 initMap();
+loadEvents();
 B.registerSW('sw.js');
 // Debug hooks for checks. Harmless on the phone.
-window.DG = { store, initMap, openCourse, openData, openList, openRoundForm, renderCal, courseCount: () => allCourses().length };
+window.DG = { store, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events };
 })();

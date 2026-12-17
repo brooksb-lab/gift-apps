@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '17 10 * * *' # daily, about 5 am Florida time, to refresh tournaments
 permissions:
   contents: read
   pages: write
@@ -30,6 +32,7 @@ jobs:
           mkdir _site
           cp -R index.html base marsh-light disc-golf _site/
           node scripts/write-config.mjs > _site/config.js
+          node scripts/fetch-events.mjs > _site/disc-golf/events.json
           rm -f _site/marsh-light/icons/icon.svg _site/disc-golf/icons/icon.svg
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

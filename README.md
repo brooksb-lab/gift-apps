@@ -26,7 +26,10 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 - Later, Firebase: write an adapter with `push(col, records)` and `subscribe(col, cb)` and call `store.connect(adapter)`. It uploads everything on the phone first, then listens. See `base/store.js`.
 
 ## Chains courses
-18 public courses within about an hour's drive of home (Bellaggio, Lake Worth), from UDisc listings in Dec 2026: holes, tee sets and lengths, baskets, restrooms, rating, and a link to UDisc hole maps. Drive times are rough, without traffic. Left out: Keiser University and Beachside Rehab (not open to the public), and everything past about an hour (Bamford, Brian Piccolo, Markham, Rotary, McCarty). To add one, add an entry to `disc-golf/data.js`; `check.mjs` fails on a drive time over 62 minutes.
+44 courses within about two hours' drive of home (Bellaggio, Lake Worth), from UDisc listings in Dec 2026: holes, tee sets and lengths, baskets, restrooms, rating, and a link to UDisc hole maps. Drive times are rough estimates from road miles, without traffic. Courses within an hour have a written note; the farther ones show facts only. Left out: Keiser University, Beachside Rehab and Riverview Nine (not open to the public), Virginia Key (listed as unavailable), and everything past about two hours (Melbourne, Sebring, Key Largo, Fort Myers, Punta Gorda). To add one, add an entry to `disc-golf/data.js`; `check.mjs` fails on a drive time over 130 minutes.
+
+## Chains tournaments
+`scripts/fetch-events.mjs` reads PDGA's Florida event search for the next 200 days, drops leagues, and keeps events within 15 miles of a course in the app. The event counts as at a course only when the course's name is in the event name; otherwise the app shows the city and the closest course. It runs in every deploy and writes `disc-golf/events.json` (not committed). The deploy also runs every day at about 5 am Florida time so the list stays current. If PDGA can't be reached, it keeps the list that's live. GitHub turns off scheduled runs after 60 days with no commits; a push or a manual run turns them back on.
 
 ## Weather
 Chains leads with wind: speed, direction, gusts, the calmest two hours of daylight, and the best day this week near home.
