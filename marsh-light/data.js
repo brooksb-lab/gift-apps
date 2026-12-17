@@ -1,6 +1,6 @@
 // Marsh Light data, from v1 (Nov 2026).
 // Curated places. months = best months (1-12). region: home | fl | us
-const HOME = { name: 'Home', lat: 26.715, lon: -80.053 };
+const HOME = { name: 'Home', lat: 26.5905, lon: -80.2005 }; // Bellaggio, Lake Worth (same as Chains)
 
 const SPOTS = [
   // ---------- Near home ----------
