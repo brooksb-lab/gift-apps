@@ -100,8 +100,8 @@ h1,h2,h3{font-family:var(--font-display);font-weight:560;margin:0;letter-spacing
 .tab{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:600;color:var(--muted);width:100%;max-width:96px;transition:color .3s}
 .tab.on{color:var(--pri)}
 .tab svg{width:26px;height:26px}
-.plus{width:54px;height:54px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;box-shadow:0 6px 18px rgba(30,50,40,.3);transform:translateY(-10px);transition:transform .25s var(--ease)}
-.plus:active{transform:translateY(-10px) scale(.92)}
+.plus{width:52px;height:52px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(30,50,40,.25);transition:transform .25s var(--ease)}
+.plus:active{transform:scale(.92)}
 
 /* ---------- bottom sheet ---------- */
 .scrim{position:fixed;inset:0;bottom:calc(var(--tab) + var(--bot));background:rgba(25,32,28,.28);opacity:0;pointer-events:none;transition:opacity .35s;z-index:20}
