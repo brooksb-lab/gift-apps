@@ -145,3 +145,8 @@ h2,h3{letter-spacing:.01em}
 .swatches button{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:transform .15s}
 .swatches button.on{transform:scale(1.12);box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink)}
 .tabs .tab{width:76px}
+
+.shopcard{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px;border-radius:16px;background:var(--card);text-decoration:none;color:var(--ink);box-shadow:0 1px 4px rgba(40,50,40,.08)}
+.shopcard .sl{flex:none;width:44px;height:44px;border-radius:12px;background:#1F3B5A;color:#fff;display:grid;place-items:center;font:700 16px var(--font-display)}
+.shopcard .tx{flex:1;font-size:14px;color:var(--muted)} .shopcard b{font-size:17px;color:var(--ink)}
+.shopcard .go{font-size:26px;color:var(--muted)}

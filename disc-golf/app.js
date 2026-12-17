@@ -718,7 +718,8 @@ function renderBag(){
     (all.length ? '<div class="seg bagseg"><button class="'+(bagView==='bag'?'on':'')+'" data-v="bag">In the bag</button><button class="'+(bagView==='shelf'?'on':'')+'" data-v="shelf">On the shelf</button></div>' : '')+
     (all.length ? (groups || '<p class="empty">Nothing '+(bagView==='bag'?'in the bag':'on the shelf')+' yet.</p>') :
       '<div class="bagempty">'+flightSvg({ speed: 9, glide: 5, turn: -1, fade: 2, color: '#E8682A' }, true)+'<h3>Start your bag</h3><p>Add the discs you carry. Each one gets its flight drawn out, and a link to buy another when it ends up in a pond.</p><button class="btn pri" id="addfirst">Add your first disc</button></div>')+
-    (all.length ? '<p class="fine">Flight numbers: speed, glide, turn, fade. Paths are drawn for a right-handed backhand.</p>' : '');
+    '<a class="shopcard" href="https://infinitediscs.com/" target="_blank" rel="noopener"><span class="sl">ID</span><span class="tx"><b>Shop Infinite Discs</b><br><span>New discs, used discs, bags and baskets</span></span><span class="go">›</span></a>'+
+    (all.length ? '<p class="fine">Flight numbers: speed, glide, turn, fade. Paths are drawn for a right-handed backhand. Tap a disc to buy another.</p>' : '');
   el.querySelectorAll('.drow').forEach(b => b.onclick = () => openDisc(b.dataset.id));
   el.querySelectorAll('.bagseg button').forEach(b => b.onclick = () => { bagView = b.dataset.v; renderBag(); });
   const a = el.querySelector('#adddisc'); if (a) a.onclick = () => openDiscForm(null);
@@ -732,7 +733,8 @@ function openDisc(id){
       '<p>'+flightWords(d)+'</p></div></div>'+
     (d.note ? '<p class="p">'+esc(d.note)+'</p>' : '')+
     '<label class="switch"><input type="checkbox" id="dinbag"'+(d.inBag !== false ? ' checked' : '')+'><span>In the bag</span></label>'+
-    '<div class="acts"><a class="btn" href="'+buyUrl(d)+'" target="_blank" rel="noopener">Buy on Infinite Discs</a><button class="btn" id="dedit">Edit</button></div>'+
+    '<div class="acts"><a class="btn pri" href="'+buyUrl(d)+'" target="_blank" rel="noopener">Lost it? Buy another on Infinite Discs</a></div>'+
+    '<div class="acts"><button class="btn" id="dedit">Edit</button></div>'+
     '<div class="acts"><button class="btn danger" id="ddel">Remove disc</button></div>',
     b => {
       b.querySelector('#dinbag').onchange = e => { store.put('discs', id, { inBag: e.target.checked }); toast(e.target.checked ? 'In the bag' : 'On the shelf'); renderBag(); };
