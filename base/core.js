@@ -64,6 +64,20 @@ B.watchDay = ymdNow => {
   };
   document.addEventListener('visibilitychange', check);
   setInterval(check, 60000);
+  // Also reload when a newer build is live, so an app left open never stays on an old version.
+  const mine = (window.APP_CONFIG || {}).version;
+  let lastLook = 0;
+  const look = async () => {
+    if (!mine || document.visibilityState !== 'visible' || Date.now() - lastLook < 5 * 60000) return;
+    lastLook = Date.now();
+    try {
+      const t = await (await fetch('../config.js?t=' + Date.now(), { cache: 'no-store' })).text();
+      const m = t.match(/"version":"([^"]+)"/);
+      if (m && m[1] !== mine && !document.querySelector('#sheet.on')) location.reload();
+    } catch(e){}
+  };
+  document.addEventListener('visibilitychange', look);
+  setInterval(look, 5 * 60000);
 };
 
 /* ---------- bottom sheet ---------- */
