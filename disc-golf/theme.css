@@ -56,3 +56,4 @@ h2,h3{letter-spacing:.01em}
 .lpick button.on{background:var(--pri);color:#fff}
 .score{display:flex;align-items:center;gap:8px}
 .score input{text-align:center;font-weight:700;font-size:18px}
+.seg button{white-space:nowrap}
