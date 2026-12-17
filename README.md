@@ -23,7 +23,9 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 - Deletes are kept as markers so imports and sync never bring a removed item back. Newest edit wins.
 - "Send to Brooks" (+ menu, list, calendar) makes one `.json` file through the iPhone share sheet.
 - "Bring in a Marsh Light file" on any copy merges a file in. Brooks uses this on his copy.
-- Later, Firebase: write an adapter with `push(col, records)` and `subscribe(col, cb)` and call `store.connect(adapter)`. It uploads everything on the phone first, then listens. See `base/store.js`.
+- Cloud backup (`base/cloud.js`): Firebase Firestore in the ParentOS Google Cloud project. No accounts. Turning on backup makes a private code like `heron-maple-cove-4729`; data lives at `spaces/<app>-<code>/<collection>/<id>`. Any device with the code (a link with `?k=CODE`, or typed once) sees and edits the same data, so a new phone, the car and Brooks's phone all match. What's on the phone uploads first, then changes sync both ways, newest edit wins.
+- Rules are in `firestore.rules` (deploy: `firebase deploy --only firestore:rules`). Nothing can list spaces, so the code is the key. The Firebase web config reaches the site only through the `FIREBASE_CONFIG` Actions secret; with no config the backup section stays hidden.
+- Brooks's copy: open the app with the parent's link. Use a clean copy (no test data), because joining uploads what's already on that device.
 
 ## Chains courses
 44 courses within about two hours' drive of home (Bellaggio, Lake Worth), from UDisc listings in Dec 2026: holes, tee sets and lengths, baskets, restrooms, rating, and a link to UDisc hole maps. Drive times are rough estimates from road miles, without traffic. Courses within an hour have a written note; the farther ones show facts only. Left out: Keiser University, Beachside Rehab and Riverview Nine (not open to the public), Virginia Key (listed as unavailable), and everything past about two hours (Melbourne, Sebring, Key Largo, Fort Myers, Punta Gorda). To add one, add an entry to `disc-golf/data.js`; `check.mjs` fails on a drive time over 130 minutes.

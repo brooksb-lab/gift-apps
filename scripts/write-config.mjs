@@ -1,4 +1,11 @@
-// Writes config.js for the deploy. The Maps key comes from the MAPS_KEY secret
-// (GitHub Actions) or env (local dev). Never committed: config.js is in .gitignore.
+// Writes config.js for the deploy. The Maps key comes from the MAPS_KEY secret and the
+// Firebase web config from the FIREBASE_CONFIG secret (JSON), in GitHub Actions or env
+// for local dev. Never committed: config.js is in .gitignore.
 const key = (process.env.MAPS_KEY || '').trim();
-process.stdout.write('window.APP_CONFIG = ' + JSON.stringify({ mapsKey: key }) + ';\n');
+let firebase = null;
+try { if (process.env.FIREBASE_CONFIG) firebase = JSON.parse(process.env.FIREBASE_CONFIG); } catch(e){ console.error('FIREBASE_CONFIG is not valid JSON; cloud backup stays off'); }
+if (firebase){
+  const keep = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'emulator'];
+  firebase = Object.fromEntries(keep.filter(k => firebase[k]).map(k => [k, firebase[k]]));
+}
+process.stdout.write('window.APP_CONFIG = ' + JSON.stringify({ mapsKey: key, firebase }) + ';\n');

@@ -6,6 +6,7 @@ const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), TODAY = ymd(NOW);
 
 const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds'] });
+const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
 let mine = [], rounds = [], favs = new Set(), events = [], eventsAt = null;
 let favOnly = false, selId = null, picking = false, gm = null, satOn = false;
 
@@ -505,8 +506,10 @@ function openData(){
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Chains file</button></div>'+
-    '<div class="note">Everything is saved on this phone. Bringing in a file adds anything new and skips what\'s already here.</div>',
+    '<div id="cloudbox"></div>'+
+    '<div class="note">'+(cloud.code ? 'Saved on this phone and backed up online.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>',
     () => {
+      const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());
       $('#dsend').onclick = () => {
         const text = JSON.stringify(store.exportData(), null, 1);
         B.shareFile('Chains '+TODAY+'.json', text, 'Chains disc golf').then(ok => { if (ok) toast('Ready to send'); });
@@ -533,5 +536,5 @@ initMap();
 loadEvents();
 B.registerSW('sw.js');
 // Debug hooks for checks. Harmless on the phone.
-window.DG = { store, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events };
+window.DG = { store, cloud, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events };
 })();

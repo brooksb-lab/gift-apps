@@ -6,6 +6,7 @@ const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
 
 const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans'] });
+const cloud = B.cloud.setup(store, { app: 'marsh-light', ns: 'ml' });
 let places = [], plans = [];
 let seasonOn = false, selId = null, picking = false, gm = null, satOn = false;
 
@@ -369,8 +370,10 @@ function openData(){
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
-    '<div class="note">Everything is saved on this phone. Bringing in a file adds anything new and skips what\'s already here.</div>',
+    '<div id="cloudbox"></div>'+
+    '<div class="note">'+(cloud.code ? 'Saved on this phone and backed up online.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>',
     () => {
+      const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());
       $('#dsend').onclick = () => {
         const text = JSON.stringify(store.exportData(), null, 1);
         B.shareFile('Marsh Light '+TODAY+'.json', text, 'Marsh Light places').then(ok => { if (ok) toast('Ready to send'); });
@@ -396,5 +399,5 @@ requestAnimationFrame(moveInd);
 initMap();
 B.registerSW('sw.js');
 // Debug hooks for checks. Harmless on the phone.
-window.ML = { store, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
+window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
 })();

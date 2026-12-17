@@ -28,6 +28,7 @@ jobs:
       - name: Build site
         env:
           MAPS_KEY: ${{ secrets.MAPS_KEY }}
+          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
         run: |
           mkdir _site
           cp -R index.html base marsh-light disc-golf _site/

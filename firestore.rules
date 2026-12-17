@@ -1,0 +1,22 @@
+rules_version = '2';
+// Cloud backup for gift-apps. No accounts: each app's data sits under
+// spaces/<app>-<private code>/<collection>/<id>. Knowing the code is the key.
+// Nothing can list the spaces, so a code can't be found by browsing.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function okSpace(space) {
+      return space.matches('^(marsh-light|disc-golf)-[a-z]+-[a-z]+-[a-z]+-[0-9]{4}$');
+    }
+    function okCol(space, col) {
+      return (space.matches('^marsh-light-.*') && col in ['places', 'plans'])
+          || (space.matches('^disc-golf-.*') && col in ['favs', 'courses', 'rounds']);
+    }
+    match /spaces/{space}/{col}/{id} {
+      allow read: if okSpace(space) && okCol(space, col);
+      allow write: if okSpace(space) && okCol(space, col)
+        && request.resource.data.id == id
+        && request.resource.data.updated is number
+        && request.resource.data.keys().size() <= 30;
+    }
+  }
+}
