@@ -5,7 +5,7 @@ const B = window.Base, { $, $$, esc, MF, ymd, parse, fmtDay, nextSaturday, miles
 const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), TODAY = ymd(NOW);
 
-const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds'] });
+const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs'] });
 const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
 let mine = [], rounds = [], favs = new Set(), events = [], eventsAt = null;
 let favOnly = false, selId = null, picking = false, gm = null, satOn = false;
@@ -311,9 +311,10 @@ function openList(){
 $('#plus').onclick = () => B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
   '<button class="btn" id="m1"><span>Plan a round<small>Pick a course and a day, see the wind</small></span></button>'+
+  '<button class="btn" id="m4"><span>Add a disc<small>Put it in your bag, with its flight</small></span></button>'+
   '<button class="btn" id="m2"><span>Add a course<small>One that isn\'t on the map yet</small></span></button>'+
   '<button class="btn" id="m3"><span>Send to Brooks<small>Your favorites, courses and rounds, in one file</small></span></button></div>',
-  b => { b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m3').onclick = openData; });
+  b => { b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m3').onclick = openData; b.querySelector('#m4').onclick = () => openDiscForm(null); });
 
 /* ---------- add / edit a course ---------- */
 let draft = null;
@@ -658,8 +659,123 @@ function openData(){
 }
 
 /* ---------- start ---------- */
+/* ---------- disc bag ---------- */
+// Each disc is a record in 'discs': name, brand, flight numbers, plastic, weight, color, in bag or on the shelf.
+// Buy goes to the disc's page on Infinite Discs when it's in the catalog, otherwise a search there.
+const KINDS = [['driver','Distance drivers'],['fairway','Fairway drivers'],['midrange','Midranges'],['putter','Putters']];
+const DCOLORS = ['#E8682A','#F3C14B','#2F6B45','#8FA86A','#2E5E8E','#7B5EA7','#D94F70','#F2F0EA','#2B2B2B'];
+let bagView = 'bag';
+const myDiscs = () => store.all('discs').filter(d => d && d.name);
+const fnum = n => (Math.round(n * 10) / 10).toString();
+const kindOf = d => d.kind || (d.speed >= 10 ? 'driver' : d.speed >= 6 ? 'fairway' : d.speed >= 4 ? 'midrange' : 'putter');
+function buyUrl(d){
+  const hit = DISCS.find(x => x.m.toLowerCase() === String(d.name).toLowerCase() && (!d.brand || x.b.toLowerCase() === String(d.brand).toLowerCase()));
+  if (hit) return 'https://infinitediscs.com/' + hit.u;
+  return 'https://www.google.com/search?q=' + encodeURIComponent('site:infinitediscs.com ' + (d.brand || '') + ' ' + d.name);
+}
+// Flight path for a right-handed backhand throw, seen from above. Turn drifts right, fade hooks left at the end.
+function flightSvg(d, big){
+  const W = big ? 150 : 46, H = big ? 220 : 64, pad = big ? 16 : 5;
+  const len = (H - pad * 2) * (0.62 + Math.min(14, d.speed || 0) / 14 * 0.38);
+  const k = (W - pad * 2) / 9;
+  const x0 = W / 2, y0 = H - pad, y3 = y0 - len;
+  const turn = -(+d.turn || 0) * k * 1.1, fade = (+d.fade || 0) * k * 1.0, glide = (+d.glide || 0) / 7;
+  const p1 = [x0 + turn * 0.35, y0 - len * (0.35 + glide * 0.08)], p2 = [x0 + turn * 1.15, y0 - len * 0.82], p3 = [x0 + turn * 0.7 - fade, y3];
+  const path = 'M'+x0+' '+y0+' C'+p1.join(' ')+' '+p2.join(' ')+' '+p3.join(' ');
+  const col = d.color || 'var(--pri)';
+  return '<svg class="fl'+(big?' big':'')+'" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'">'+
+    (big ? [0.25,0.5,0.75].map(f => '<line x1="'+pad+'" x2="'+(W-pad)+'" y1="'+(y0 - (H-pad*2)*f)+'" y2="'+(y0 - (H-pad*2)*f)+'" class="gl"/>').join('') + '<line x1="'+x0+'" x2="'+x0+'" y1="'+pad+'" y2="'+y0+'" class="gl"/>' : '')+
+    '<path d="'+path+'" class="fp'+(big ? ' draw' : '')+'" style="stroke:'+(col === '#F2F0EA' ? 'var(--muted)' : col)+'"/>'+
+    '<circle cx="'+p3[0]+'" cy="'+p3[1]+'" r="'+(big?5:2.6)+'" fill="'+(col === '#F2F0EA' ? 'var(--muted)' : col)+'"/></svg>';
+}
+const discDot = (d, size) => '<span class="ddot" style="width:'+size+'px;height:'+size+'px;background:'+(d.color || 'var(--pri)')+'"></span>';
+const nums = d => '<span class="nums"><b>'+fnum(d.speed)+'</b><b>'+fnum(d.glide)+'</b><b>'+fnum(d.turn)+'</b><b>'+fnum(d.fade)+'</b></span>';
+function renderBag(){
+  const el = $('#bag'); if (!el) return;
+  const all = myDiscs(), inBag = all.filter(d => d.inBag !== false), shelf = all.filter(d => d.inBag === false);
+  const list = bagView === 'bag' ? inBag : shelf;
+  const row = d => '<button class="drow" data-id="'+esc(d.id)+'">'+discDot(d, 34)+
+    '<span class="tx"><span class="t">'+esc(d.name)+'</span><br><span class="s">'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(' · '))+'</span>'+nums(d)+'</span>'+flightSvg(d)+'</button>';
+  const groups = KINDS.map(([k, t]) => { const xs = list.filter(d => kindOf(d) === k).sort((a, b) => b.speed - a.speed || a.name.localeCompare(b.name)); return xs.length ? '<div class="grp">'+t+' <span class="cnt">'+xs.length+'</span></div><div class="list">'+xs.map(row).join('')+'</div>' : ''; }).join('');
+  el.innerHTML = '<div class="phead"><div><h1>Your bag</h1><div class="meta">'+(inBag.length ? inBag.length+' disc'+(inBag.length===1?'':'s')+' in the bag'+(shelf.length ? ', '+shelf.length+' on the shelf' : '') : 'Every disc you throw, and how it flies')+'</div></div>'+
+    '<button class="btn pri sm" id="adddisc">+ Disc</button></div>'+
+    (all.length ? '<div class="seg bagseg"><button class="'+(bagView==='bag'?'on':'')+'" data-v="bag">In the bag</button><button class="'+(bagView==='shelf'?'on':'')+'" data-v="shelf">On the shelf</button></div>' : '')+
+    (all.length ? (groups || '<p class="empty">Nothing '+(bagView==='bag'?'in the bag':'on the shelf')+' yet.</p>') :
+      '<div class="bagempty">'+flightSvg({ speed: 9, glide: 5, turn: -1, fade: 2, color: '#E8682A' }, true)+'<h3>Start your bag</h3><p>Add the discs you carry. Each one gets its flight drawn out, and a link to buy another when it ends up in a pond.</p><button class="btn pri" id="addfirst">Add your first disc</button></div>')+
+    (all.length ? '<p class="fine">Flight numbers: speed, glide, turn, fade. Paths are drawn for a right-handed backhand.</p>' : '');
+  el.querySelectorAll('.drow').forEach(b => b.onclick = () => openDisc(b.dataset.id));
+  el.querySelectorAll('.bagseg button').forEach(b => b.onclick = () => { bagView = b.dataset.v; renderBag(); });
+  const a = el.querySelector('#adddisc'); if (a) a.onclick = () => openDiscForm(null);
+  const f = el.querySelector('#addfirst'); if (f) f.onclick = () => openDiscForm(null);
+}
+function openDisc(id){
+  const d = store.get('discs', id); if (!d) return;
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(d.name)+'</h2><div class="meta">'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(' · ') || ({driver:'Distance driver',fairway:'Fairway driver',midrange:'Midrange',putter:'Putter'})[kindOf(d)])+'</div></div>'+X+'</div>'+
+    '<div class="dhero">'+flightSvg(d, true)+'<div class="dstats">'+
+      [['Speed', d.speed], ['Glide', d.glide], ['Turn', d.turn], ['Fade', d.fade]].map(([l, v]) => '<div><b>'+fnum(v)+'</b><span>'+l+'</span></div>').join('')+
+      '<p>'+flightWords(d)+'</p></div></div>'+
+    (d.note ? '<p class="p">'+esc(d.note)+'</p>' : '')+
+    '<label class="switch"><input type="checkbox" id="dinbag"'+(d.inBag !== false ? ' checked' : '')+'><span>In the bag</span></label>'+
+    '<div class="acts"><a class="btn" href="'+buyUrl(d)+'" target="_blank" rel="noopener">Buy on Infinite Discs</a><button class="btn" id="dedit">Edit</button></div>'+
+    '<div class="acts"><button class="btn danger" id="ddel">Remove disc</button></div>',
+    b => {
+      b.querySelector('#dinbag').onchange = e => { store.put('discs', id, { inBag: e.target.checked }); toast(e.target.checked ? 'In the bag' : 'On the shelf'); renderBag(); };
+      b.querySelector('#dedit').onclick = () => openDiscForm(id);
+      b.querySelector('#ddel').onclick = () => { if (confirm('Remove '+d.name+'?')){ store.remove('discs', id); B.sheet.close(); renderBag(); toast('Removed'); } };
+    });
+}
+function flightWords(d){
+  const s = +d.speed, t = +d.turn, f = +d.fade;
+  const pace = s >= 11 ? 'Big arm distance driver' : s >= 6 ? 'Fairway driver' : s >= 4 ? 'Midrange' : 'Putter';
+  const shape = t <= -3 ? 'turns right a lot, good for hyzers that flip flat and for turnovers' : t <= -1.5 ? 'drifts right before it finishes' : f >= 3 ? 'is overstable, fights the wind and hooks left at the end' : f <= 1 && t > -1 ? 'flies straight with a soft finish' : 'flies straight, then fades left';
+  return pace + ' that ' + shape + '.';
+}
+function openDiscForm(id){
+  const d = id ? store.get('discs', id) : { color: DCOLORS[0], inBag: true };
+  const st = { color: d.color || DCOLORS[0] };
+  const field = (k, l, v, step) => '<label class="field fnum"><span>'+l+'</span><input type="number" inputmode="decimal" step="'+(step||0.5)+'" id="f'+k+'" value="'+(v ?? '')+'"></label>';
+  B.sheet.open('<div class="shead"><h2>'+(id ? 'Edit disc' : 'Add a disc')+'</h2>'+X+'</div>'+
+    '<label class="field"><span>Which disc?</span><input id="dname" autocomplete="off" placeholder="Start typing, like Destroyer or Buzzz" value="'+esc(d.name || '')+'"></label>'+
+    '<div id="dsug" class="sug"></div>'+
+    '<label class="field"><span>Brand</span><input id="dbrand" value="'+esc(d.brand || '')+'" placeholder="Innova"></label>'+
+    '<div class="grp" style="margin-top:6px">Flight numbers</div><div class="fgrid">'+field('s','Speed',d.speed)+field('g','Glide',d.glide)+field('t','Turn',d.turn)+field('f','Fade',d.fade)+'</div>'+
+    '<div id="dprev" class="dprev"></div>'+
+    '<div class="fgrid two"><label class="field"><span>Plastic</span><input id="dplastic" value="'+esc(d.plastic || '')+'" placeholder="Star"></label>'+field('w','Weight (g)',d.weight,1)+'</div>'+
+    '<div class="grp">Color</div><div class="swatches">'+DCOLORS.map(c => '<button data-c="'+c+'" style="background:'+c+'" class="'+(c===st.color?'on':'')+'" aria-label="color"></button>').join('')+'</div>'+
+    '<label class="field"><span>Note (optional)</span><input id="dnote" value="'+esc(d.note || '')+'" placeholder="Beat in, my go-to on windy days"></label>'+
+    '<div class="acts"><button class="btn pri" id="dsave">'+(id ? 'Save' : 'Add to bag')+'</button></div>',
+    b => {
+      const v = k => b.querySelector('#f'+k).value;
+      const prev = () => {
+        const x = { speed: +v('s')||0, glide: +v('g')||0, turn: +v('t')||0, fade: +v('f')||0, color: st.color };
+        b.querySelector('#dprev').innerHTML = v('s') ? flightSvg(x, true).replace('class="fl big"','class="fl mid"')+'<p>'+flightWords(x)+'</p>' : '';
+      };
+      const fill = x => { b.querySelector('#dname').value = x.m; b.querySelector('#dbrand').value = x.b; [['s',x.s],['g',x.g],['t',x.t],['f',x.f]].forEach(([k,n]) => b.querySelector('#f'+k).value = n); st.kind = x.k; b.querySelector('#dsug').innerHTML = ''; prev(); };
+      b.querySelector('#dname').oninput = e => {
+        const q = e.target.value.trim().toLowerCase(); st.kind = null;
+        const hits = q.length < 2 ? [] : DISCS.filter(x => x.m.toLowerCase().includes(q) || (x.b + ' ' + x.m).toLowerCase().includes(q)).slice(0, 5);
+        b.querySelector('#dsug').innerHTML = hits.map((x, i) => '<button data-i="'+DISCS.indexOf(x)+'"><span><b>'+esc(x.m)+'</b> '+esc(x.b)+'</span><span class="nums"><b>'+x.s+'</b><b>'+x.g+'</b><b>'+x.t+'</b><b>'+x.f+'</b></span></button>').join('');
+        b.querySelectorAll('#dsug button').forEach(s => s.onclick = () => fill(DISCS[+s.dataset.i]));
+      };
+      ['s','g','t','f'].forEach(k => b.querySelector('#f'+k).oninput = prev);
+      b.querySelectorAll('.swatches button').forEach(s => s.onclick = () => { st.color = s.dataset.c; b.querySelectorAll('.swatches button').forEach(x => x.classList.toggle('on', x === s)); prev(); });
+      prev();
+      b.querySelector('#dsave').onclick = () => {
+        const name = b.querySelector('#dname').value.trim();
+        if (!name){ toast('Give the disc a name'); return; }
+        const num = (k, lo, hi) => { const n = parseFloat(v(k)); return isNaN(n) ? 0 : Math.max(lo, Math.min(hi, n)); };
+        const rec = { name: name.slice(0, 40), brand: b.querySelector('#dbrand').value.trim().slice(0, 40), speed: num('s', 1, 15), glide: num('g', 0, 7), turn: num('t', -5, 2), fade: num('f', 0, 6),
+          plastic: b.querySelector('#dplastic').value.trim().slice(0, 30), weight: Math.round(num('w', 0, 200)) || null, color: st.color, note: b.querySelector('#dnote').value.trim().slice(0, 200) };
+        rec.kind = st.kind || (id && d.kind) || kindOf(rec);
+        if (!id){ rec.inBag = true; rec.created = Date.now(); }
+        const nid = store.put('discs', id, rec);
+        if (nid){ B.sheet.close(); bagView = rec.inBag === false ? 'shelf' : (id ? bagView : 'bag'); B.tabs.go('bag'); toast(id ? 'Saved' : rec.name+' is in the bag'); }
+      };
+    });
+}
+
 B.tabs.init();
-B.tabs.onSwitch = id => { if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
+B.tabs.onSwitch = id => { if (id === 'bag') renderBag(); if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
 store.onChange(loadFromStore);
 loadFromStore();
 requestAnimationFrame(moveInd);

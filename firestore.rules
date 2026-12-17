@@ -9,7 +9,7 @@ service cloud.firestore {
     }
     function okCol(space, col) {
       return (space.matches('^marsh-light-.*') && col in ['places', 'plans'])
-          || (space.matches('^disc-golf-.*') && col in ['favs', 'courses', 'rounds']);
+          || (space.matches('^disc-golf-.*') && col in ['favs', 'courses', 'rounds', 'discs']);
     }
     match /spaces/{space}/{col}/{id} {
       allow read: if okSpace(space) && okCol(space, col);
