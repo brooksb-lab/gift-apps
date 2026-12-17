@@ -18,3 +18,26 @@
 .mpick button{padding:10px 0;border-radius:10px;background:var(--bg);font-weight:600;font-size:14px;color:var(--muted);transition:background .2s,color .2s}
 .mpick button.on{background:var(--accent);color:#fff}
 .golden{color:var(--accent-ink)}
+
+/* Bird game */
+.birds .gbody{flex:1;overflow:auto;padding:4px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.gprog{display:flex;gap:5px}
+.gprog i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.gprog i.d{background:var(--pri)} .gprog i.c{background:var(--accent)}
+.gscore{font-size:14px;color:var(--muted)} .gscore b{font:700 20px var(--font-display);color:var(--ink)}
+.clues{display:flex;flex-direction:column;gap:8px}
+.clue{background:var(--card);border-radius:14px;padding:12px 14px 12px 12px;display:flex;gap:10px;font-size:16px;line-height:1.35;box-shadow:0 1px 0 var(--line);animation:clueIn .45s var(--ease)}
+.clue span{flex:none;width:24px;height:24px;border-radius:50%;background:var(--pri-tint);color:var(--pri);font-weight:700;font-size:13px;display:grid;place-items:center}
+@keyframes clueIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{min-height:56px;padding:10px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-weight:600;font-size:15px;line-height:1.2;color:var(--ink);transition:transform .15s,background .25s}
+.opt:active{transform:scale(.96)}
+.opt.wrong{opacity:.4;text-decoration:line-through}
+.opt.right{background:var(--pri);border-color:var(--pri);color:#fff}
+.gfact{background:var(--accentsoft);border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.4;animation:clueIn .45s var(--ease)}
+.gwhere{margin-top:6px;font-weight:600;color:var(--accent-ink)}
+.gnext{width:100%}
+.gend{margin:auto 0;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.gbig{font:700 72px/1 var(--font-display);color:var(--pri)} .gbig small{font-size:28px;color:var(--muted)}
+.gword{font:600 24px var(--font-display)}
+.gsub{color:var(--muted);margin-bottom:8px}

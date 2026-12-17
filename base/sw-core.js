@@ -4,7 +4,7 @@
 // library: cache first. Maps and weather go straight to the network.
 const timed = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(self.CACHE).then(c => Promise.all(self.SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(self.CACHE).then(c => Promise.all(self.SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(self.CACHE_PREFIX) && k !== self.CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
@@ -13,7 +13,8 @@ self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (u.origin === location.origin){
-    const net = fetch(r).then(res => {
+    // Revalidate with the server so a new page never pairs with a stale browser-cached file.
+    const net = (r.mode === 'navigate' ? fetch(r) : fetch(r, { cache: 'no-cache' })).then(res => {
       if (res.ok){ const copy = res.clone(); caches.open(self.CACHE).then(c => c.put(r, copy)); }
       return res;
     });

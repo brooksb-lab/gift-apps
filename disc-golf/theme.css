@@ -149,3 +149,12 @@ h2,h3{letter-spacing:.01em}
 .shopcard .sl{flex:none;width:44px;height:44px;border-radius:12px;background:#1F3B5A;color:#fff;display:grid;place-items:center;font:700 16px var(--font-display)}
 .shopcard .tx{flex:1;font-size:14px;color:var(--muted)} .shopcard b{font-size:17px;color:var(--ink)}
 .shopcard .go{font-size:26px;color:var(--muted)}
+
+/* Putt game */
+.putt .gbar{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;padding:0 16px 10px}
+.putt .gbar div{background:var(--card);border-radius:12px;padding:8px 10px;text-align:center}
+.putt .gbar b{display:block;font:700 22px/1.1 var(--font-display);white-space:nowrap}
+.putt .gbar span{font-size:12px;color:var(--muted)}
+.putt canvas{flex:1;width:100%;min-height:0;touch-action:none;display:block}
+.putt .ghint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-weight:600;color:#1C2620;opacity:.75;transition:opacity .4s;pointer-events:none}
+.putt .ghint.off{opacity:0}

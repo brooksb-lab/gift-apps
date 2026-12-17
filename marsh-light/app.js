@@ -391,6 +391,7 @@ function openData(){
 
 /* ---------- start ---------- */
 B.tabs.init();
+$('#playgame').onclick = () => window.MLBirds && window.MLBirds.open();
 B.tabs.onSwitch = id => { if (id === 'cal') renderCal(); };
 store.onChange(loadFromStore);
 loadFromStore();

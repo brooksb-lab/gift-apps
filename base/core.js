@@ -59,7 +59,7 @@ B.watchDay = ymdNow => {
   const start = ymdNow();
   const check = () => {
     if (document.visibilityState !== 'visible' || ymdNow() === start) return;
-    if (document.querySelector('#sheet.on')) return;
+    if (document.querySelector('#sheet.on, .game.on')) return;
     location.reload();
   };
   document.addEventListener('visibilitychange', check);
@@ -73,7 +73,7 @@ B.watchDay = ymdNow => {
     try {
       const t = await (await fetch('../config.js?t=' + Date.now(), { cache: 'no-store' })).text();
       const m = t.match(/"version":"([^"]+)"/);
-      if (m && m[1] !== mine && !document.querySelector('#sheet.on')) location.reload();
+      if (m && m[1] !== mine && !document.querySelector('#sheet.on, .game.on')) location.reload();
     } catch(e){}
   };
   document.addEventListener('visibilitychange', look);
