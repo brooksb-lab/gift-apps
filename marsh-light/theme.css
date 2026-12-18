@@ -50,3 +50,50 @@
 .gbtns{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:6px}
 
 .row.past{opacity:.5}
+
+/* Birds: life list and sightings */
+.bhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 2px 14px}
+.bbig{font:600 64px/1 var(--font-display);color:var(--pri)}
+.bsub{color:var(--muted);font-size:15px}
+.bstat{text-align:right;color:var(--muted);font-size:14px;line-height:1.5} .bstat b{color:var(--ink);font-size:16px}
+.blog{width:100%;margin-bottom:6px}
+.bchips{display:flex;flex-wrap:wrap;gap:6px}
+.bchip{padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--ink)}
+.bchip.have{background:var(--pri-tint);border-color:transparent;color:var(--pri)}
+.bchip.have::before{content:'✓ '}
+.bsearch{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:16px;margin-bottom:8px}
+.mbars{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:84px;align-items:end;margin:10px 0 4px}
+.mbars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.mbars i{display:block;width:100%;border-radius:4px 4px 2px 2px;background:var(--pri);opacity:.75}
+.mbars div.now i{background:var(--accent);opacity:1}
+.mbars span{font-size:11px;color:var(--muted)} .mbars div.now span{color:var(--accent-ink);font-weight:700}
+.bphoto{margin:4px 0 10px;border-radius:16px;overflow:hidden;background:var(--bg)}
+.bphoto img{display:block;width:100%;max-height:260px;object-fit:cover}
+.bphoto figcaption{font-size:11px;color:var(--muted);padding:6px 10px}
+.sugs{display:flex;flex-direction:column;gap:4px;margin:-4px 0 10px}
+.sugs:empty{display:none}
+.sugs button{text-align:left;padding:10px 12px;border-radius:12px;background:var(--pri-tint);font-weight:600;font-size:16px}
+.sugs small{display:block;font-weight:400;font-style:italic;font-size:12px;color:var(--muted)}
+.stepper{display:flex;align-items:center;gap:14px}
+.stepper button{width:44px;height:44px;border-radius:50%;background:var(--bg);font-size:24px;line-height:1;color:var(--pri)}
+.stepper b{font:600 26px var(--font-display);min-width:40px;text-align:center}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wxsnap{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;background:var(--bg);border-radius:14px;padding:12px 14px;margin:4px 0 10px;color:var(--muted);font-size:14px}
+.wxsnap b{font:600 28px var(--font-display);color:var(--ink)}
+.lifer{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(34,48,42,.25);opacity:0;transition:opacity .4s}
+.lifer.on{opacity:1}
+.lcard{background:var(--card);border-radius:24px;padding:26px 30px;text-align:center;box-shadow:0 20px 60px rgba(30,40,30,.3);transform:scale(.8);transition:transform .5s var(--ease);max-width:86vw}
+.lifer.on .lcard{transform:none}
+.lnum{font:600 56px/1 var(--font-display);color:var(--accent)}
+.lnew{font-weight:700;color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.lname{font:600 28px/1.15 var(--font-display);margin-top:6px}
+
+.wxtoday,.tides{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;background:var(--bg);border-radius:14px;padding:10px 14px;margin:0 0 8px;font-size:14px;color:var(--muted)}
+.wxtoday b{font:600 22px var(--font-display);color:var(--ink)}
+.tides span:not(.mlabel){color:var(--ink);font-weight:600} .tides span.past{color:var(--muted);font-weight:400;text-decoration:line-through}
+.wxtoday .mlabel,.tides .mlabel{width:100%}
+
+.day .cwx{font-size:10px;line-height:1;color:var(--muted);white-space:nowrap}
+.day .cwx.wet{color:#3a6fa8;font-weight:700}
+.day:has(.cwx){gap:2px} .day:has(.cwx) .n{width:25px;height:25px}
+#cal .grid{grid-template-columns:repeat(7,minmax(0,1fr))} #cal .day{min-width:0} .day .cwx{font-size:9.5px;letter-spacing:-.2px}

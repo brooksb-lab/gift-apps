@@ -20,11 +20,27 @@ function cleanCourse(d){
     note:String(d.note||'').slice(0,600), holes, lat, lon, layouts:[], amen:[],
     drive: Math.round(miles(HOME, { lat, lon }) * 1.5 + 5) };
 }
+// A card: par per hole, s = Dad's throws per hole. With friends, p = player names
+// (p[0] is Dad) and o = { '1': [...], '2': [...], '3': [...] } for the others' throws.
+const cleanThrows = (a, n) => Array.from({ length: n }, (_, i) => a && a[i] != null ? Math.max(1, Math.min(15, +a[i] || 0)) || null : null);
 function cleanCard(c){
   if (!c || !Array.isArray(c.par) || !Array.isArray(c.s)) return null;
   const n = Math.min(36, c.par.length);
-  return { par: c.par.slice(0, n).map(x => Math.max(2, Math.min(6, +x || 3))), s: c.s.slice(0, n).map(x => x == null ? null : Math.max(1, Math.min(15, +x || 0)) || null) };
+  const out = { par: c.par.slice(0, n).map(x => Math.max(2, Math.min(6, +x || 3))), s: cleanThrows(c.s, n) };
+  if (Array.isArray(c.p) && c.p.length > 1){
+    out.p = c.p.slice(0, 4).map(x => String(x || '').slice(0, 20) || 'Player');
+    out.o = {};
+    for (let k = 1; k < out.p.length; k++) out.o[k] = cleanThrows(c.o && c.o[k], n);
+  }
+  return out;
 }
+const throwsOf = (card, k) => k ? (card.o && card.o[k]) || [] : card.s;
+function totalsOf(card, k){
+  let strokes = 0, par = 0, played = 0;
+  throwsOf(card, k).forEach((x, i) => { if (x){ strokes += x; par += card.par[i]; played++; } });
+  return { strokes, rel: strokes - par, played };
+}
+const copyCard = card => { const c = { par: card.par.slice(), s: card.s.slice() }; if (card.p){ c.p = card.p.slice(); c.o = {}; Object.keys(card.o).forEach(k => c.o[k] = card.o[k].slice()); } return c; };
 function cardTotals(card){
   let strokes = 0, par = 0, played = 0;
   card.s.forEach((x, i) => { if (x){ strokes += x; par += card.par[i]; played++; } });
@@ -525,7 +541,8 @@ function cardSummary(r){
   const dots = r.card.s.map((x, i) => '<i class="'+scoreCls(x, r.card.par[i])+'"></i>').join('');
   return '<div class="cardsum"><div><b>'+relText(t.rel)+'</b><span>'+t.strokes+' throws · '+t.played+' of '+r.card.s.length+' holes</span></div>'+
     (r.wx ? '<div class="wxsnap">'+r.wx.wind+' mph '+(B.weather.compass(r.wx.dir)||'')+' · '+r.wx.t+'°</div>' : '')+
-    '<div class="holedots">'+dots+'</div>'+(best && best.doc === r.doc && t.played === r.card.s.length && rounds.filter(x => x.course === r.course && x.card && x.card.s.every(Boolean)).length > 1 ? '<div class="pb">Personal best here</div>' : '')+'</div>';
+    '<div class="holedots">'+dots+'</div>'+
+    (r.card.p ? '<div class="others">'+r.card.p.map((nm, k) => { const t = totalsOf(r.card, k); return '<span><b>'+esc(nm)+'</b> '+(t.played ? relText(t.rel)+' <small>('+t.strokes+')</small>' : '–')+'</span>'; }).join('')+'</div>' : '')+(best && best.doc === r.doc && t.played === r.card.s.length && rounds.filter(x => x.course === r.course && x.card && x.card.s.every(Boolean)).length > 1 ? '<div class="pb">Personal best here</div>' : '')+'</div>';
 }
 function scoreCls(x, p){ if (!x) return ''; const d = x - p; return x === 1 ? 'ace' : d <= -1 ? 'birdie' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'double'; }
 function bestFor(courseId, except){
@@ -540,13 +557,42 @@ async function snapWeather(c){
     return { wind: x.wind, gust: x.gust, dir: x.dir, t: x.t, pop: x.pop, at: Date.now() };
   } catch(e){ return null; }
 }
-async function startScore(c){
-  // Reuse today's round at this course if there is one, else start one.
-  let r = rounds.find(x => x.course === c.id && x.date === TODAY && !x.done);
+// Pars he set last time at this course, so he only sets each hole once.
+function parsFor(courseId, n){
+  const last = rounds.filter(x => x.course === courseId && x.card).sort((a, b) => (b.date + b.doc).localeCompare(a.date + a.doc))[0];
+  if (!last) return Array(n).fill(3);
+  const lp = last.card.par;
+  return Array.from({ length: n }, (_, i) => lp[i % lp.length] || 3);
+}
+const PKEY = 'dg:players';
+function startScore(c){
+  // Reuse today's round at this course if there is one, else ask who's playing.
+  const r = rounds.find(x => x.course === c.id && x.date === TODAY && !x.done);
+  if (r && r.card) return openCard(r.doc);
+  let friends = []; try { friends = JSON.parse(localStorage.getItem(PKEY)) || []; } catch(e){}
+  const nine = (c.holes || 18) === 9;
+  B.sheet.open('<div class="shead"><h2>Who\'s playing?</h2>'+X+'</div>'+
+    '<div class="who"><div class="me">You</div>'+[0,1,2].map(k => '<input id="pl'+k+'" placeholder="Friend '+(k+1)+' (optional)" maxlength="20" autocapitalize="words" value="'+esc(friends[k] || '')+'">').join('')+'</div>'+
+    '<button class="linkbtn" id="plclr">Just me today</button>'+
+    (nine ? '<div class="field"><span>Holes</span><div class="seg2" id="holes"><button data-n="9" class="on">9</button><button data-n="18">18, twice around</button></div></div>' : '')+
+    '<div class="acts"><button class="btn pri" id="plgo">Tee off</button></div>',
+    b => {
+      let n = c.holes || 18;
+      b.querySelectorAll('#holes button').forEach(x => x.onclick = () => { n = +x.dataset.n; b.querySelectorAll('#holes button').forEach(y => y.classList.toggle('on', y === x)); });
+      b.querySelector('#plclr').onclick = () => [0,1,2].forEach(k => b.querySelector('#pl'+k).value = '');
+      b.querySelector('#plgo').onclick = () => {
+        const names = [0,1,2].map(k => b.querySelector('#pl'+k).value.trim()).filter(Boolean);
+        if (names.length) try { localStorage.setItem(PKEY, JSON.stringify(names)); } catch(e){}
+        beginCard(c, r, n, names);
+      };
+    });
+}
+async function beginCard(c, r, n, names){
   let id = r ? r.doc : null;
-  const n = c.holes || 18;
   const fields = {};
-  if (!r || !r.card) fields.card = { par: Array(n).fill(3), s: Array(n).fill(null) };
+  const card = { par: parsFor(c.id, n), s: Array(n).fill(null) };
+  if (names.length){ card.p = ['You'].concat(names); card.o = {}; names.forEach((_, k) => card.o[k + 1] = Array(n).fill(null)); }
+  fields.card = card;
   if (!r) Object.assign(fields, { course: c.id, courseName: c.name, date: TODAY, layout: '', note: '', created: Date.now() });
   id = store.put('rounds', id, fields);
   if (!id) return;
@@ -560,7 +606,39 @@ function openCard(doc, hole){
   const c = courseById(r.course), card = r.card, n = card.s.length;
   if (hole == null) hole = Math.max(0, card.s.findIndex(x => !x)); if (hole < 0) hole = 0;
   cardHole = Math.min(hole, n - 1);
+  const save = () => store.put('rounds', doc, { card: copyCard(card), score: relText(cardTotals(card).rel) });
+  const nav = i => '<div class="acts"><button class="btn" id="scprev"'+(i ? '' : ' disabled')+'>Back</button>'+
+      (i < n - 1 ? '<button class="btn pri" id="scnext">Next hole</button>' : '<button class="btn pri" id="scdone">Finish round</button>')+'</div>';
+  const strip = i => '<div class="sc-strip">'+card.s.map((y, j) => '<button data-h="'+j+'" class="'+scoreCls(y, card.par[j])+(j === i ? ' on' : '')+'">'+(j + 1)+'</button>').join('')+'</div>';
+  const wire = i => {
+    $('#scpar').onclick = () => { card.par[i] = card.par[i] >= 5 ? 3 : card.par[i] + 1; save(); draw(); };
+    $$('#sc .sc-strip button').forEach(b => b.onclick = () => { cardHole = +b.dataset.h; draw(); });
+    const pv = $('#scprev'); if (pv) pv.onclick = () => { cardHole = Math.max(0, i - 1); draw(); };
+    const nx = $('#scnext'); if (nx) nx.onclick = () => { cardHole = i + 1; draw(); };
+    const dn = $('#scdone'); if (dn) dn.onclick = () => finishCard(doc, c);
+    const on = $('#sc .sc-strip button.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  };
+  const cheer = (x, p) => { const cls = scoreCls(x, p); if (cls === 'ace') celebrate('ACE!', 40); else if (cls === 'birdie') celebrate(x - p <= -2 ? 'Eagle!' : 'Birdie!', 18); };
+  const step = (before, d, p) => Math.max(1, Math.min(15, (before || (d > 0 ? p - 1 : p + 1)) + d));
+  // With friends: every player on one screen, a row each.
+  const drawGroup = () => {
+    const i = cardHole, p = card.par[i];
+    $('#sc').innerHTML =
+      '<div class="sc-top"><div><div class="sc-hole">Hole '+(i + 1)+'<small> of '+n+'</small></div>'+
+      '<button class="sc-par" id="scpar">Par '+p+'</button></div></div>'+
+      '<div class="grp-rows">'+card.p.map((nm, k) => { const x = throwsOf(card, k)[i], t = totalsOf(card, k);
+        return '<div class="grow"><div class="gname"><b>'+esc(nm)+'</b><small>'+(t.played ? relText(t.rel) : 'even')+'</small></div>'+
+          '<button class="gb" data-k="'+k+'" data-d="-1" aria-label="One less for '+esc(nm)+'">−</button>'+
+          '<span class="gn '+scoreCls(x, p)+'">'+(x || '–')+'</span>'+
+          '<button class="gb plus" data-k="'+k+'" data-d="1" aria-label="One more for '+esc(nm)+'">+</button>'+
+          '<button class="gpar" data-k="'+k+'">Par</button></div>'; }).join('')+'</div>'+
+      strip(i) + nav(i);
+    $$('#sc .gb').forEach(b => b.onclick = () => { const k = +b.dataset.k, a = throwsOf(card, k); a[i] = step(a[i], +b.dataset.d, p); save(); draw(); if (+b.dataset.d < 0 || k === 0) cheer(a[i], p); });
+    $$('#sc .gpar').forEach(b => b.onclick = () => { throwsOf(card, +b.dataset.k)[i] = p; save(); draw(); });
+    wire(i);
+  };
   const draw = () => {
+    if (card.p) return drawGroup();
     const i = cardHole, x = card.s[i], p = card.par[i], t = cardTotals(card);
     const word = x ? ({ ace:'Ace!', birdie: x - p <= -2 ? 'Eagle' : 'Birdie', par:'Par', bogey:'Bogey', double: '+' + (x - p) })[scoreCls(x, p)] : 'Tap + to score';
     $('#sc').innerHTML =
@@ -570,32 +648,36 @@ function openCard(doc, hole){
       '<div class="sc-main"><button class="sc-btn" id="scm" aria-label="One less">−</button>'+
       '<div class="sc-num '+scoreCls(x, p)+'"><span id="scn">'+(x || '–')+'</span><small>'+word+'</small></div>'+
       '<button class="sc-btn plus" id="scp" aria-label="One more">+</button></div>'+
-      '<div class="sc-strip">'+card.s.map((y, j) => '<button data-h="'+j+'" class="'+scoreCls(y, card.par[j])+(j === i ? ' on' : '')+'">'+(j + 1)+'</button>').join('')+'</div>'+
-      '<div class="acts"><button class="btn" id="scprev"'+(i ? '' : ' disabled')+'>Back</button>'+
-      (i < n - 1 ? '<button class="btn pri" id="scnext">Next hole</button>' : '<button class="btn pri" id="scdone">Finish round</button>')+'</div>';
-    const save = () => store.put('rounds', doc, { card: { par: card.par.slice(), s: card.s.slice() }, score: relText(cardTotals(card).rel) });
-    const bump = d => {
-      const before = card.s[i];
-      card.s[i] = Math.max(1, Math.min(15, (before || (d > 0 ? p - 1 : p + 1)) + d));
-      save(); draw();
-      const cls = scoreCls(card.s[i], p);
-      if (cls === 'ace') celebrate('ACE!', 40); else if (cls === 'birdie') celebrate(card.s[i] - p <= -2 ? 'Eagle!' : 'Birdie!', 18);
-    };
-    $('#scm').onclick = () => bump(-1);
-    $('#scp').onclick = () => bump(1);
-    $('#scpar').onclick = () => { card.par[i] = p >= 5 ? 3 : p + 1; save(); draw(); };
-    $$('#sc .sc-strip button').forEach(b => b.onclick = () => { cardHole = +b.dataset.h; draw(); });
-    const pv = $('#scprev'); if (pv) pv.onclick = () => { cardHole = Math.max(0, i - 1); draw(); };
-    const nx = $('#scnext'); if (nx) nx.onclick = () => { if (!card.s[i]){ card.s[i] = p; save(); } cardHole = i + 1; draw(); };
-    const dn = $('#scdone'); if (dn) dn.onclick = () => finishCard(doc, c);
-    const strip = $('#sc .sc-strip button.on'); if (strip) strip.scrollIntoView({ block: 'nearest', inline: 'center' });
+      '<div class="sc-quick"><button class="chipbtn" id="scpq">Par '+p+'</button><button class="chipbtn" id="scbq">Birdie '+(p - 1)+'</button><button class="chipbtn" id="scoq">Bogey '+(p + 1)+'</button></div>'+
+      strip(i) + nav(i);
+    const set = v => { card.s[i] = v; save(); draw(); cheer(v, p); };
+    $('#scm').onclick = () => set(step(card.s[i], -1, p));
+    $('#scp').onclick = () => set(step(card.s[i], 1, p));
+    $('#scpq').onclick = () => set(p);
+    $('#scbq').onclick = () => set(p - 1);
+    $('#scoq').onclick = () => set(p + 1);
+    wire(i);
   };
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ' · '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div></div>'+X+'</div><div id="sc"></div>', draw);
 }
-function finishCard(doc, c){
+function finishCard(doc, c, fill){
   const rec = store.get('rounds', doc); if (!rec) return;
   const card = cleanCard(rec.card); if (!card) return;
-  card.s = card.s.map((x, i) => x || card.par[i]);
+  const players = card.p ? card.p.length : 1;
+  const empty = card.s.map((_, i) => i).filter(i => [...Array(players).keys()].some(k => !throwsOf(card, k)[i]));
+  if (empty.length && fill == null){
+    const list = empty.map(i => i + 1).join(', ');
+    B.sheet.open('<div class="shead"><h2>'+(empty.length === 1 ? 'Hole '+list+' has' : empty.length+' holes have')+' no score</h2>'+X+'</div>'+
+      '<p class="p">'+(empty.length > 1 ? 'Holes '+list+'. ' : '')+'Count them as par, or leave them out of the total?</p>'+
+      '<div class="acts"><button class="btn" id="fback">Back to the card</button></div>'+
+      '<div class="acts"><button class="btn" id="fout">Leave them out</button><button class="btn pri" id="fpar">Count as par</button></div>', b => {
+        b.querySelector('#fback').onclick = () => openCard(doc, empty[0]);
+        b.querySelector('#fout').onclick = () => finishCard(doc, c, false);
+        b.querySelector('#fpar').onclick = () => finishCard(doc, c, true);
+      });
+    return;
+  }
+  if (fill){ for (let k = 0; k < players; k++){ const a = throwsOf(card, k); a.forEach((x, i) => { if (!x) a[i] = card.par[i]; }); } }
   store.put('rounds', doc, { card, score: relText(cardTotals(card).rel), done: true });
   const best = bestFor(rec.course);
   const isBest = best && best.doc === doc && rounds.filter(r => r.course === rec.course && r.card && r.card.s.every(Boolean)).length > 1;
@@ -812,5 +894,5 @@ loadEvents();
 B.registerSW('sw.js');
 B.homeScreenTip('dg', 'Chains');
 // Debug hooks for checks. Harmless on the phone.
-window.DG = { store, cloud, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events };
+window.DG = { store, cloud, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard } };
 })();

@@ -44,11 +44,14 @@
       </div>
     </section>
     <section class="view page off" id="cal"></section>
+    <section class="view page off" id="birds"></section>
   </div>
   <nav class="tabs">
     <button class="tab on" data-tab="mapview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/></svg>Map</button>
+    <button class="tab" data-tab="birds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h.01M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.3-2.3L2 20"/><path d="m20 7 2 .5-2 .5M10 18v3M14 17.75V21M7 18a6 6 0 0 0 3.84-10.61"/></svg>Birds</button>
     <button class="plus" id="plus" aria-label="Add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     <button class="tab" data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</button>
+    <button class="tab" id="tabdata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg>Backup</button>
   </nav>
 </div>
 <div class="scrim" id="scrim"></div>
@@ -61,6 +64,8 @@
 <script src="../base/weather.js"></script>
 <script src="../base/cloud.js"></script>
 <script src="data.js"></script>
+<script src="birds.js"></script>
+<script src="sightings.js"></script>
 <script src="app.js"></script>
 <script src="game.js"></script>
 </body>

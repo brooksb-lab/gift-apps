@@ -7,7 +7,7 @@ const bad = m => { console.error('FAIL', m); fail++; };
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(readFileSync('marsh-light/data.js', 'utf8') + ';this.SPOTS=SPOTS;this.EVENTS=EVENTS;this.HOME=HOME;', ctx);
 const { SPOTS, EVENTS } = ctx;
-if (SPOTS.length !== 45) bad('expected 45 spots, got ' + SPOTS.length);
+if (SPOTS.length !== 52) bad('expected 52 spots, got ' + SPOTS.length);
 const ids = new Set();
 for (const s of SPOTS){
   if (ids.has(s.id)) bad('duplicate id ' + s.id); ids.add(s.id);

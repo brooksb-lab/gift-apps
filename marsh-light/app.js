@@ -6,7 +6,7 @@ const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
 B.watchDay(() => ymd(new Date()));
 
-const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans'] });
+const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings'] });
 const cloud = B.cloud.setup(store, { app: 'marsh-light', ns: 'ml' });
 let places = [], plans = [];
 let seasonOn = false, selId = null, picking = false, gm = null, satOn = false;
@@ -140,18 +140,41 @@ function openSpot(id, fly){
     '<div class="shead"><div style="flex:1"><h2>'+esc(s.name)+'</h2><div class="meta">'+distLine(s)+(good?'<span class="badge">GOOD NOW</span>':'')+'</div></div>'+X+'</div>'+
     (s.see ? '<p class="p">'+esc(s.see)+'</p>' : '')+
     (s.tip ? '<div class="tip"><b>Photo tip.</b> '+esc(s.tip)+'</div>' : '')+
+    '<div id="today"></div>'+
     myPlans + ev +
     ((s.months||[]).length ? '<div class="mlabel">Best months</div><div class="months">'+months+'</div>' : '')+
     '<div class="acts" id="spotacts"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan an outing</button></div>'+
+    (window.MLSight ? MLSight.spotBlock(s) : '')+
     (s.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
     b => {
       b.querySelector('#planbtn').onclick = () => inlinePlan(s);
+      if (window.MLSight) MLSight.bindSpot(s, b);
+      todayHere(s);
       b.querySelectorAll('[data-plan]').forEach(x => x.onclick = () => openPlan(x.dataset.plan));
       if (s.mine){
         b.querySelector('#editbtn').onclick = () => openPlaceForm(s);
         b.querySelector('#delbtn').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'places', s.doc, s.short || s.name); };
       }
     });
+}
+// Today at this place: weather, rain chance, and for coastal spots the tides (NOAA, no key).
+function todayHere(s){
+  const put = h => { const el = document.getElementById('today'); if (el && selId === s.id) el.insertAdjacentHTML('beforeend', h); };
+  B.weather.forDay(s.lat, s.lon, TODAY).then(w => {
+    if (!w.fc) return;
+    put('<div class="wxtoday"><span class="mlabel" style="margin:0">Today</span><b>'+w.fc.hi+'°</b><span>'+esc(w.fc.label)+'</span><span>Rain '+(w.fc.pop == null ? '?' : w.fc.pop)+'%</span><span>Wind '+w.fc.wind+' mph</span></div>');
+  });
+  if (!s.tide) return;
+  const d = TODAY.replace(/-/g, '');
+  fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=lst_ldt&format=json&application=marsh-light&station='+s.tide+'&begin_date='+d+'&end_date='+d)
+    .then(r => r.json()).then(j => {
+      const p = (j.predictions || []); if (!p.length) return;
+      const now = new Date();
+      put('<div class="tides"><span class="mlabel" style="margin:0">Tides today</span>'+p.map(x => {
+        const t = new Date(x.t.replace(' ', 'T')), past = t < now;
+        return '<span class="'+(past?'past':'')+'">'+(x.type === 'H' ? 'High' : 'Low')+' '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span>';
+      }).join('')+'</div>'+'<div class="note" style="margin:-4px 0 8px">Low tide brings wading birds onto the flats.</div>');
+    }).catch(() => {});
 }
 function inlinePlan(s){
   const date0 = nextSaturday();
@@ -193,10 +216,11 @@ function openList(){
 /* ---------- add menu ---------- */
 $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
+  '<button class="btn" id="m0"><span>Log a sighting<small>A bird you saw, saved with the weather</small></span></button>'+
   '<button class="btn" id="m1"><span>Add a place<small>A spot you love that isn\'t on the map yet</small></span></button>'+
   '<button class="btn" id="m2"><span>Plan an outing<small>Pick a place and a day</small></span></button>'+
   '<button class="btn" id="m3"><span>Send to Brooks<small>Everything you\'ve added, in one file</small></span></button></div>',
-  b => { b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); b.querySelector('#m3').onclick = openData; });
+  b => { b.querySelector('#m0').onclick = () => MLSight.openForm({}); b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); b.querySelector('#m3').onclick = openData; });
 
 /* ---------- add / edit a place ---------- */
 let draft = null;
@@ -297,7 +321,23 @@ function openPlanForm(date, spot, note, doc){
 let calMonth = new Date(NOW.getFullYear(), NOW.getMonth(), 1), calSel = null;
 const evOn = (e, d) => d >= e.start && d <= (e.end || e.start);
 const dayspan = e => e.end ? Math.round((parse(e.end)-parse(e.start))/864e5)+1 : 1;
+// 16 days of forecast at home, for the calendar cells. One request, kept 3 hours.
+let fc16 = null;
+try { fc16 = JSON.parse(localStorage.getItem('ml:fc16')); } catch(e){}
+function loadFc16(){
+  if (fc16 && Date.now() - fc16.at < 3*36e5 && fc16.days[TODAY]) return;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+HOME.lat+'&longitude='+HOME.lon+'&daily=temperature_2m_max,precipitation_probability_max,weather_code&temperature_unit=fahrenheit&timezone=auto&forecast_days=16')
+    .then(r => r.json()).then(j => {
+      const d = j.daily, days = {};
+      d.time.forEach((t, i) => days[t] = [Math.round(d.temperature_2m_max[i]), d.precipitation_probability_max[i], d.weather_code[i]]);
+      fc16 = { at: Date.now(), days };
+      try { localStorage.setItem('ml:fc16', JSON.stringify(fc16)); } catch(e){}
+      if (B.tabs.current() === 'cal') renderCal();
+    }).catch(() => {});
+}
+const wxIcon = (pop, code) => code >= 95 ? '⚡' : pop >= 50 || code >= 61 ? '☂' : code >= 3 ? '☁' : code >= 2 ? '⛅' : '☀';
 function renderCal(){
+  loadFc16();
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const first = new Date(y, m, 1).getDay(), days = new Date(y, m+1, 0).getDate();
   const mStart = ymd(new Date(y,m,1)), mEnd = ymd(new Date(y,m,days));
@@ -308,7 +348,9 @@ function renderCal(){
     const evs = EVENTS.filter(e => evOn(e, ds) && (ds === e.start || dayspan(e) <= 7));
     const pls = plans.filter(p => p.date === ds);
     const dots = evs.slice(0,2).map(()=>'<i style="background:var(--event)"></i>').join('') + pls.slice(0,2).map(()=>'<i style="background:var(--pri)"></i>').join('');
-    cells += '<button class="day'+(ds===TODAY?' today':'')+(ds===calSel?' sel':'')+'" data-d="'+ds+'"><span class="n">'+d+'</span><span class="dots">'+dots+'</span></button>';
+    const f = fc16 && ds >= TODAY && fc16.days[ds];
+    const wx = f ? '<span class="cwx'+(f[1] >= 50 ? ' wet' : '')+'">'+wxIcon(f[1], f[2])+f[0]+'°</span>' : '';
+    cells += '<button class="day'+(ds===TODAY?' today':'')+(ds===calSel?' sel':'')+'" data-d="'+ds+'"><span class="n">'+d+'</span>'+wx+'<span class="dots">'+dots+'</span></button>';
   }
   let below = '';
   if (calSel){
@@ -323,6 +365,7 @@ function renderCal(){
   if (me.length) below += '<div class="sec"><h3>Festivals & events</h3><div class="list">'+me.map(evRow).join('')+'</div></div>';
   const good = allSpots().filter(s => inSeason(s, m+1));
   const chips = (r, t) => { const xs = good.filter(s => s.region === r); if (r!=='us') xs.sort((a,b)=>miles(HOME,a)-miles(HOME,b)); return xs.length ? '<div class="grp">'+t+'</div><div class="chips">'+xs.map(s=>'<button class="chip" data-id="'+esc(s.id)+'">'+esc(s.short || s.name)+(r!=='us'?'<small>'+Math.round(miles(HOME,s))+' mi</small>':'')+'</button>').join('')+'</div>' : ''; };
+  if (window.MLSight) below += MLSight.migration(m);
   below += '<div class="sec"><h3>Good in '+MF[m]+'</h3>'+(chips('home','Near home')+chips('fl','Florida')+chips('us','Worth a trip') || '<div class="empty">Quiet month.</div>')+'</div>';
   below += '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
 
@@ -338,6 +381,7 @@ function renderCal(){
   c.querySelectorAll('.chip').forEach(b => b.onclick = () => { B.tabs.go('mapview'); setTimeout(() => openSpot(b.dataset.id, true), 200); });
   c.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEvent(b.dataset.ev));
   c.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => openPlan(b.dataset.plan));
+  c.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => MLSight.openSpecies(b.dataset.sp));
   $('#calsend').onclick = openData;
 }
 const evPast = e => (e.end || e.start) < TODAY;
@@ -372,11 +416,12 @@ function openPlan(doc){
 
 /* ---------- send to Brooks / bring in a file ---------- */
 function openData(){
-  const np = store.count('places'), no = store.count('plans');
-  const what = (np ? np+' place'+(np>1?'s':'') : '') + (np && no ? ' and ' : '') + (no ? no+' outing'+(no>1?'s':'') : '');
+  const np = store.count('places'), no = store.count('plans'), ns = store.count('sightings');
+  const parts = [np ? np+' place'+(np>1?'s':'') : '', no ? no+' outing'+(no>1?'s':'') : '', ns ? ns+' sighting'+(ns>1?'s':'') : ''].filter(Boolean);
+  const what = parts.length > 1 ? parts.slice(0, -1).join(', ')+' and '+parts[parts.length-1] : parts.join('');
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(cloud.code ? 'Backup' : 'Send to Brooks')+'</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
-    '<p class="p">This makes one file with every place and outing you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
+    '<p class="p">This makes one file with every place, outing and sighting you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
@@ -391,8 +436,8 @@ function openData(){
         const text = await B.pickFile(); if (!text) return;
         try {
           const t = store.importData(JSON.parse(text));
-          const n = t.places.added + t.places.updated, o = t.plans.added + t.plans.updated;
-          toast(n || o ? 'Brought in '+n+' place'+(n===1?'':'s')+' and '+o+' outing'+(o===1?'':'s') : 'Already up to date');
+          const n = t.places.added + t.places.updated, o = t.plans.added + t.plans.updated, g = t.sightings ? t.sightings.added + t.sightings.updated : 0;
+          toast(n || o || g ? 'Brought in '+n+' place'+(n===1?'':'s')+', '+o+' outing'+(o===1?'':'s')+' and '+g+' sighting'+(g===1?'':'s') : 'Already up to date');
           B.sheet.close();
         } catch(e){ toast('That file didn\'t work: '+e.message); }
       };
@@ -400,9 +445,11 @@ function openData(){
 }
 
 /* ---------- start ---------- */
+MLSight.init({ store, allSpots, spotById, openSpot, HOME });
 B.tabs.init();
+$('#tabdata').onclick = () => openData();
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
-B.tabs.onSwitch = id => { quitPick(); if (id === 'cal') renderCal(); };
+B.tabs.onSwitch = id => { quitPick(); if (id === 'cal') renderCal(); if (id === 'birds') MLSight.render(); };
 store.onChange(loadFromStore);
 loadFromStore();
 requestAnimationFrame(moveInd);
