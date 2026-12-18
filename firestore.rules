@@ -17,7 +17,7 @@ service cloud.firestore {
       return txt(d, 'name', 120) && txt(d, 'area', 120) && txt(d, 'city', 120) && txt(d, 'spotName', 120)
           && txt(d, 'courseName', 120) && txt(d, 'brand', 60) && txt(d, 'plastic', 60) && txt(d, 'layout', 120)
           && txt(d, 'species', 120) && txt(d, 'sci', 120) && txt(d, 'score', 20) && txt(d, 'spot', 120) && txt(d, 'course', 120)
-          && txt(d, 'note', 1000) && txt(d, 'see', 1000);
+          && txt(d, 'ev', 80) && txt(d, 'div', 30) && txt(d, 'note', 1000) && txt(d, 'see', 1000);
     }
     match /spaces/{space}/{col}/{id} {
       allow read: if okSpace(space) && okCol(space, col);

@@ -27,7 +27,7 @@
         <div class="seg" id="seg"><div class="ind"></div>
           <button data-v="near" class="on">Near</button><button data-v="hour">1 hr</button><button data-v="all">2 hrs</button>
         </div>
-        <button class="chipbtn" id="favchip"><span class="star">★</span><span>Favorites</span></button>
+        <div class="chips2"><button class="chipbtn" id="evchip" aria-label="Show tournaments on the map"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 21h8"/></svg></button><button class="chipbtn" id="favchip"><span class="star">★</span><span>Favorites</span></button></div>
       </div>
       <div class="mapfoot" id="mapfoot">
         <div class="legend"><span><i style="background:var(--pri)"></i>18+ holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--accent)"></i>Favorite</span></div>
@@ -44,14 +44,16 @@
       </div>
     </section>
     <section class="view page off" id="cal"></section>
+    <section class="view page off" id="career"></section>
     <section class="view page off" id="bag"></section>
   </div>
   <nav class="tabs">
     <button class="tab on" data-tab="mapview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/></svg>Courses</button>
-    <button class="tab" data-tab="bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Bag</button>
+    
+    <button class="tab" data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Events</button>
     <button class="plus" id="plus" aria-label="Add"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button class="tab" data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Rounds</button>
-    <button class="tab" id="tabdata"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg>Backup</button>
+    <button class="tab" data-tab="career"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 21h8M9.5 17h5"/></svg>Career</button>
+    <button class="tab" data-tab="bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>Bag</button>
   </nav>
 </div>
 <div class="scrim" id="scrim"></div>

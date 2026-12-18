@@ -1,6 +1,10 @@
-// Upcoming disc golf tournaments for Chains, from PDGA's public event search.
-// Runs in the deploy (daily on a schedule). Keeps Florida events within about
-// 15 miles of a course in disc-golf/data.js and writes them as JSON to stdout.
+// Upcoming disc golf tournaments for Chains, from PDGA's public event search and
+// Disc Golf Scene's Florida list (which also has local unsanctioned events, the venue,
+// and how many have signed up). Disc Golf Scene asks crawlers for 20 s between pages;
+// we read one page a day.
+// Runs in the deploy (daily on a schedule). Keeps every Florida event (not leagues),
+// with where it is and a rough drive time from home, and links it to a course in
+// disc-golf/data.js when one is within 15 miles. Writes JSON to stdout.
 // If PDGA can't be reached, reuses the events.json that is live now (FALLBACK_URL),
 // so a bad day never empties the list.
 import { readFileSync } from 'node:fs';
@@ -8,7 +12,7 @@ import vm from 'node:vm';
 
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(readFileSync(new URL('../disc-golf/data.js', import.meta.url), 'utf8') + ';this.COURSES=COURSES;this.HOME=HOME;', ctx);
-const { COURSES } = ctx;
+const { COURSES, HOME } = ctx;
 const UA = { 'User-Agent': 'gift-apps event list (github.com/brooksb-lab/gift-apps)' };
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 const pad = n => String(n).padStart(2, '0');
@@ -63,6 +67,42 @@ async function pdgaEvents(){
   return out;
 }
 
+// Disc Golf Scene: "Sat, Dec 19, 2026" | "Fri-Sun, Jan 22-24, 2027" | "Thu-Sat, Dec 31-Jan 2, 2027"
+const MS3 = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function parseDgsDate(s){
+  const m3 = x => MS3.indexOf(x.toLowerCase().slice(0, 3)) + 1;
+  let m;
+  s = s.replace(/^[A-Za-z]+(-[A-Za-z]+)?,\s*/, '').trim();
+  if ((m = s.match(/^([A-Za-z]+) (\d+)-([A-Za-z]+) (\d+), (\d{4})$/))){
+    const y2 = +m[5], y1 = m3(m[1]) > m3(m[3]) ? y2 - 1 : y2;
+    return [`${y1}-${pad(m3(m[1]))}-${pad(m[2])}`, `${y2}-${pad(m3(m[3]))}-${pad(m[4])}`];
+  }
+  if ((m = s.match(/^([A-Za-z]+) (\d+)-(\d+), (\d{4})$/))) return [`${m[4]}-${pad(m3(m[1]))}-${pad(m[2])}`, `${m[4]}-${pad(m3(m[1]))}-${pad(m[3])}`];
+  if ((m = s.match(/^([A-Za-z]+) (\d+), (\d{4})$/))) return [`${m[3]}-${pad(m3(m[1]))}-${pad(m[2])}`, null];
+  return null;
+}
+async function dgsEvents(){
+  const html = await (await get('https://www.discgolfscene.com/tournaments/Florida')).text();
+  const out = [];
+  for (const m of html.matchAll(/<div class="tournament-list list-record[^"]*">([\s\S]*?)<\/a>\s*<\/div>/g)){
+    const r = m[1];
+    const url = (r.match(/href="(https:\/\/www\.discgolfscene\.com\/tournaments\/[^"]+)"/) || [])[1];
+    const name = text((r.match(/<span class="name">([\s\S]*?)<\/span>/) || [])[1] || '');
+    const infos = [...r.matchAll(/<span class="info">([\s\S]*?)<\/span>\s*(?=<span class="info"|<\/span>)/g)].map(x => x[1]);
+    const first = text(infos[0] || '');
+    const parts = first.split('·').map(x => x.trim());
+    const when = parts[parts.length - 1], label = parts.length > 1 ? parts[0] : '';
+    const bs = [...r.matchAll(/<i class="far fa-([a-z-]+)[^"]*"><\/i><b>([\s\S]*?)<\/b>/g)].map(x => [x[1], text(x[2])]);
+    const get1 = k => (bs.find(x => x[0] === k) || [])[1] || '';
+    const d = parseDgsDate(when);
+    if (!url || !name || !d) continue;
+    const tier = (label.match(/\b([ABC]|XA|XB|XC)-tier/) || [])[1] || (/major/i.test(label) ? 'M' : '');
+    out.push({ url, name, start: d[0], end: d[1], venue: get1('map'), city: get1('map-marker-alt').replace(/\s*,\s*FL$/i, '').trim(),
+      players: parseInt(get1('user-group'), 10) || null, format: get1('clipboard-list'), tier, pdga: /pdga/i.test(label) });
+  }
+  return out;
+}
+
 const geoCache = new Map();
 async function geocode(city){
   const key = city.toLowerCase();
@@ -81,21 +121,43 @@ async function geocode(city){
 const STOP = new Set(['park','disc','golf','course','dgc','the','at','of','and','regional','recreation','area','preserve','village','center','community','north','south','east','west','memorial','presents','open','classic','flex','start','annual','tournament','presented','by','championship','series']);
 const words = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
 
+async function place(base, city, venue){
+  const at = await geocode(city); if (!at) return null;
+  const near = COURSES.map(c => ({ c, mi: miles(at, c) })).filter(x => x.mi <= 15).sort((a, b) => a.mi - b.mi);
+  // A course counts as the venue only when its own name shows up in the venue or event name.
+  const ew = new Set(words(venue + ' ' + base.name));
+  const named = near.find(x => words(x.c.name).some(w => ew.has(w)));
+  const mi = miles(HOME, at);
+  // Drive time: the course's own when we know the venue, else straight-line miles at highway pace with detours.
+  const drive = named ? named.c.drive : Math.max(10, Math.round(mi * 1.25 / 55 * 60 / 5) * 5);
+  return Object.assign(base, { city, course: named ? named.c.id : null, near: near.length ? near[0].c.id : null,
+    lat: +(named ? named.c.lat : at.lat).toFixed(4), lon: +(named ? named.c.lon : at.lon).toFixed(4), mi: Math.round(mi), drive });
+}
+const same = (a, b) => a.start === b.start && (a.city.toLowerCase() === b.city.toLowerCase() || [...new Set(words(a.name))].filter(w => words(b.name).includes(w)).length >= 2);
+
 async function build(){
   const raw = await pdgaEvents();
+  let scene = [];
+  try { scene = await dgsEvents(); } catch(e){ console.error('Disc Golf Scene skipped: ' + e.message); }
+  const today = ymd(new Date());
   const events = [];
   for (const e of raw){
     if (/^L$/i.test(e.tier)) continue; // leagues
     const d = parseDates(e.when); if (!d) continue;
     const city = e.loc.split(',')[0].trim();
-    const at = await geocode(city); if (!at) continue;
-    const near = COURSES.map(c => ({ c, mi: miles(at, c) })).filter(x => x.mi <= 15).sort((a, b) => a.mi - b.mi);
-    if (!near.length) continue;
-    // A course counts as the venue only when its own name shows up in the event name.
-    const ew = new Set(words(e.name));
-    const named = near.find(x => words(x.c.name).some(w => ew.has(w)));
-    events.push({ id: e.id, name: e.name, url: 'https://www.pdga.com/tour/event/' + e.id, start: d[0], end: d[1] || undefined,
-      city, tier: e.tier, cls: e.cls, course: named ? named.c.id : null, near: near[0].c.id });
+    const ev = { id: e.id, name: e.name, url: 'https://www.pdga.com/tour/event/' + e.id, pdgaUrl: 'https://www.pdga.com/tour/event/' + e.id,
+      start: d[0], end: d[1] || undefined, tier: e.tier, cls: e.cls };
+    const ds = scene.find(x => same(x, { start: d[0], city, name: e.name }));
+    if (ds){ ds.used = true; Object.assign(ev, { url: ds.url, venue: ds.venue, players: ds.players, format: ds.format }); }
+    const p = await place(ev, city, ev.venue || ''); if (p) events.push(p);
+  }
+  // Local events PDGA doesn't list.
+  for (const x of scene){
+    if (x.used || (x.end || x.start) < today || x.start > ymd(new Date(Date.now() + 400 * 864e5)) || !x.city) continue;
+    if (/league|membership/i.test(x.name)) continue;
+    const ev = { id: 'dgs-' + x.url.split('/').pop().slice(0, 60), name: x.name, url: x.url, start: x.start, end: x.end || undefined,
+      tier: x.tier, cls: x.pdga ? 'PDGA' : 'Local', venue: x.venue, players: x.players, format: x.format };
+    const p = await place(ev, x.city, x.venue); if (p) events.push(p);
   }
   events.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
   return events;

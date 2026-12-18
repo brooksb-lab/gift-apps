@@ -42,6 +42,7 @@ jobs:
           cp -R index.html base marsh-light disc-golf _site/
           node scripts/write-config.mjs > _site/config.js
           node scripts/fetch-events.mjs > _site/disc-golf/events.json
+          PDGA_NUMBER="${{ vars.PDGA_NUMBER }}" node scripts/fetch-results.mjs > _site/disc-golf/results.json || echo '{"results":[]}' > _site/disc-golf/results.json
           rm -f _site/marsh-light/icons/icon.svg _site/disc-golf/icons/icon.svg
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

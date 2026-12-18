@@ -8,7 +8,8 @@ B.watchDay(() => ymd(new Date()));
 
 const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs'] });
 const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
-let mine = [], rounds = [], favs = new Set(), events = [], eventsAt = null;
+let mine = [], rounds = [], favs = new Set(), events = [], eventsAt = null, results = [], pdgaNum = '';
+let calMode = 'events', evReach = 120, evOnMap = false;
 let favOnly = false, selId = null, picking = false, gm = null, satOn = false;
 
 /* ---------- data helpers ---------- */
@@ -51,7 +52,8 @@ function cleanRound(d){
   if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
   return { doc:d.id, course:String(d.course||''), courseName:String(d.courseName||'').slice(0,80), date:d.date,
     layout:String(d.layout||'').slice(0,60), note:String(d.note||'').slice(0,200), score:String(d.score||'').slice(0,12),
-    card: cleanCard(d.card), wx: d.wx && typeof d.wx === 'object' ? d.wx : null, done: !!d.done };
+    card: cleanCard(d.card), wx: d.wx && typeof d.wx === 'object' ? d.wx : null, done: !!d.done,
+    ev: typeof d.ev === 'string' ? d.ev.slice(0, 80) : '', place: +d.place || null, field: +d.field || null, div: String(d.div || '').slice(0, 30) };
 }
 function loadFromStore(){
   mine = store.all('courses').map(cleanCourse).filter(Boolean);
@@ -81,6 +83,14 @@ async function loadEvents(){
     events = (j.events || []).filter(e => e && typeof e.start === 'string' && (e.end || e.start) >= TODAY);
     eventsAt = j.fetched || null;
     if (B.tabs.current() === 'cal') renderCal();
+    renderPins();
+  } catch(e){}
+  try {
+    const r = await fetch('results.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const j = await r.json();
+    results = (j.results || []).filter(x => x && x.id && x.start);
+    pdgaNum = String(j.player || '');
+    if (B.tabs.current() === 'career') renderCareer();
   } catch(e){}
 }
 // Send to Tesla: the iPhone share sheet with the course name and a map link.
@@ -127,7 +137,7 @@ const MAP_STYLE = [
 async function initMap(){
   try {
     gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, bg: '#CFE0E6',
-      onTap: id => openCourse(id, false) });
+      onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : openCourse(id, false) });
     goView('near');
     renderPins();
   } catch(e){
@@ -158,12 +168,20 @@ function renderPins(){
     rank: (isFav(c) ? 2 : 0) + (isShort(c) ? 0 : 1), z: isFav(c) ? 3 : c.mine ? 2 : 1,
   }));
   items.unshift({ id:'__home', lat: HOME.lat, lon: HOME.lon, label:'Home', cls:'home', static:true, z:0 });
+  if (evOnMap) events.filter(e => e.lat && e.drive <= 180).forEach(e => items.push({ id: 'ev:'+e.id, lat: e.lat + 0.004, lon: e.lon + 0.004,
+    label: fmtDay(e.start).replace(/^\w+, /, '')+' · '+(e.name.length > 22 ? e.name.slice(0, 21)+'…' : e.name), cls: 'event', rank: 3, z: 4 }));
   gm.setPins(items, selId);
 }
 $$('#seg button').forEach(b => b.onclick = () => goView(b.dataset.v));
 $('#favchip').onclick = () => {
   if (!favOnly && !favs.size) return toast('Tap the star on a course to make it a favorite');
   favOnly = !favOnly; $('#favchip').classList.toggle('on', favOnly); renderPins();
+};
+$('#evchip').onclick = () => {
+  if (!events.length) return toast('No tournaments posted right now');
+  evOnMap = !evOnMap; $('#evchip').classList.toggle('on', evOnMap); renderPins();
+  if (evOnMap && gm) gm.fitBox(boxOf(events.filter(e => e.lat && e.drive <= 180).map(e => ({ lat: e.lat, lon: e.lon }))));
+  if (evOnMap) toast('Tournaments within 3 hours are on the map');
 };
 $('#listbtn').onclick = openList;
 $('#satbtn').onclick = () => { satOn = !satOn; $('#satbtn').classList.toggle('on', satOn); if (gm) gm.setSatellite(satOn); };
@@ -459,7 +477,45 @@ function weekHTML(){
     '<span class="s">'+WIND_WORD[windLevel(d.wind, d.gust)]+', gusts '+d.gust+' · rain '+d.pop+'% · '+d.hi+'°</span></span><span class="dt">'+d.wind+' mph</span></button>').join('')+
     '</div><div class="note" style="margin-top:6px">Daytime wind near home. Tap a day to plan a round.</div></div>';
 }
+const segHTML = () => '<div class="phead"><div><h1>'+(calMode === 'events' ? 'Tournaments' : 'Calendar')+'</h1><div class="meta">'+
+  (calMode === 'events' ? 'Every Florida event, soonest first' : 'Your rounds, and the wind for the week')+'</div></div></div>'+
+  '<div class="seg pageseg"><button class="'+(calMode==='events'?'on':'')+'" data-m="events">Tournaments</button><button class="'+(calMode==='cal'?'on':'')+'" data-m="cal">Calendar</button></div>';
+const wireSeg = c => c.querySelectorAll('.pageseg button').forEach(b => b.onclick = () => { calMode = b.dataset.m; renderCal(); c.scrollTop = 0; });
+const playing = () => rounds.filter(r => r.ev);
+const isPlaying = e => playing().some(r => r.ev === e.id);
+const REACH = [[60, '1 hr'], [120, '2 hrs'], [180, '3 hrs'], [999, 'All Florida']];
+const driveText = m => m < 60 ? m+' min' : Math.floor(m/60)+' hr'+(m % 60 ? ' '+(m % 60)+' min' : '');
+function evCard(e){
+  const d = parse(e.start), go = isPlaying(e);
+  const bits = [TIER[e.tier] || (e.cls === 'Local' ? 'Local' : ''), e.format && !/^\d/.test(e.format) ? e.format : ''].filter(Boolean);
+  return '<button class="evcard'+(go ? ' going' : '')+'" data-ev="'+esc(e.id)+'"><span class="dtile"><b>'+d.getDate()+'</b><span>'+B.MS[d.getMonth()]+'</span><i>'+d.toLocaleDateString('en-US',{weekday:'short'})+'</i></span>'+
+    '<span class="tx"><span class="t">'+esc(e.name)+'</span><span class="s">'+esc(e.venue || e.city)+(e.venue ? ', '+esc(e.city) : '')+'</span>'+
+    '<span class="tags">'+bits.map(b => '<em>'+esc(b)+'</em>').join('')+'<em class="dr">'+driveText(e.drive)+'</em>'+(e.players ? '<em>'+e.players+' signed up</em>' : '')+(go ? '<em class="go">You\'re playing</em>' : '')+'</span></span></button>';
+}
+function renderEvents(){
+  const c = $('#cal');
+  const list = events.filter(e => (e.drive || 999) <= evReach);
+  const mine = events.filter(isPlaying).sort((a, b) => a.start.localeCompare(b.start));
+  const next = mine.find(e => (e.end || e.start) >= TODAY);
+  let h = segHTML();
+  if (next){
+    const days = Math.round((parse(next.start) - parse(TODAY)) / 864e5);
+    h += '<button class="evhero" data-ev="'+esc(next.id)+'"><span class="k">Next up</span><b>'+esc(next.name)+'</b><span>'+esc(next.venue || next.city)+' · '+driveText(next.drive)+'</span>'+
+      '<span class="count"><b>'+(days <= 0 ? 'Today' : days)+'</b>'+(days > 0 ? (days === 1 ? 'day' : 'days') : '')+'</span></button>';
+  }
+  h += '<div class="reach">'+REACH.map(([m, t]) => { const n = events.filter(e => (e.drive || 999) <= m).length;
+    return '<button class="'+(evReach === m ? 'on' : '')+'" data-r="'+m+'">'+t+'<small>'+n+'</small></button>'; }).join('')+'</div>';
+  if (!list.length) h += '<div class="empty">'+(events.length ? 'Nothing posted this close yet. Try a longer drive.' : 'The tournament list didn\'t load. It needs a signal.')+'</div>';
+  let month = '';
+  list.forEach(e => { const mk = e.start.slice(0, 7); if (mk !== month){ month = mk; const d = parse(e.start); h += '<div class="grp mhead">'+MF[d.getMonth()]+(d.getFullYear() !== NOW.getFullYear() ? ' '+d.getFullYear() : '')+'</div>'; } h += evCard(e); });
+  h += '<div class="note">From PDGA and Disc Golf Scene'+(eventsAt ? ', updated '+fmtDay(eventsAt.slice(0,10)) : '')+'. Drive times are estimates from home.</div>';
+  c.innerHTML = h;
+  wireSeg(c);
+  c.querySelectorAll('.reach button').forEach(b => b.onclick = () => { evReach = +b.dataset.r; renderEvents(); });
+  c.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEvent(b.dataset.ev));
+}
 function renderCal(){
+  if (calMode === 'events') return renderEvents();
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const first = new Date(y, m, 1).getDay(), days = new Date(y, m+1, 0).getDate();
   const mStart = ymd(new Date(y,m,1)), mEnd = ymd(new Date(y,m,days));
@@ -467,14 +523,14 @@ function renderCal(){
   for (let i=0;i<first;i++) cells += '<div class="day blank"></div>';
   for (let d=1; d<=days; d++){
     const ds = ymd(new Date(y,m,d));
-    const rs = rounds.filter(r => r.date === ds), es = events.filter(e => evOn(e, ds));
+    const rs = rounds.filter(r => r.date === ds), es = events.filter(e => evOn(e, ds) && (isPlaying(e) || e.drive <= 120));
     const dots = es.slice(0,1).map(() => '<i style="background:var(--accent)"></i>').join('') + rs.slice(0,2).map(r => '<i style="background:var(--'+(r.date < TODAY ? 'short' : 'pri')+')"></i>').join('');
     cells += '<button class="day'+(ds===TODAY?' today':'')+(ds===calSel?' sel':'')+'" data-d="'+ds+'"><span class="n">'+d+'</span><span class="dots">'+dots+'</span></button>';
   }
   const isThisMonth = y === NOW.getFullYear() && m === NOW.getMonth();
   let below = '';
   if (calSel){
-    const rs = rounds.filter(r => r.date === calSel), es = events.filter(e => evOn(e, calSel));
+    const rs = rounds.filter(r => r.date === calSel), es = events.filter(e => evOn(e, calSel) && (isPlaying(e) || e.drive <= 180));
     below += '<div class="sec"><h3>'+fmtDay(calSel, true)+'</h3><div class="list">'+
       (es.map(evRow).join('') + rs.map(roundRow).join('') || '<div class="empty">Nothing planned yet.</div>')+
       '</div><div class="acts"><button class="btn pri" id="planday">Plan a round this day</button></div></div>';
@@ -483,16 +539,9 @@ function renderCal(){
   const past = rounds.filter(r => r.date >= mStart && r.date <= mEnd && r.date < TODAY).sort((a,b)=>b.date.localeCompare(a.date));
   below += '<div class="sec"><h3>Coming up</h3><div class="list">'+(up.map(roundRow).join('') || '<div class="empty">Nothing planned this month. Tap + to plan a round.</div>')+'</div></div>';
   if (past.length) below += '<div class="sec"><h3>Played</h3><div class="list">'+past.map(roundRow).join('')+'</div></div>';
-  if (isThisMonth || events.some(e => e.start <= mEnd && (e.end || e.start) >= mStart)){
-    const list = isThisMonth ? events.slice(0, 12) : events.filter(e => e.start <= mEnd && (e.end || e.start) >= mStart);
-    below += '<div class="sec"><h3>Tournaments'+(isThisMonth ? ' coming up' : '')+'</h3><div class="list">'+
-      (list.map(evRow).join('') || '<div class="empty">None posted yet within two hours.</div>')+'</div>'+
-      '<div class="note" style="margin-top:6px">PDGA events within about two hours'+(eventsAt ? ', updated '+fmtDay(eventsAt.slice(0,10)) : '')+'.</div></div>';
-  }
-  below += '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
 
   const c = $('#cal');
-  c.innerHTML = (isThisMonth ? weekHTML() : '')+
+  c.innerHTML = segHTML() + (isThisMonth ? weekHTML() : '')+
     '<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
     '<button class="round" id="cp" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3 5 8l5 5"/></svg></button>'+
     '<button class="round" id="cn" aria-label="Next month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button></div></div>'+
@@ -504,7 +553,7 @@ function renderCal(){
   const pd = $('#planday'); if (pd) pd.onclick = () => openRoundForm(calSel);
   c.querySelectorAll('[data-round]').forEach(b => b.onclick = () => openRound(b.dataset.round));
   c.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEvent(b.dataset.ev));
-  $('#calsend').onclick = openData;
+  wireSeg(c);
 }
 function evRow(e){
   return '<button class="row" data-ev="'+esc(e.id)+'"><span class="mk" style="background:var(--accent)"></span><span class="tx"><span class="t">'+esc(e.name)+'</span><br>'+
@@ -513,18 +562,44 @@ function evRow(e){
 function openEvent(id){
   const e = events.find(x => x.id === id); if (!e) return;
   const c = evCourse(e);
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(e.name)+'</h2><div class="meta">'+evRange(e)+(TIER[e.tier] ? ' · '+TIER[e.tier] : '')+'</div></div>'+X+'</div>'+
-    '<p class="p">'+(e.course && c ? 'At '+esc(c.name)+', '+esc(c.city)+'. About '+c.drive+' min away.' :
-      'In '+esc(e.city)+'. PDGA doesn\'t list the course here, so check the event page. '+(c ? 'The closest course in this app is '+esc(c.name)+', about '+c.drive+' min away.' : ''))+'</p>'+
-    (c && e.start <= ymd(new Date(Date.now() + 15*864e5)) ? '<div class="mlabel">Wind that day</div><div id="ewx"></div>' : '')+
-    '<div class="acts"><a class="btn pri" href="'+esc(e.url)+'" target="_blank" rel="noopener">Event page on PDGA</a></div>'+
-    '<div class="acts">'+(c ? '<button class="btn" id="eshow">Show on map</button>' : '')+'<button class="btn" id="eadd">Add to my rounds</button></div>',
+  const mineR = playing().find(r => r.ev === e.id), over = (e.end || e.start) < TODAY;
+  const where = e.venue ? esc(e.venue)+', '+esc(e.city) : c && e.course ? esc(c.name)+', '+esc(c.city) : esc(e.city);
+  const lat = e.lat || (c && c.lat), lon = e.lon || (c && c.lon);
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(e.name)+'</h2><div class="meta">'+evRange(e)+(TIER[e.tier] ? ' · '+TIER[e.tier] : e.cls === 'Local' ? ' · Local event' : '')+'</div></div>'+X+'</div>'+
+    '<div class="evfacts"><div><b>'+driveText(e.drive)+'</b><span>drive</span></div>'+(e.players ? '<div><b>'+e.players+'</b><span>signed up</span></div>' : '')+(e.format ? '<div><b>'+esc(e.format)+'</b><span>format</span></div>' : '')+'</div>'+
+    '<p class="p">'+where+'.'+(!e.course && c ? ' Nearest course in the app: '+esc(c.name)+'.' : '')+'</p>'+
+    (lat && e.start <= ymd(new Date(Date.now() + 15*864e5)) && !over ? '<div class="mlabel">Wind that day</div><div id="ewx"></div>' : '')+
+    (mineR && mineR.place ? '<div class="resline">You finished <b>'+ord(mineR.place)+'</b>'+(mineR.field ? ' of '+mineR.field : '')+(mineR.div ? ' in '+esc(mineR.div) : '')+(mineR.score ? ' · '+esc(mineR.score) : '')+'</div>' : '')+
+    '<div class="acts">'+(over ? '<button class="btn pri" id="eres">'+(mineR && mineR.place ? 'Edit my result' : 'Log my result')+'</button>'
+      : '<button class="btn '+(mineR ? '' : 'pri')+'" id="ego">'+(mineR ? 'Not playing' : 'I\'m playing')+'</button><a class="btn'+(mineR ? ' pri' : '')+'" href="'+esc(e.url)+'" target="_blank" rel="noopener">Sign up</a>')+'</div>'+
+    '<div class="acts">'+(e.pdgaUrl && e.pdgaUrl !== e.url ? '<a class="btn" href="'+esc(e.pdgaUrl)+'" target="_blank" rel="noopener">PDGA page</a>' : '')+
+      (lat ? '<a class="btn" href="'+B.directions(lat, lon, e.venue ? e.venue+', '+e.city+', FL' : null)+'" target="_blank" rel="noopener">Directions</a>' : '')+'</div>',
     () => {
-      if (c && $('#ewx')) windSlot(c.lat, c.lon, e.start, 'ewx');
-      const sh = $('#eshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
-      $('#eadd').onclick = () => {
-        if (rounds.some(r => r.date === e.start && r.note === e.name)) return toast('Already in your rounds');
-        if (store.put('rounds', null, { course: c ? c.id : '', courseName: c ? c.name : e.city, date: e.start, layout: '', note: e.name, created: Date.now() })){ toast('Added to your rounds'); B.sheet.close(); }
+      if ($('#ewx')) windSlot(lat, lon, e.start, 'ewx');
+      const go = $('#ego'); if (go) go.onclick = () => {
+        if (mineR){ store.remove('rounds', mineR.doc); toast('Taken off your rounds'); }
+        else if (store.put('rounds', null, { course: e.course || '', courseName: e.venue || (c && e.course ? c.name : e.city), date: e.start, layout: '', note: e.name, ev: e.id, created: Date.now() })){ celebrate('See you there', 14); toast('On your calendar. Good luck!'); }
+        openEvent(id);
+      };
+      const rs = $('#eres'); if (rs) rs.onclick = () => openResultForm(e, mineR);
+    });
+}
+const ord = n => n + (['th','st','nd','rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
+function openResultForm(e, r){
+  B.sheet.open('<div class="shead"><h2>How did it go?</h2>'+X+'</div><div class="meta" style="margin:-6px 0 12px">'+esc(e.name)+'</div>'+
+    '<div class="frow"><label class="field"><span>Place</span><input id="xp" inputmode="numeric" placeholder="3" value="'+(r && r.place || '')+'"></label>'+
+    '<label class="field"><span>Out of</span><input id="xf" inputmode="numeric" placeholder="24" value="'+(r && r.field || '')+'"></label></div>'+
+    '<div class="frow"><label class="field"><span>Division</span><input id="xd" placeholder="MA50" maxlength="30" value="'+esc(r && r.div || '')+'"></label>'+
+    '<label class="field"><span>Score vs par</span><input id="xs" placeholder="-4" maxlength="12" value="'+esc(r && r.score || '')+'"></label></div>'+
+    '<div class="acts"><button class="btn pri" id="xsave">Save</button></div>', b => {
+      b.querySelector('#xsave').onclick = () => {
+        const place = parseInt(b.querySelector('#xp').value, 10) || null, field = parseInt(b.querySelector('#xf').value, 10) || null;
+        const f = { place, field, div: b.querySelector('#xd').value.trim(), score: b.querySelector('#xs').value.trim(), done: true };
+        const ok = r ? store.put('rounds', r.doc, f) : store.put('rounds', null, Object.assign({ course: e.course || '', courseName: e.venue || e.city, date: e.start, layout: '', note: e.name, ev: e.id, created: Date.now() }, f));
+        if (!ok) return;
+        B.sheet.close();
+        if (place === 1) celebrate('Champion!', 60); else if (place && place <= 3) celebrate('Podium!', 40); else celebrate('Logged', 14);
+        setTimeout(checkBadges, 900);
       };
     });
 }
@@ -684,6 +759,7 @@ function finishCard(doc, c, fill){
   if (isBest) celebrate('Personal best!', 50);
   toast(isBest ? 'New personal best at '+(c ? c.short || c.name : 'this course') : 'Round saved: '+relText(cardTotals(card).rel));
   openRound(doc);
+  setTimeout(checkBadges, 1400);
 }
 // iPhone ignores vibrate, so a moment gets a soft two-note chime (quiet, and silent if sound is off).
 let actx = null;
@@ -731,6 +807,144 @@ function openRound(doc){
       const ss = $('#rss'); if (ss) ss.onclick = () => { if (store.put('rounds', r.doc, { score: $('#rsc').value.trim() })){ toast('Saved'); B.sheet.close(); } };
       $('#rdel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'rounds', r.doc, 'Round'); };
     });
+}
+
+/* ---------- career: level, badges, tournaments ---------- */
+// Everything here is worked out from his rounds and results, so nothing new is stored
+// except which badges he has already seen celebrated (dg:badges).
+function careerStats(){
+  const scored = rounds.filter(r => r.card && cardTotals(r.card).played >= Math.min(9, r.card.s.length)).sort((a, b) => a.date.localeCompare(b.date));
+  let birdies = 0, eagles = 0, aces = 0, xp = 0, under = 0, clean = 0, windy = 0, friends = 0;
+  const seen = new Set(), perCourse = {};
+  scored.forEach(r => {
+    const t = cardTotals(r.card); let bogeys = 0;
+    r.card.s.forEach((x, i) => { if (!x) return; const d = x - r.card.par[i];
+      if (x === 1){ aces++; xp += 150; } else if (d <= -2){ eagles++; xp += 25; } else if (d === -1){ birdies++; xp += 10; } else if (d > 0) bogeys++; });
+    xp += r.done ? 60 : 40;
+    if (t.rel < 0){ under++; xp += 40; } else if (t.rel === 0) xp += 20;
+    if (!bogeys && t.played === r.card.s.length) clean++;
+    if (r.wx && r.wx.wind >= 15) windy++;
+    if (r.card.p){ friends++; xp += 15; }
+    if (r.course && !seen.has(r.course)){ seen.add(r.course); xp += 50; }
+    const k = r.course || r.courseName; (perCourse[k] = perCourse[k] || []).push(r);
+  });
+  // Tournaments: his own logged results plus any PDGA found under his number. Same event counts once.
+  const tours = [];
+  results.forEach(x => tours.push({ id: x.id, name: x.name, date: x.start, place: x.place, field: x.field, div: x.div, score: isFinite(x.rel) ? relText(x.rel) : '', rating: x.rating, url: x.url, auto: true }));
+  rounds.filter(r => r.ev && r.date < TODAY).forEach(r => { if (!tours.some(t => t.id === r.ev)) tours.push({ id: r.ev, name: r.note || r.courseName, date: r.date, place: r.place, field: r.field, div: r.div, score: r.score, doc: r.doc }); });
+  tours.sort((a, b) => b.date.localeCompare(a.date));
+  tours.forEach(t => { xp += 200; if (t.place === 1) xp += 300; else if (t.place && t.place <= 3) xp += 150; });
+  const best = tours.filter(t => t.place).sort((a, b) => a.place - b.place)[0];
+  return { scored, birdies, eagles, aces, under, clean, windy, friends, courses: seen.size, perCourse, tours, best, xp,
+    podiums: tours.filter(t => t.place && t.place <= 3).length, wins: tours.filter(t => t.place === 1).length, discs: myDiscs().filter(d => d.inBag !== false).length };
+}
+const LEVEL_XP = n => 75 * n * (n - 1);
+const levelOf = xp => { let n = 1; while (LEVEL_XP(n + 1) <= xp) n++; return n; };
+const TITLES = [[1,'Rookie'],[3,'Chain Rattler'],[5,'Fairway Finder'],[8,'Birdie Hunter'],[12,'Ace Chaser'],[16,'Course Legend'],[20,'Hall of Famer']];
+const titleOf = n => TITLES.filter(t => n >= t[0]).pop()[1];
+const IC = {
+  disc: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/>',
+  flag: '<path d="M6 21V4M6 4h11l-2.5 4L17 12H6"/>',
+  bird: '<path d="M4 15c4 0 6-2 8-6 1.5 3 4 4.5 8 4.5-2 3-5 4.5-9 4.5-3 0-5-1-7-3z"/>',
+  star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  wind: '<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/>',
+  map: '<path d="M9 4 3 6.5v13.5L9 17.5l6 2.5 6-2.5V4l-6 2.5L9 4zM9 4v13.5M15 6.5V20"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.5 4M16 6h3.5a3 3 0 0 1-3.5 4M12 13v4M8 21h8M9.5 17h5"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/>',
+  target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/>',
+  flame: '<path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.6 3-5.6 3.9-9.7 2.6 1.6 3.6 3.7 3.8 5.6 1-.7 1.6-1.8 1.8-3.1 2.2 1.9 3.5 4.3 3.5 7.2 0 3.6-2.5 6.3-6.5 6.3z"/>',
+};
+const icon = (k, sz) => '<svg width="'+(sz||22)+'" height="'+(sz||22)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg>';
+const BADGES = [
+  ['first', 'First card', 'Score a full round', 'flag', s => [s.scored.length, 1]],
+  ['ten', 'Regular', '10 scored rounds', 'disc', s => [s.scored.length, 10]],
+  ['fifty', 'Lifer', '50 scored rounds', 'flame', s => [s.scored.length, 50]],
+  ['birdie10', 'Birdie Hunter', '10 birdies', 'bird', s => [s.birdies + s.eagles, 10]],
+  ['birdie50', 'Birdie Machine', '50 birdies', 'bird', s => [s.birdies + s.eagles, 50]],
+  ['eagle', 'Eagle Eye', 'An eagle', 'star', s => [s.eagles, 1]],
+  ['ace', 'Ace!', 'A hole in one', 'target', s => [s.aces, 1]],
+  ['under', 'Under Par', 'Finish a round under par', 'star', s => [s.under, 1]],
+  ['clean', 'Bogey-Free', 'A full round with no bogeys', 'shield', s => [s.clean, 1]],
+  ['wind', 'Wind Cheater', 'Score a round in 15+ mph wind', 'wind', s => [s.windy, 1]],
+  ['explore', 'Explorer', 'Play 5 different courses', 'map', s => [s.courses, 5]],
+  ['explore15', 'Road Warrior', 'Play 15 different courses', 'map', s => [s.courses, 15]],
+  ['crew', 'Crew', 'Keep score with friends', 'users', s => [s.friends, 1]],
+  ['tour', 'Tournament Debut', 'Play a tournament', 'trophy', s => [s.tours.length, 1]],
+  ['tour5', 'Tour Player', '5 tournaments', 'trophy', s => [s.tours.length, 5]],
+  ['podium', 'Podium', 'Finish top 3 at a tournament', 'trophy', s => [s.podiums, 1]],
+  ['champ', 'Champion', 'Win a tournament', 'trophy', s => [s.wins, 1]],
+  ['bag', 'Full Bag', '10 discs in the bag', 'disc', s => [s.discs, 10]],
+];
+const earned = s => BADGES.filter(b => { const [c, g] = b[4](s); return c >= g; }).map(b => b[0]);
+// Celebrate any badge he hasn't seen yet (after a round, a result, or opening Career).
+function checkBadges(){
+  const s = careerStats(), got = earned(s);
+  let seen; try { seen = JSON.parse(localStorage.getItem('dg:badges')); } catch(e){}
+  if (!Array.isArray(seen)){ try { localStorage.setItem('dg:badges', JSON.stringify(got)); } catch(e){} return; }
+  const fresh = got.filter(id => !seen.includes(id));
+  try { localStorage.setItem('dg:badges', JSON.stringify(got)); } catch(e){}
+  if (!fresh.length) return;
+  const b = BADGES.find(x => x[0] === fresh[0]);
+  const el = document.createElement('div'); el.className = 'unlock';
+  el.innerHTML = '<div class="ucard"><div class="medal on">'+icon(b[3], 34)+'</div><div class="uk">Badge unlocked</div><div class="un">'+esc(b[1])+'</div><div class="ud">'+esc(b[2])+'</div>'+
+    (fresh.length > 1 ? '<div class="ud">+'+(fresh.length - 1)+' more on your Career page</div>' : '')+'</div>';
+  document.body.appendChild(el); chime(3);
+  requestAnimationFrame(() => el.classList.add('on'));
+  const done = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 450); };
+  el.onclick = done; setTimeout(done, 3600);
+}
+function renderCareer(){
+  const el = $('#career'); if (!el) return;
+  const s = careerStats(), lv = levelOf(s.xp), lo = LEVEL_XP(lv), hi = LEVEL_XP(lv + 1), pct = Math.round((s.xp - lo) / (hi - lo) * 100);
+  const got = new Set(earned(s));
+  const bestRel = s.scored.length ? Math.min(...s.scored.filter(r => r.card.s.every(Boolean)).map(r => cardTotals(r.card).rel)) : null;
+  const R = 46, C = 2 * Math.PI * R;
+  // Friends: head to head on shared cards this year.
+  const yr = String(NOW.getFullYear()), h2h = {};
+  s.scored.filter(r => r.card.p && r.date.startsWith(yr)).forEach(r => {
+    const me = cardTotals(r.card);
+    r.card.p.slice(1).forEach((nm, i) => { const t = totalsOf(r.card, i + 1); if (!t.played) return;
+      const k = nm.toLowerCase(); const e = h2h[k] = h2h[k] || { nm, w: 0, l: 0, t: 0 };
+      if (me.rel < t.rel) e.w++; else if (me.rel > t.rel) e.l++; else e.t++; });
+  });
+  const pbs = Object.keys(s.perCourse).map(k => { const full = s.perCourse[k].filter(r => r.card.s.every(Boolean)); if (!full.length) return null;
+    const b = full.slice().sort((a, b) => cardTotals(a.card).rel - cardTotals(b.card).rel)[0], c = courseById(b.course);
+    return { r: b, name: c ? c.short || c.name : b.courseName, n: s.perCourse[k].length }; }).filter(Boolean).sort((a, b) => b.n - a.n);
+  const played = rounds.filter(r => r.date <= TODAY && !r.ev).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+  el.innerHTML =
+    '<div class="phead"><div><h1>Career</h1><div class="meta">'+(pdgaNum ? 'PDGA #'+esc(pdgaNum) : 'Every round adds up')+'</div></div>'+
+      '<button class="round" id="backup" aria-label="Backup and sharing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></button></div>'+
+    '<div class="lvcard"><svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="'+R+'" class="tr"/><circle cx="55" cy="55" r="'+R+'" class="fg" style="stroke-dasharray:'+C.toFixed(1)+';stroke-dashoffset:'+(C * (1 - pct / 100)).toFixed(1)+'"/></svg>'+
+      '<div class="lvn"><span>Level</span><b data-count="'+lv+'">'+lv+'</b></div>'+
+      '<div class="lvtx"><b>'+titleOf(lv)+'</b><span><em data-count="'+s.xp+'">'+s.xp.toLocaleString()+'</em> XP</span><div class="bar"><i style="width:'+pct+'%"></i></div><small>'+(hi - s.xp).toLocaleString()+' XP to level '+(lv + 1)+'</small></div></div>'+
+    '<div class="stats">'+[[s.scored.length,'Rounds'],[s.courses,'Courses'],[bestRel == null ? '–' : relText(bestRel),'Best'],[s.birdies + s.eagles,'Birdies'],[s.aces,'Aces']]
+      .map(([v, t]) => '<div><b>'+v+'</b><span>'+t+'</span></div>').join('')+'</div>'+
+    '<div class="sec"><h3>Tournaments</h3>'+(s.tours.length ? '<div class="list">'+s.tours.map(t =>
+      '<button class="row tour" '+(t.doc ? 'data-tr="'+esc(t.doc)+'"' : 'data-url="'+esc(t.url || '')+'"')+'><span class="plc'+(t.place && t.place <= 3 ? ' p'+t.place : '')+'">'+(t.place ? ord(t.place) : '–')+'</span>'+
+      '<span class="tx"><span class="t">'+esc(t.name)+'</span><br><span class="s">'+[t.field ? 'of '+t.field : '', t.div, t.score, t.rating ? 'rated '+t.rating : ''].filter(Boolean).map(esc).join(' · ')+'</span></span><span class="dt">'+fmtDay(t.date)+'</span></button>').join('')+'</div>'
+      : '<div class="empty">Tap <b>I\'m playing</b> on a tournament. After it, results under his PDGA number come in on their own, or log them by hand.</div>')+
+      '<div class="acts"><button class="btn" id="findev">Find a tournament</button>'+(pdgaNum ? '<a class="btn" href="https://www.pdga.com/player/'+esc(pdgaNum)+'" target="_blank" rel="noopener">PDGA profile</a>' : '')+'</div></div>'+
+    '<div class="sec"><h3>Badges <span class="cnt">'+got.size+' of '+BADGES.length+'</span></h3><div class="badges">'+BADGES.map(b => { const [c, g] = b[4](s), on = got.has(b[0]);
+      return '<button class="badge'+(on ? ' on' : '')+'" data-b="'+b[0]+'"><span class="medal'+(on ? ' on' : '')+'">'+icon(b[3])+'</span><b>'+esc(b[1])+'</b>'+(on ? '<small>Earned</small>' : '<small>'+Math.min(c, g)+' / '+g+'</small><i style="width:'+Math.round(Math.min(c, g) / g * 100)+'%"></i>')+'</button>'; }).join('')+'</div></div>'+
+    (Object.keys(h2h).length ? '<div class="sec"><h3>Your crew in '+yr+'</h3><div class="list">'+Object.values(h2h).sort((a, b) => (b.w + b.l + b.t) - (a.w + a.l + a.t)).map(e =>
+      '<div class="row"><span class="tx"><span class="t">vs '+esc(e.nm)+'</span><br><span class="s">'+(e.w + e.l + e.t)+' rounds together</span></span><span class="h2h"><b>'+e.w+'</b>–'+e.l+(e.t ? '–'+e.t : '')+'</span></div>').join('')+'</div></div>' : '')+
+    (pbs.length ? '<div class="sec"><h3>Best at each course</h3><div class="list">'+pbs.map(p => '<button class="row" data-round="'+esc(p.r.doc)+'"><span class="tx"><span class="t">'+esc(p.name)+'</span><br><span class="s">'+p.n+' round'+(p.n === 1 ? '' : 's')+' · best '+fmtDay(p.r.date)+'</span></span><span class="pb">'+relText(cardTotals(p.r.card).rel)+'</span></button>').join('')+'</div></div>' : '')+
+    (played.length ? '<div class="sec"><h3>Recent rounds</h3><div class="list">'+played.map(roundRow).join('')+'</div></div>' : '')+
+    '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="carsend" style="color:var(--pri);font-weight:600">Backup and sharing</button></div>';
+  el.querySelector('#backup').onclick = openData;
+  el.querySelector('#carsend').onclick = openData;
+  el.querySelector('#findev').onclick = () => { calMode = 'events'; B.tabs.go('cal'); };
+  el.querySelectorAll('[data-round]').forEach(b => b.onclick = () => openRound(b.dataset.round));
+  el.querySelectorAll('[data-tr]').forEach(b => b.onclick = () => { const r = rounds.find(x => x.doc === b.dataset.tr); const e = events.find(x => x.id === r.ev) || { id: r.ev, name: r.note, start: r.date, course: r.course, city: r.courseName };
+    openResultForm(e, r); });
+  el.querySelectorAll('[data-url]').forEach(b => b.onclick = () => { if (b.dataset.url) window.open(b.dataset.url, '_blank', 'noopener'); });
+  el.querySelectorAll('.badge').forEach(b => b.onclick = () => { const x = BADGES.find(y => y[0] === b.dataset.b), [c, g] = x[4](s);
+    toast(x[1]+': '+x[2]+(c >= g ? '. Earned!' : '. '+Math.min(c, g)+' of '+g+' so far.')); });
+  // Numbers count up when the page opens.
+  el.querySelectorAll('[data-count]').forEach(n => { const to = +n.dataset.count; if (!to) return; const t0 = performance.now();
+    const tick = t => { const k = Math.min(1, (t - t0) / 900), v = Math.round(to * (1 - Math.pow(1 - k, 3))); n.textContent = v.toLocaleString(); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); });
 }
 
 /* ---------- send to Brooks / bring in a file ---------- */
@@ -882,11 +1096,10 @@ function openDiscForm(id){
 }
 
 B.tabs.init();
-$('#tabdata').onclick = () => openData();
 $('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
-B.tabs.onSwitch = id => { quitPick(); if (id === 'bag') renderBag(); if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
-store.onChange(loadFromStore);
+B.tabs.onSwitch = id => { quitPick(); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
+store.onChange(() => { loadFromStore(); const t = B.tabs.current(); if (t === 'career') renderCareer(); if (t === 'cal') renderCal(); });
 loadFromStore();
 requestAnimationFrame(moveInd);
 initMap();
@@ -894,5 +1107,5 @@ loadEvents();
 B.registerSW('sw.js');
 B.homeScreenTip('dg', 'Chains');
 // Debug hooks for checks. Harmless on the phone.
-window.DG = { store, cloud, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard } };
+window.DG = { store, cloud, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard, renderCareer, careerStats, checkBadges } };
 })();
