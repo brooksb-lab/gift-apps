@@ -158,3 +158,29 @@ h2,h3{letter-spacing:.01em}
 .putt canvas{flex:1;width:100%;min-height:0;touch-action:none;display:block}
 .putt .ghint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-weight:600;color:#1C2620;opacity:.75;transition:opacity .4s;pointer-events:none}
 .putt .ghint.off{opacity:0}
+
+/* Tee Off game */
+.tee .gstage{flex:1;position:relative;min-height:0}
+.tee .gstage>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.tee .gwind{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.88);color:var(--pri);border-radius:99px;padding:5px 10px;font-size:13px}
+.tee .gwind b{font:700 17px var(--font-display);color:var(--ink)}
+.tee .gover{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:8px 16px 24px;display:none}
+.tee .gover.on{display:block}
+.tmenu{display:flex;flex-direction:column;gap:12px}
+.tcard{background:var(--card);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.tcard p{margin:0;color:var(--muted);line-height:1.4}
+.tcard.center{text-align:center;align-items:stretch}
+.tbig{font:700 44px/1 var(--font-display);color:var(--pri)}
+.tsmall{font-size:13px} .tsmall.center{text-align:center;color:var(--muted)}
+.tputt{border:1.5px solid var(--line)} .tputt b{font:700 20px var(--font-display)} .tputt span{color:var(--muted);font-size:14px}
+.tcardrow{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;margin:6px 0}
+.tcardrow div{background:var(--bg);border-radius:8px;padding:4px 0;display:flex;flex-direction:column;align-items:center}
+.tcardrow span{font-size:10px;color:var(--muted)} .tcardrow b{font:700 18px var(--font-display)}
+.tcardrow b.u{color:var(--pri)} .tcardrow b.o{color:var(--accent-ink)}
+.discrow{display:flex;gap:8px;overflow-x:auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:var(--card);border-top:1px solid var(--line);scrollbar-width:none}
+.discrow:empty{display:none}
+.dchip{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 8px 8px;border-radius:14px;background:var(--bg);border:1.5px solid transparent;text-align:left}
+.dchip.on{border-color:var(--pri);background:var(--pri-tint)}
+.dchip i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 4px rgba(255,255,255,.45),0 0 0 1px rgba(0,0,0,.12)}
+.dchip span{font-weight:700;font-size:14px;line-height:1.15}
+.dchip small{display:block;font-weight:500;font-size:11px;color:var(--muted);letter-spacing:.5px}

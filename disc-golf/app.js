@@ -794,7 +794,7 @@ function openDiscForm(id){
 
 B.tabs.init();
 $('#tabdata').onclick = () => openData();
-$('#playgame').onclick = () => window.DGPutt && window.DGPutt.open();
+$('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
 B.tabs.onSwitch = id => { if (id === 'bag') renderBag(); if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
 store.onChange(loadFromStore);
