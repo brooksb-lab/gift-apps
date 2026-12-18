@@ -142,7 +142,7 @@ function openSpot(id, fly){
     (s.tip ? '<div class="tip"><b>Photo tip.</b> '+esc(s.tip)+'</div>' : '')+
     myPlans + ev +
     ((s.months||[]).length ? '<div class="mlabel">Best months</div><div class="months">'+months+'</div>' : '')+
-    '<div class="acts" id="spotacts"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan a visit</button></div>'+
+    '<div class="acts" id="spotacts"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan an outing</button></div>'+
     (s.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
     b => {
       b.querySelector('#planbtn').onclick = () => inlinePlan(s);
@@ -191,7 +191,7 @@ function openList(){
 }
 
 /* ---------- add menu ---------- */
-$('#plus').onclick = () => B.sheet.open(
+$('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
   '<button class="btn" id="m1"><span>Add a place<small>A spot you love that isn\'t on the map yet</small></span></button>'+
   '<button class="btn" id="m2"><span>Plan an outing<small>Pick a place and a day</small></span></button>'+
@@ -213,7 +213,7 @@ function openPlaceForm(existing, keep){
       '<button class="locbtn'+(set?' set':'')+'" id="fhere">I\'m here now</button>'+
       (gm ? '<button class="locbtn'+(set?' set':'')+'" id="fl">'+(set?'Move on map':'Set on map')+'</button>' : '')+
     '</div></div>'+
-    '<div class="acts"><button class="btn pri" id="fsave">Save place</button></div>',
+    '<div class="acts"><button class="btn pri" id="fsave">Save</button></div>',
     b => {
       const sync = () => { d.name = $('#fn').value; d.area = $('#fa').value; d.see = $('#fs').value; };
       b.querySelectorAll('#fm button').forEach(x => x.onclick = () => {
@@ -252,6 +252,12 @@ function endPick(ok){
   $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
   openPlaceForm(null, true);
 }
+// Leaving the map (another tab, or +) drops the pick without saving it.
+function quitPick(){
+  if (!picking) return;
+  picking = false;
+  $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
+}
 $('#pickok').onclick = () => endPick(true);
 $('#pickcancel').onclick = () => endPick(false);
 
@@ -264,9 +270,11 @@ function spotOptions(sel){
   return (mine.length ? '<optgroup label="Your places">'+mine.map(opt).join('')+'</optgroup>' : '') +
     og('home','Near home') + og('fl','Florida') + og('us','Around the country');
 }
-function openPlanForm(date, spot, note){
-  B.sheet.open('<div class="shead"><h2>Plan an outing</h2>'+X+'</div>'+
-    '<label class="field"><span>Where</span><select id="qs">'+spotOptions(spot || 'wako')+'</select></label>'+
+// spot === '' means "make her choose" (a festival with no place on the map). doc edits an outing.
+function openPlanForm(date, spot, note, doc){
+  const pick = spot === '';
+  B.sheet.open('<div class="shead"><h2>'+(doc ? 'Edit outing' : 'Plan an outing')+'</h2>'+X+'</div>'+
+    '<label class="field"><span>Where</span><select id="qs">'+(pick ? '<option value="" selected disabled>Choose a place</option>' : '')+spotOptions(pick ? null : spot || 'wako')+'</select></label>'+
     '<label class="field"><span>When</span><input type="date" id="qd" value="'+(date || nextSaturday())+'"></label>'+
     '<div id="qwx"></div>'+
     '<label class="field"><span>Note (optional)</span><input id="qn" value="'+esc(note||'')+'" placeholder="Meet Dad for lunch after"></label>'+
@@ -277,8 +285,8 @@ function openPlanForm(date, spot, note){
       $('#qsave').onclick = () => {
         const s = spotById($('#qs').value), date = $('#qd').value;
         if (!s || !date) return toast('Pick a place and a day');
-        if (store.put('plans', null, { spot: s.id, spotName: s.name, date, note: $('#qn').value.trim(), created: Date.now() })){
-          toast('Added to your calendar'); B.sheet.close();
+        if (store.put('plans', doc || null, { spot: s.id, spotName: s.name, date, note: $('#qn').value.trim(), ...(doc ? {} : { created: Date.now() }) })){
+          toast(doc ? 'Saved' : 'Added to your calendar'); B.sheet.close();
           const d = parse(date); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); calSel = date; B.tabs.go('cal');
         }
       };
@@ -332,17 +340,18 @@ function renderCal(){
   c.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => openPlan(b.dataset.plan));
   $('#calsend').onclick = openData;
 }
-function evRow(e){ return '<button class="row" data-ev="'+e.id+'"><span class="mk" style="background:var(--event)"></span><span class="tx"><span class="t">'+esc(e.name)+'</span><br><span class="s">'+esc(e.where)+'</span></span><span class="dt">'+fmtRange(e)+'</span></button>'; }
+const evPast = e => (e.end || e.start) < TODAY;
+function evRow(e){ return '<button class="row'+(evPast(e) ? ' past' : '')+'" data-ev="'+e.id+'"><span class="mk" style="background:var(--event)"></span><span class="tx"><span class="t">'+esc(e.name)+'</span><br><span class="s">'+esc(e.where)+'</span></span><span class="dt">'+(evPast(e) ? 'Over' : fmtRange(e))+'</span></button>'; }
 function planRow(p){ const s = spotById(p.spot); return '<button class="row" data-plan="'+esc(p.doc)+'"><span class="mk" style="background:var(--pri)"></span><span class="tx"><span class="t">'+esc(s ? s.name : p.spotName)+'</span>'+(p.note?'<br><span class="s">'+esc(p.note)+'</span>':'')+'</span><span class="dt">'+fmtDay(p.date)+'</span></button>'; }
 function openEvent(id){
   const e = EVENTS.find(x => x.id === id); if (!e) return;
   const s = e.spot ? spotById(e.spot) : null;
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(e.name)+'</h2><div class="meta">'+fmtRange(e)+' · '+esc(e.where)+'</div></div>'+X+'</div>'+
     '<div class="acts"><a class="btn" href="'+esc(e.url)+'" target="_blank" rel="noopener">Event details</a>'+(s?'<button class="btn" id="eshow">Show on map</button>':'')+'</div>'+
-    '<div class="acts"><button class="btn pri" id="eadd">Add to my outings</button></div>',
+    (evPast(e) ? '<div class="note">This one is over.</div>' : '<div class="acts"><button class="btn pri" id="eadd">Add to my outings</button></div>'),
     () => {
       const sh = $('#eshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot(s.id, true), 300); };
-      $('#eadd').onclick = () => openPlanForm(e.start >= TODAY ? e.start : TODAY, s ? s.id : null, e.name);
+      if ($('#eadd')) $('#eadd').onclick = () => openPlanForm(e.start >= TODAY ? e.start : TODAY, s ? s.id : '', e.name);
     });
 }
 function openPlan(doc){
@@ -352,10 +361,11 @@ function openPlan(doc){
     (p.note ? '<p class="p">'+esc(p.note)+'</p>' : '')+
     (s ? '<div id="plwx"></div>' : '')+
     '<div class="acts">'+(s?'<button class="btn" id="pshow">Show on map</button><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">Directions</a>':'')+'</div>'+
-    '<div class="acts"><button class="btn warn" id="pdel">Remove outing</button></div>',
+    '<div class="acts"><button class="btn" id="pedit">Edit</button><button class="btn warn" id="pdel">Remove</button></div>',
     () => {
       if (s) weatherSlot(s.lat, s.lon, p.date, 'plwx');
       const sh = $('#pshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot(s.id, true), 300); };
+      $('#pedit').onclick = () => openPlanForm(p.date, s ? s.id : '', p.note, p.doc);
       $('#pdel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'plans', p.doc, 'Outing'); };
     });
 }
@@ -392,12 +402,13 @@ function openData(){
 /* ---------- start ---------- */
 B.tabs.init();
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
-B.tabs.onSwitch = id => { if (id === 'cal') renderCal(); };
+B.tabs.onSwitch = id => { quitPick(); if (id === 'cal') renderCal(); };
 store.onChange(loadFromStore);
 loadFromStore();
 requestAnimationFrame(moveInd);
 initMap();
 B.registerSW('sw.js');
+B.homeScreenTip('ml', 'Marsh Light');
 // Debug hooks for checks. Harmless on the phone.
 window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
 })();

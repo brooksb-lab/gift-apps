@@ -8,15 +8,24 @@ service cloud.firestore {
       return space.matches('^(marsh-light|disc-golf)-[a-z]+-[a-z]+-[a-z]+-[0-9]{4}$');
     }
     function okCol(space, col) {
-      return (space.matches('^marsh-light-.*') && col in ['places', 'plans'])
+      return (space.matches('^marsh-light-.*') && col in ['places', 'plans', 'sightings'])
           || (space.matches('^disc-golf-.*') && col in ['favs', 'courses', 'rounds', 'discs']);
+    }
+    // Text fields stay short, so a bad write can't fill the backup.
+    function txt(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    function shortText(d) {
+      return txt(d, 'name', 120) && txt(d, 'area', 120) && txt(d, 'city', 120) && txt(d, 'spotName', 120)
+          && txt(d, 'courseName', 120) && txt(d, 'brand', 60) && txt(d, 'plastic', 60) && txt(d, 'layout', 120)
+          && txt(d, 'species', 120) && txt(d, 'sci', 120) && txt(d, 'score', 20) && txt(d, 'spot', 120) && txt(d, 'course', 120)
+          && txt(d, 'note', 1000) && txt(d, 'see', 1000);
     }
     match /spaces/{space}/{col}/{id} {
       allow read: if okSpace(space) && okCol(space, col);
       allow write: if okSpace(space) && okCol(space, col)
         && request.resource.data.id == id
         && request.resource.data.updated is number
-        && request.resource.data.keys().size() <= 30;
+        && request.resource.data.keys().size() <= 30
+        && shortText(request.resource.data);
     }
   }
 }

@@ -72,12 +72,13 @@ async function loadEvents(){
 function sendToCar(c){
   const where = c.mine ? c.name : c.name + ', ' + c.city + ', FL';
   const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.lat.toFixed(5) + ',' + c.lon.toFixed(5));
+  // If the share sheet can't open (not if he just closed it), copy instead, and failing that open the map link.
+  const fallback = () => (navigator.clipboard ? navigator.clipboard.writeText(where + ' ' + url) : Promise.reject())
+    .then(() => toast('Copied. Paste it in the Tesla app.'), () => { window.open(url, '_blank', 'noopener'); });
   if (navigator.share){
-    navigator.share({ title: c.name, text: where, url }).catch(() => {});
+    navigator.share({ title: c.name, text: where, url }).catch(err => { if (!err || err.name !== 'AbortError') fallback(); });
     try { if (!localStorage.getItem('dg:teslatip')){ localStorage.setItem('dg:teslatip', '1'); toast('Choose Tesla in the list'); } } catch(e){}
-  } else {
-    (navigator.clipboard ? navigator.clipboard.writeText(where + ' ' + url) : Promise.reject()).then(() => toast('Copied. Paste it in the Tesla app.'), () => toast('Sharing isn\'t available here'));
-  }
+  } else fallback();
 }
 const CAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v2H3z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/></svg>';
 function toggleFav(c){
@@ -308,7 +309,7 @@ function openList(){
 }
 
 /* ---------- add menu ---------- */
-$('#plus').onclick = () => B.sheet.open(
+$('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
   '<button class="btn" id="m1"><span>Plan a round<small>Pick a course and a day, see the wind</small></span></button>'+
   '<button class="btn" id="m4"><span>Add a disc<small>Put it in your bag, with its flight</small></span></button>'+
@@ -331,7 +332,7 @@ function openCourseForm(existing, keep){
       '<button class="locbtn'+(set?' set':'')+'" id="fhere">I\'m here now</button>'+
       (gm ? '<button class="locbtn'+(set?' set':'')+'" id="fl">'+(set?'Move on map':'Set on map')+'</button>' : '')+
     '</div></div>'+
-    '<div class="acts"><button class="btn pri" id="fsave">Save course</button></div>',
+    '<div class="acts"><button class="btn pri" id="fsave">Save</button></div>',
     () => {
       const sync = () => { d.name = $('#fn').value; d.city = $('#fa').value; d.holes = $('#fh').value; d.note = $('#fs').value; };
       if (gm) $('#fl').onclick = () => { sync(); startPick(); };
@@ -364,6 +365,12 @@ function endPick(ok){
   picking = false;
   $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
   openCourseForm(null, true);
+}
+// Leaving the map (another tab, or +) drops the pick without saving it.
+function quitPick(){
+  if (!picking) return;
+  picking = false;
+  $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
 }
 $('#pickok').onclick = () => endPick(true);
 $('#pickcancel').onclick = () => endPick(false);
@@ -495,7 +502,7 @@ function openEvent(id){
       'In '+esc(e.city)+'. PDGA doesn\'t list the course here, so check the event page. '+(c ? 'The closest course in this app is '+esc(c.name)+', about '+c.drive+' min away.' : ''))+'</p>'+
     (c && e.start <= ymd(new Date(Date.now() + 15*864e5)) ? '<div class="mlabel">Wind that day</div><div id="ewx"></div>' : '')+
     '<div class="acts"><a class="btn pri" href="'+esc(e.url)+'" target="_blank" rel="noopener">Event page on PDGA</a></div>'+
-    '<div class="acts">'+(c ? '<button class="btn" id="eshow">Show course</button>' : '')+'<button class="btn" id="eadd">Add to my rounds</button></div>',
+    '<div class="acts">'+(c ? '<button class="btn" id="eshow">Show on map</button>' : '')+'<button class="btn" id="eadd">Add to my rounds</button></div>',
     () => {
       if (c && $('#ewx')) windSlot(c.lat, c.lon, e.start, 'ewx');
       const sh = $('#eshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
@@ -633,7 +640,7 @@ function openRound(doc){
     (done && c ? '<div class="acts"><button class="btn pri" id="rcard">'+(r.card ? (r.done ? 'Open scorecard' : 'Keep scoring') : 'Keep score hole by hole')+'</button></div>' : '')+
     (done && !r.card ? '<label class="field"><span>Or just the total (optional)</span><div class="score"><input id="rsc" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn pri" id="rss" style="flex:none;width:auto;padding:0 18px">Save</button></div></label>' : '')+
     '<div class="acts">'+(c?'<button class="btn" id="rshow">Show on map</button><button class="btn" id="rcar">'+CAR+'Send to Tesla</button>':'')+'</div>'+
-    '<div class="acts"><button class="btn warn" id="rdel">Remove round</button></div>',
+    '<div class="acts"><button class="btn warn" id="rdel">Remove</button></div>',
     () => {
       if (c && r.date >= TODAY) windSlot(c.lat, c.lon, r.date, 'rwx');
       const sh = $('#rshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
@@ -735,7 +742,7 @@ function openDisc(id){
     '<label class="switch"><input type="checkbox" id="dinbag"'+(d.inBag !== false ? ' checked' : '')+'><span>In the bag</span></label>'+
     '<div class="acts"><a class="btn pri" href="'+buyUrl(d)+'" target="_blank" rel="noopener">Lost it? Buy another on Infinite Discs</a></div>'+
     '<div class="acts"><button class="btn" id="dedit">Edit</button></div>'+
-    '<div class="acts"><button class="btn danger" id="ddel">Remove disc</button></div>',
+    '<div class="acts"><button class="btn danger" id="ddel">Remove</button></div>',
     b => {
       b.querySelector('#dinbag').onchange = e => { store.put('discs', id, { inBag: e.target.checked }); toast(e.target.checked ? 'In the bag' : 'On the shelf'); renderBag(); };
       b.querySelector('#dedit').onclick = () => openDiscForm(id);
@@ -796,13 +803,14 @@ B.tabs.init();
 $('#tabdata').onclick = () => openData();
 $('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
-B.tabs.onSwitch = id => { if (id === 'bag') renderBag(); if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
+B.tabs.onSwitch = id => { quitPick(); if (id === 'bag') renderBag(); if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
 store.onChange(loadFromStore);
 loadFromStore();
 requestAnimationFrame(moveInd);
 initMap();
 loadEvents();
 B.registerSW('sw.js');
+B.homeScreenTip('dg', 'Chains');
 // Debug hooks for checks. Harmless on the phone.
 window.DG = { store, cloud, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events };
 })();

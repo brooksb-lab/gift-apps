@@ -153,4 +153,18 @@ B.registerSW = path => {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(path).catch(() => {});
 };
 B.isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// In Safari on an iPhone, a one-time card that shows how to put the app on the Home Screen.
+// The Home Screen app keeps its own saved data, apart from the Safari tab, so it says to use that one.
+B.homeScreenTip = (ns, name) => {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let seen = false; try { seen = !!localStorage.getItem(ns + ':a2hs'); } catch(e){}
+  if (!ios || B.isStandalone() || seen) return;
+  setTimeout(() => {
+    const el = document.createElement('div'); el.className = 'a2hs';
+    el.innerHTML = '<button class="x" aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"/></svg></button>'+
+      '<b>Put ' + B.esc(name) + ' on your Home Screen</b><p>Tap <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5v10h14V11h-1"/></svg> Share below, then <b>Add to Home Screen</b>. From then on, open it from the Home Screen.</p>';
+    el.querySelector('.x').onclick = () => { try { localStorage.setItem(ns + ':a2hs', '1'); } catch(e){} el.classList.remove('on'); setTimeout(() => el.remove(), 400); };
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+  }, 1500);
+};
 })();

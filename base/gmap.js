@@ -60,14 +60,40 @@ B.createMap = async function(opts){
       const pr = this.getProjection(); if (!pr) return;
       const zoom = map.getZoom(), showAll = zoom >= (opts.labelZoom || 10);
       const taken = [], pts = new Map();
-      this.items.forEach(d => {
-        const p = pr.fromLatLngToDivPixel(new g.maps.LatLng(d.lat, d.lon));
-        pts.set(d.id, p);
-        taken.push({ x0:p.x-9, x1:p.x+9, y0:p.y-9, y1:p.y+9, id:d.id });
-      });
+      this.items.forEach(d => pts.set(d.id, pr.fromLatLngToDivPixel(new g.maps.LatLng(d.lat, d.lon))));
       const order = this.items.slice().sort((a,b) => (b.id===this.sel) - (a.id===this.sel) || (b.rank||0) - (a.rank||0));
+      // Pins closer than a fingertip join a group: one numbered bubble that zooms in when tapped.
+      const groups = [];
+      order.forEach(d => {
+        const p = pts.get(d.id);
+        const gr = d.static || d.id === this.sel ? null : groups.find(x => !x.lock && Math.hypot(x.x - p.x, x.y - p.y) < 30);
+        if (gr) gr.m.push(d); else groups.push({ x: p.x, y: p.y, m: [d], lock: !!d.static || d.id === this.sel });
+      });
+      this.clusters = this.clusters || [];
+      let ci = 0;
+      const hidden = new Set();
+      groups.filter(x => x.m.length > 1).forEach(x => {
+        x.m.forEach(d => hidden.add(d.id));
+        let el = this.clusters[ci];
+        if (!el){
+          el = document.createElement('button'); el.type = 'button'; el.innerHTML = '<span class="dot"></span>';
+          el.addEventListener('click', e => { e.stopPropagation(); this.zoomTo(el._m); });
+          g.maps.OverlayView.preventMapHitsFrom(el);
+          this.box.appendChild(el); this.clusters[ci] = el;
+        }
+        el._m = x.m; el.className = 'gpin cluster ' + (x.m[0].cls || '').replace(/\bsel\b/, '');
+        el.querySelector('.dot').textContent = x.m.length;
+        el.setAttribute('aria-label', x.m.length + ' places here. Tap to zoom in.');
+        el.style.left = x.x + 'px'; el.style.top = x.y + 'px'; el.style.display = ''; el.style.zIndex = 4;
+        taken.push({ x0:x.x-14, x1:x.x+14, y0:x.y-14, y1:x.y+14, id:'c'+ci });
+        ci++;
+      });
+      for (; ci < this.clusters.length; ci++) this.clusters[ci].style.display = 'none';
+      order.forEach(d => { if (!hidden.has(d.id)){ const p = pts.get(d.id); taken.push({ x0:p.x-9, x1:p.x+9, y0:p.y-9, y1:p.y+9, id:d.id }); } });
       order.forEach(d => {
         const el = this.els.get(d.id), p = pts.get(d.id), lbl = el.querySelector('.lbl');
+        el.style.display = hidden.has(d.id) ? 'none' : '';
+        if (hidden.has(d.id)) return;
         el.style.left = p.x+'px'; el.style.top = p.y+'px';
         lbl.className = 'lbl';
         if (!d.label || !(showAll || d.id === this.sel || d.alwaysLabel)){ lbl.style.display = 'none'; return; }
@@ -85,6 +111,12 @@ B.createMap = async function(opts){
       });
     }
   }
+  PinLayer.prototype.zoomTo = function(m){
+    const b = new g.maps.LatLngBounds(); m.forEach(d => b.extend({ lat: d.lat, lng: d.lon }));
+    const z = map.getZoom();
+    map.fitBounds(b, { top: 120, bottom: 120, left: 60, right: 60 });
+    g.maps.event.addListenerOnce(map, 'idle', () => { if (map.getZoom() <= z) map.setZoom(z + 2); });
+  };
   const layer = new PinLayer(); layer.setMap(map);
   map.addListener('zoom_changed', () => layer.draw());
   map.addListener('click', () => { if (opts.onMapTap) opts.onMapTap(); });

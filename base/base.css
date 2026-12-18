@@ -19,18 +19,20 @@ h1,h2,h3{font-family:var(--font-display);font-weight:560;margin:0;letter-spacing
 /* ---------- map ---------- */
 #map{position:absolute;inset:0;background:var(--water)}
 .gpins{position:absolute;left:0;top:0}
-.gpin{position:absolute;transform:translate(-50%,-50%);padding:7px;line-height:0}
+.gpin{position:absolute;transform:translate(-50%,-50%);padding:14.5px;line-height:0}
+.gpin.cluster .dot::before,.gpin.cluster .dot::after{display:none}
+.gpin.cluster .dot{width:28px;height:28px;margin:-6.5px;display:grid;place-items:center;font:700 13px/1 var(--font-ui);color:#fff}
 .gpin .dot{display:block;width:15px;height:15px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(20,30,20,.3);background:var(--pri);transition:transform .35s var(--ease)}
 .gpin.sel .dot{transform:scale(1.45)}
 .gpin.sel .dot::after{content:'';position:absolute;inset:-9px;border-radius:50%;background:inherit;opacity:.25;animation:pulse 2.2s var(--ease) infinite}
 .gpin .dot{position:relative}
 @keyframes pulse{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.8);opacity:0}}
 .gpin.out{opacity:.38}
-.gpin .lbl{position:absolute;top:50%;left:26px;transform:translateY(-50%);white-space:nowrap;font:600 13px/1 var(--font-ui);color:var(--ink);pointer-events:none;
+.gpin .lbl{position:absolute;top:50%;left:34px;transform:translateY(-50%);white-space:nowrap;font:600 13px/1 var(--font-ui);color:var(--ink);pointer-events:none;
   text-shadow:0 0 3px rgba(255,253,248,1),0 0 3px rgba(255,253,248,1),0 0 6px rgba(255,253,248,.9)}
-.gpin .lbl.l{left:auto;right:26px}
-.gpin .lbl.b{left:50%;top:34px;transform:translateX(-50%)}
-.gpin .lbl.t{left:50%;top:-6px;transform:translate(-50%,-100%)}
+.gpin .lbl.l{left:auto;right:34px}
+.gpin .lbl.b{left:50%;top:42px;transform:translateX(-50%)}
+.gpin .lbl.t{left:50%;top:2px;transform:translate(-50%,-100%)}
 .mapmsg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
 .mapmsg .box{background:var(--card);border-radius:var(--r);padding:22px;max-width:320px;box-shadow:0 4px 18px rgba(30,40,30,.1)}
 .mapmsg h3{color:var(--ink);font-size:21px;margin-bottom:6px}
@@ -175,3 +177,10 @@ details.more[open] summary::after{content:' ⌄'}
 .gbest{font-weight:700;font-size:14px;color:var(--accent-ink);background:var(--accentsoft);padding:5px 10px;border-radius:99px}
 .gbest:empty{display:none}
 .chipbtn.play{color:var(--pri);font-weight:700}
+
+/* ---------- Add to Home Screen card (Safari on iPhone only) ---------- */
+.a2hs{position:fixed;left:12px;right:12px;bottom:calc(var(--tab) + var(--bot) + 12px);z-index:30;background:var(--card);border-radius:18px;padding:14px 48px 14px 16px;box-shadow:0 10px 30px rgba(30,40,30,.22);transform:translateY(20px);opacity:0;transition:transform .4s var(--ease),opacity .4s;max-width:520px;margin:0 auto}
+.a2hs.on{transform:none;opacity:1}
+.a2hs b{font-weight:700}
+.a2hs p{margin:4px 0 0;color:var(--muted);font-size:15px;line-height:1.4}
+.a2hs .x{position:absolute;top:8px;right:8px}
