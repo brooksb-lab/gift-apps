@@ -347,7 +347,7 @@ $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
   '<button class="btn" id="m1"><span>Plan a round<small>Pick a course and a day, see the wind</small></span></button>'+
   '<button class="btn" id="m4"><span>Add a disc<small>Put it in your bag, with its flight</small></span></button>'+
-  '<button class="btn" id="m2"><span>Add a course<small>One that isn\'t on the map yet</small></span></button>'+
+  '<button class="btn" id="m2"><span>Add a course<small>Search by name for one that isn\'t on the map yet</small></span></button>'+
   '<button class="btn" id="m3"><span>Send to Brooks<small>Your favorites, courses and rounds, in one file</small></span></button></div>',
   b => { b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m3').onclick = openData; b.querySelector('#m4').onclick = () => openDiscForm(null); });
 
@@ -358,7 +358,9 @@ function openCourseForm(existing, keep){
                               : { name:'', city:'', holes:'', note:'', lat:null, lon:null };
   const d = draft, set = d.lat != null;
   B.sheet.open('<div class="shead"><h2>'+(d.doc?'Edit course':'Add a course')+'</h2>'+X+'</div>'+
-    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="Lake Ida Park"></label>'+
+    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="Start typing, like Lake Ida Park" autocapitalize="words"></label>'+
+    (CFG.mapsKey ? '<div class="sug" id="fsug"></div>' : '')+
+    (d.addr ? '<div class="found">📍 '+esc(d.addr)+'</div>' : '')+
     '<label class="field"><span>Town</span><input id="fa" value="'+esc(d.city)+'" placeholder="Delray Beach"></label>'+
     '<label class="field"><span>Holes</span><input id="fh" type="number" inputmode="numeric" min="1" max="36" value="'+esc(String(d.holes))+'" placeholder="18"></label>'+
     '<label class="field"><span>Notes</span><textarea id="fs" placeholder="Tight woods on the back nine, park by the tennis courts">'+esc(d.note)+'</textarea></label>'+
@@ -369,13 +371,16 @@ function openCourseForm(existing, keep){
     '<div class="acts"><button class="btn pri" id="fsave">Save</button></div>',
     () => {
       const sync = () => { d.name = $('#fn').value; d.city = $('#fa').value; d.holes = $('#fh').value; d.note = $('#fs').value; };
+      if ($('#fsug')) B.placeSearch({ input: $('#fn'), list: $('#fsug'), key: CFG.mapsKey, near: HOME,
+        onError: msg => toast(msg),
+        onPick: p => { sync(); d.name = p.name; d.city = p.town || d.city; d.lat = p.lat; d.lon = p.lon; d.addr = p.address; toast('Found it. Location set'); openCourseForm(null, true); } });
       if (gm) $('#fl').onclick = () => { sync(); startPick(); };
       $('#fhere').onclick = () => {
         sync();
         if (!navigator.geolocation) return toast('Location isn\'t available');
         $('#fhere').textContent = 'Finding you…';
         navigator.geolocation.getCurrentPosition(pos => {
-          d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5);
+          d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5); d.addr = '';
           toast('Location set'); openCourseForm(null, true);
         }, () => { toast('Couldn\'t get your location'); openCourseForm(null, true); }, { enableHighAccuracy: true, timeout: 15000 });
       };

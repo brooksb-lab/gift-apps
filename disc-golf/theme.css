@@ -131,7 +131,6 @@ h2,h3{letter-spacing:.01em}
 .switch{display:flex;align-items:center;gap:12px;padding:14px;background:var(--bg);border-radius:14px;margin:10px 0;font-weight:600}
 .switch input{width:22px;height:22px;accent-color:var(--pri)}
 .btn.danger{color:var(--warn);background:var(--bg)}
-.sug button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:10px 12px;background:var(--bg);border-radius:12px;margin:-4px 0 8px;text-align:left}
 .sug .nums{margin:0}
 .sug .nums b{background:var(--card)}
 .fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}

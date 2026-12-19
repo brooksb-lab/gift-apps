@@ -16,12 +16,29 @@ function regionFor(p){
   if (p.lon > -87.7 && p.lat > 24 && p.lat < 31.1 && p.lon < -79.8) return miles(HOME, p) < 45 ? 'home' : 'fl';
   return 'us';
 }
+// What kind of place she saved. Places saved before kinds existed are wildlife spots.
+const KINDS = {
+  spot:   { t:'Wildlife spot', s:'Birds and wildlife to photograph', g:'' },
+  point:  { t:'Point in the wild', s:'Somewhere in a wetland or off the trail, pinned where you stand', g:'📍' },
+  nest:   { t:'Nest', s:'Osprey, owl or eagle nest, even in an abandoned building', g:'🪺' },
+  turtle: { t:'Sea turtles', s:'A nesting beach or a turtle walk', g:'🐢' },
+  launch: { t:'Launch viewing', s:'Where to watch and shoot a SpaceX launch', g:'🚀' },
+  train:  { t:'Trains', s:'A good place to catch a train going by', g:'🚆' },
+  food:   { t:'Restaurant', s:'Somewhere good to eat', g:'🍴' },
+};
+const KIND_ORDER = Object.keys(KINDS);
+const SEASONAL = k => !['food', 'train', 'launch'].includes(k);
+const NEST_SITE = { tree:'Tree', platform:'Platform or pole', building:'Abandoned building', ground:'Ground or burrow', other:'Somewhere else' };
+const kindOf = s => s.mine && KINDS[s.kind] ? s.kind : 'spot';
 function cleanPlace(d){
   const lat = +d.lat, lon = +d.lon;
   if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
   const months = Array.isArray(d.months) ? d.months.map(Number).filter(m => m>=1 && m<=12) : [];
-  const p = { id:'u_'+d.id, doc:d.id, mine:true, name:String(d.name||'Untitled').slice(0,80), area:String(d.area||'').slice(0,80),
-    see:String(d.see||'').slice(0,600), months, lat, lon };
+  const str = (v, n) => String(v || '').slice(0, n);
+  const p = { id:'u_'+d.id, doc:d.id, mine:true, name:str(d.name,80) || 'Untitled', area:str(d.area,80),
+    see:str(d.see,600), months, lat, lon, kind: KINDS[d.kind] ? d.kind : 'spot',
+    bird:str(d.bird,80), site: NEST_SITE[d.site] ? d.site : '', status: d.status === 'empty' ? 'empty' : d.status === 'active' ? 'active' : '',
+    addr:str(d.addr,160), web: /^https?:\/\//.test(d.web || '') ? str(d.web,300) : '', phone:str(d.phone,30) };
   p.region = regionFor(p);
   return p;
 }
@@ -44,7 +61,8 @@ function distLine(s){
   return s.area ? esc(s.area) + ' · ' + d : d;
 }
 const directions = s => B.directions(s.lat, s.lon, s.mine ? null : s.name+', '+s.area);
-const pinCls = s => s.mine ? 'mine' : inSeason(s) ? 'good' : 'later';
+const pinCls = s => s.mine ? 'mine' + (kindOf(s) !== 'spot' ? ' kind' : '') : inSeason(s) ? 'good' : 'later';
+const kindMark = s => { const g = KINDS[kindOf(s)].g; return g ? '<span class="mk g">'+g+'</span>' : '<span class="mk" style="background:var(--'+(s.mine?'mine':inSeason(s)?'accent':'pri')+')"></span>'; };
 
 /* ---------- map ---------- */
 const BOX = { home: [[-80.30,26.34],[-80.02,27.02]], fl: [[-87.4,24.5],[-80.0,30.9]], us: [[-124.6,24.6],[-67.0,49.2]] };
@@ -97,7 +115,7 @@ function moveInd(){
 function renderPins(){
   if (!gm) return;
   const items = allSpots().map(s => ({
-    id: s.id, lat: s.lat, lon: s.lon, label: s.short || s.name,
+    id: s.id, lat: s.lat, lon: s.lon, label: s.short || s.name, glyph: KINDS[kindOf(s)].g,
     cls: pinCls(s) + (seasonOn && !inSeason(s) && !s.mine ? ' out' : ''),
     rank: (inSeason(s) ? 1 : 0) + (s.mine ? 1 : 0), z: s.mine ? 3 : inSeason(s) ? 2 : 1,
   }));
@@ -131,24 +149,26 @@ function openSpot(id, fly){
   const s = spotById(id); if (!s) return;
   selId = id; renderPins();
   if (fly && gm) gm.flyTo(s.lat, s.lon, ZOOM_FOR[s.region]);
-  const good = inSeason(s);
+  const kind = kindOf(s), good = SEASONAL(kind) && inSeason(s);
   const months = ML.map((l,i) => '<span class="'+((s.months||[]).includes(i+1)?'pk':'')+(i+1===CUR_M?' now':'')+'">'+l+'</span>').join('');
   const ev = upcomingFor(id).map(e => '<div class="tip"><b>'+esc(e.name)+'</b><br>'+fmtRange(e)+'</div>').join('');
   const myPlans = plans.filter(p => p.spot === id && p.date >= TODAY).sort((a,b) => a.date.localeCompare(b.date))
     .map(p => '<button class="tip" style="display:block;width:100%;text-align:left" data-plan="'+esc(p.doc)+'"><b>You\'re going</b> '+fmtDay(p.date)+(p.note?'<br>'+esc(p.note):'')+'</button>').join('');
   B.sheet.open(
-    '<div class="shead"><div style="flex:1"><h2>'+esc(s.name)+'</h2><div class="meta">'+distLine(s)+(good?'<span class="badge">GOOD NOW</span>':'')+'</div></div>'+X+'</div>'+
+    '<div class="shead"><div style="flex:1"><h2>'+esc(s.name)+'</h2><div class="meta">'+(kind !== 'spot' ? KINDS[kind].g+' '+KINDS[kind].t+' · ' : '')+distLine(s)+(good?'<span class="badge">GOOD NOW</span>':'')+'</div></div>'+X+'</div>'+
     (s.see ? '<p class="p">'+esc(s.see)+'</p>' : '')+
+    kindBlock(s)+
     (s.tip ? '<div class="tip"><b>Photo tip.</b> '+esc(s.tip)+'</div>' : '')+
     '<div id="today"></div>'+
     myPlans + ev +
-    ((s.months||[]).length ? '<div class="mlabel">Best months</div><div class="months">'+months+'</div>' : '')+
+    (SEASONAL(kind) && (s.months||[]).length ? '<div class="mlabel">Best months</div><div class="months">'+months+'</div>' : '')+
     '<div class="acts" id="spotacts"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan an outing</button></div>'+
-    (window.MLSight ? MLSight.spotBlock(s) : '')+
+    (window.MLSight && kind !== 'food' && kind !== 'train' ? MLSight.spotBlock(s) : '')+
     (s.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
     b => {
       b.querySelector('#planbtn').onclick = () => inlinePlan(s);
-      if (window.MLSight) MLSight.bindSpot(s, b);
+      if (window.MLSight && kind !== 'food' && kind !== 'train') MLSight.bindSpot(s, b);
+      if (window.MLLaunch) MLLaunch.bind(b);
       todayHere(s);
       b.querySelectorAll('[data-plan]').forEach(x => x.onclick = () => openPlan(x.dataset.plan));
       if (s.mine){
@@ -156,6 +176,24 @@ function openSpot(id, fly){
         b.querySelector('#delbtn').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'places', s.doc, s.short || s.name); };
       }
     });
+}
+// What's special about her own nests, turtle beaches, launch spots and restaurants.
+function kindBlock(s){
+  const k = kindOf(s);
+  let h = '';
+  if (k === 'nest'){
+    const bits = [s.bird, s.site ? 'In '+(s.site === 'building' ? 'an abandoned building' : s.site === 'other' ? 'somewhere else' : NEST_SITE[s.site].toLowerCase()) : '', s.status === 'active' ? 'Active' : s.status === 'empty' ? 'Empty last time' : ''].filter(Boolean);
+    if (bits.length) h += '<div class="tip"><b>Nest.</b> '+esc(bits.join(' · '))+'</div>';
+    h += '<div class="note" style="margin:0 0 8px">Keep a respectful distance. If the birds call or flush, back off.'+(s.site === 'building' ? ' Old buildings can be private or unsafe, so shoot from outside.' : '')+'</div>';
+  }
+  if (k === 'turtle') h += '<div class="tip"><b>Turtle season.</b> Nesting runs March through October here: leatherbacks first, then loggerheads and greens. Hatchlings mostly July to October. No flash or white lights on the beach at night, and stay clear of marked nests.</div>';
+  if (k === 'launch' && window.MLLaunch) h += MLLaunch.spotBlock(s);
+  if (k === 'food' || s.addr){
+    const acts = (s.phone ? '<a class="btn" href="tel:'+esc(s.phone.replace(/[^\d+]/g, ''))+'">Call</a>' : '')+(s.web ? '<a class="btn" href="'+esc(s.web)+'" target="_blank" rel="noopener">Website</a>' : '');
+    if (s.addr) h += '<div class="note" style="margin:0 0 6px">'+esc(s.addr)+'</div>';
+    if (acts) h += '<div class="acts" style="margin-top:0">'+acts+'</div>';
+  }
+  return h;
 }
 // Today at this place: weather, rain chance, and for coastal spots the tides (NOAA, no key).
 function todayHere(s){
@@ -194,21 +232,26 @@ function inlinePlan(s){
 }
 
 /* ---------- list ---------- */
+let listKind = '';
 function openList(){
-  const all = allSpots();
+  const kinds = KIND_ORDER.filter(k => k !== 'spot' && places.some(p => p.kind === k));
+  if (listKind && !kinds.includes(listKind)) listKind = '';
+  const all = allSpots().filter(s => !listKind || kindOf(s) === listKind);
   const grp = (r, title) => {
     let xs = all.filter(s => s.region === r);
     if (r !== 'us') xs.sort((a,b) => miles(HOME,a) - miles(HOME,b)); else xs.sort((a,b) => a.name.localeCompare(b.name));
-    if (seasonOn) xs = xs.filter(s => inSeason(s) || s.mine);
+    if (seasonOn && !listKind) xs = xs.filter(s => inSeason(s) || s.mine);
     if (!xs.length) return '';
     return '<div class="grp">'+title+'</div><div class="list">'+xs.map(s =>
-      '<button class="row" data-id="'+esc(s.id)+'"><span class="mk" style="background:var(--'+(s.mine?'mine':inSeason(s)?'accent':'pri')+')"></span><span class="tx"><span class="t">'+esc(s.name)+'</span><br><span class="s">'+distLine(s)+'</span></span></button>').join('')+'</div>';
+      '<button class="row" data-id="'+esc(s.id)+'">'+kindMark(s)+'<span class="tx"><span class="t">'+esc(s.name)+'</span><br><span class="s">'+distLine(s)+'</span></span></button>').join('')+'</div>';
   };
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>All places</h2><div class="meta">'+(seasonOn?'Showing what\'s good in '+MF[CUR_M-1]:'Closest first')+'</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(listKind ? 'Your '+KINDS[listKind].t.toLowerCase() : 'All places')+'</h2><div class="meta">'+(seasonOn && !listKind?'Showing what\'s good in '+MF[CUR_M-1]:'Closest first')+'</div></div>'+X+'</div>'+
+    (kinds.length ? '<div class="chips kchips"><button class="chip'+(listKind?'':' on')+'" data-k="">All</button>'+kinds.map(k => '<button class="chip'+(listKind===k?' on':'')+'" data-k="'+k+'">'+KINDS[k].g+' '+KINDS[k].t+'</button>').join('')+'</div>' : '')+
     grp('home','Near home') + grp('fl','Florida') + grp('us','Around the country') +
     '<div class="acts"><button class="btn" id="tosend">Send my places to Brooks</button></div>',
     b => {
       b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); openSpot(r.dataset.id, true); });
+      b.querySelectorAll('.kchips .chip').forEach(c => c.onclick = () => { listKind = c.dataset.k; openList(); });
       b.querySelector('#tosend').onclick = openData;
     });
 }
@@ -217,49 +260,93 @@ function openList(){
 $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
   '<button class="btn" id="m0"><span>Log a sighting<small>A bird you saw, saved with the weather</small></span></button>'+
-  '<button class="btn" id="m1"><span>Add a place<small>A spot you love that isn\'t on the map yet</small></span></button>'+
+  '<button class="btn" id="m1"><span>Add a place<small>Search by name: a spot, a nest, turtles, a launch view, trains, a restaurant</small></span></button>'+
   '<button class="btn" id="m2"><span>Plan an outing<small>Pick a place and a day</small></span></button>'+
   '<button class="btn" id="m3"><span>Send to Brooks<small>Everything you\'ve added, in one file</small></span></button></div>',
   b => { b.querySelector('#m0').onclick = () => MLSight.openForm({}); b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); b.querySelector('#m3').onclick = openData; });
 
 /* ---------- add / edit a place ---------- */
 let draft = null;
+const EXTRA = ['bird', 'site', 'status', 'addr', 'web', 'phone'];
+const FOOD_TYPES = ['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'food', 'coffee_shop', 'seafood_restaurant'];
+const TRAIN_TYPES = ['train_station', 'transit_station', 'light_rail_station', 'subway_station'];
+const PH = {
+  spot:   ['Spoonbill pond', 'What you see there', 'Spoonbills at low tide, light is best late afternoon'],
+  point:  ['Gator hole past the second bridge', 'What\'s here', 'Bittern in the reeds, 20 yards left of the trail'],
+  nest:   ['Osprey on the old water tower', 'Notes', 'Two chicks in April, best light mid morning'],
+  turtle: ['Juno Beach', 'Notes', 'Turtle walk sign up at Loggerhead Marinelife Center'],
+  launch: ['Max Brewer Bridge', 'Notes', 'Arrive two hours early, 400mm on a tripod'],
+  train:  ['Brightline over the Intracoastal', 'Notes', 'Northbound comes through about every hour'],
+  food:   ['Benny\'s on the Beach', 'What\'s good there', 'Fish tacos, sit on the pier side'],
+};
 function openPlaceForm(existing, keep){
-  if (!keep) draft = existing ? { doc: existing.doc, name: existing.name, area: existing.area, see: existing.see, months: existing.months.slice(), lat: existing.lat, lon: existing.lon }
-                              : { name:'', area:'', see:'', months:[], lat:null, lon:null };
-  const d = draft, set = d.lat != null;
+  if (!keep){
+    draft = existing ? { doc: existing.doc, kind: existing.kind || 'spot', name: existing.name, area: existing.area, see: existing.see, months: existing.months.slice(), lat: existing.lat, lon: existing.lon }
+                     : { kind:'spot', name:'', area:'', see:'', months:[], lat:null, lon:null };
+    EXTRA.forEach(k => draft[k] = existing ? existing[k] || '' : '');
+  }
+  const d = draft, set = d.lat != null, ph = PH[d.kind];
   B.sheet.open('<div class="shead"><h2>'+(d.doc?'Edit place':'Add a place')+'</h2>'+X+'</div>'+
-    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="Spoonbill pond"></label>'+
+    '<div class="field"><span>What kind of place?</span><div class="kpick" id="fk">'+KIND_ORDER.map(k => '<button data-k="'+k+'" class="'+(d.kind===k?'on':'')+'">'+(KINDS[k].g || '🪶')+'<b>'+KINDS[k].t+'</b></button>').join('')+'</div>'+
+      '<div class="note" style="margin:6px 0 0">'+KINDS[d.kind].s+'.</div></div>'+
+    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="'+esc(ph[0])+'" autocapitalize="words"></label>'+
+    (CFG.mapsKey ? '<div class="sug" id="fsug"></div>' : '')+
+    (d.addr ? '<div class="found">📍 '+esc(d.addr)+'</div>' : CFG.mapsKey && !d.doc ? '<div class="note" style="margin:-2px 0 4px">Start typing and pick it from the list to fill in the rest.</div>' : '')+
     '<label class="field"><span>Town or area</span><input id="fa" value="'+esc(d.area)+'" placeholder="Lake Worth Beach"></label>'+
-    '<label class="field"><span>What you see there</span><textarea id="fs" placeholder="Spoonbills at low tide, light is best late afternoon">'+esc(d.see)+'</textarea></label>'+
-    '<div class="field"><span>Best months</span><div class="mpick" id="fm">'+MS.map((m,i)=>'<button data-m="'+(i+1)+'" class="'+(d.months.includes(i+1)?'on':'')+'">'+m+'</button>').join('')+'</div></div>'+
+    (d.kind === 'nest' ? '<label class="field"><span>Whose nest?</span><input id="fb" value="'+esc(d.bird)+'" placeholder="Osprey, great horned owl, bald eagle" list="fbl"></label>'+
+      '<datalist id="fbl">'+['Osprey','Bald eagle','Great horned owl','Barn owl','Burrowing owl','Red-shouldered hawk','Barred owl','Wood stork','Great blue heron'].map(x => '<option value="'+x+'">').join('')+'</datalist>'+
+      '<div class="field"><span>Where is the nest?</span><div class="kpick small" id="fsite">'+Object.keys(NEST_SITE).map(k => '<button data-v="'+k+'" class="'+(d.site===k?'on':'')+'"><b>'+NEST_SITE[k]+'</b></button>').join('')+'</div></div>'+
+      '<div class="field"><span>Last time you looked</span><div class="kpick small" id="fst"><button data-v="active" class="'+(d.status==='active'?'on':'')+'"><b>Active</b></button><button data-v="empty" class="'+(d.status==='empty'?'on':'')+'"><b>Empty</b></button></div></div>' : '')+
+    '<label class="field"><span>'+ph[1]+'</span><textarea id="fs" placeholder="'+esc(ph[2])+'">'+esc(d.see)+'</textarea></label>'+
+    (SEASONAL(d.kind) ? '<div class="field"><span>Best months</span><div class="mpick" id="fm">'+MS.map((m,i)=>'<button data-m="'+(i+1)+'" class="'+(d.months.includes(i+1)?'on':'')+'">'+m+'</button>').join('')+'</div></div>' : '')+
     '<div class="field"><span>Where is it?'+(set?' Set.':'')+'</span><div class="locrow">'+
       '<button class="locbtn'+(set?' set':'')+'" id="fhere">I\'m here now</button>'+
       (gm ? '<button class="locbtn'+(set?' set':'')+'" id="fl">'+(set?'Move on map':'Set on map')+'</button>' : '')+
     '</div></div>'+
     '<div class="acts"><button class="btn pri" id="fsave">Save</button></div>',
     b => {
-      const sync = () => { d.name = $('#fn').value; d.area = $('#fa').value; d.see = $('#fs').value; };
+      const sync = () => { d.name = $('#fn').value; d.area = $('#fa').value; d.see = $('#fs').value; if ($('#fb')) d.bird = $('#fb').value; };
+      const again = () => { sync(); openPlaceForm(null, true); };
+      b.querySelectorAll('#fk button').forEach(x => x.onclick = () => {
+        sync(); d.kind = x.dataset.k;
+        if (d.kind === 'turtle' && !d.months.length) d.months = [3,4,5,6,7,8,9,10];
+        openPlaceForm(null, true);
+      });
+      b.querySelectorAll('#fsite button').forEach(x => x.onclick = () => { d.site = d.site === x.dataset.v ? '' : x.dataset.v; again(); });
+      b.querySelectorAll('#fst button').forEach(x => x.onclick = () => { d.status = d.status === x.dataset.v ? '' : x.dataset.v; again(); });
       b.querySelectorAll('#fm button').forEach(x => x.onclick = () => {
         const m = +x.dataset.m; const i = d.months.indexOf(m);
         if (i >= 0) d.months.splice(i,1); else d.months.push(m);
         x.classList.toggle('on', i < 0);
       });
+      if ($('#fsug')) B.placeSearch({ input: $('#fn'), list: $('#fsug'), key: CFG.mapsKey, near: HOME,
+        onError: msg => toast(msg),
+        onPick: p => {
+          sync();
+          d.name = p.name; d.area = p.town || d.area; d.lat = p.lat; d.lon = p.lon; d.addr = p.address; d.web = p.web; d.phone = p.phone;
+          if (d.kind === 'spot' && p.types.some(t => FOOD_TYPES.includes(t))) d.kind = 'food';
+          else if (d.kind === 'spot' && p.types.some(t => TRAIN_TYPES.includes(t))) d.kind = 'train';
+          toast('Found it. Location set'); openPlaceForm(null, true);
+        } });
       if (gm) $('#fl').onclick = () => { sync(); startPick(); };
       $('#fhere').onclick = () => {
         sync();
         if (!navigator.geolocation) return toast('Location isn\'t available');
         $('#fhere').textContent = 'Finding you…';
         navigator.geolocation.getCurrentPosition(pos => {
-          d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5);
+          d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5); d.addr = '';
           toast('Location set'); openPlaceForm(null, true);
         }, () => { toast('Couldn\'t get your location'); openPlaceForm(null, true); }, { enableHighAccuracy: true, timeout: 15000 });
       };
       $('#fsave').onclick = () => {
         sync();
+        if (!d.name.trim() && d.kind === 'point') d.name = 'Pin from '+fmtDay(TODAY);
         if (!d.name.trim()) return toast('Give it a name');
         if (d.lat == null) return toast('Set where it is first');
-        const id = store.put('places', d.doc, { name: d.name.trim(), area: d.area.trim(), see: d.see.trim(), months: d.months.slice().sort((a,b)=>a-b), lat: d.lat, lon: d.lon });
+        const rec = { kind: d.kind, name: d.name.trim(), area: d.area.trim(), see: d.see.trim(), months: SEASONAL(d.kind) ? d.months.slice().sort((a,b)=>a-b) : [], lat: d.lat, lon: d.lon };
+        EXTRA.forEach(k => rec[k] = String(d[k] || '').trim());
+        if (d.kind !== 'nest'){ rec.bird = ''; rec.site = ''; rec.status = ''; }
+        const id = store.put('places', d.doc, rec);
         if (id){ toast(d.doc ? 'Saved' : 'Added to the map'); draft = null; B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot('u_'+id, true), 450); }
       };
     });
@@ -346,23 +433,25 @@ function renderCal(){
   for (let d=1; d<=days; d++){
     const ds = ymd(new Date(y,m,d));
     const evs = EVENTS.filter(e => evOn(e, ds) && (ds === e.start || dayspan(e) <= 7));
-    const pls = plans.filter(p => p.date === ds);
-    const dots = evs.slice(0,2).map(()=>'<i style="background:var(--event)"></i>').join('') + pls.slice(0,2).map(()=>'<i style="background:var(--pri)"></i>').join('');
+    const pls = plans.filter(p => p.date === ds), lch = window.MLLaunch ? MLLaunch.onDay(ds) : [];
+    const dots = evs.slice(0,2).map(()=>'<i style="background:var(--event)"></i>').join('') + pls.slice(0,2).map(()=>'<i style="background:var(--pri)"></i>').join('') + (lch.length ? '<i style="background:var(--launch)"></i>' : '');
     const f = fc16 && ds >= TODAY && fc16.days[ds];
     const wx = f ? '<span class="cwx'+(f[1] >= 50 ? ' wet' : '')+'">'+wxIcon(f[1], f[2])+f[0]+'°</span>' : '';
     cells += '<button class="day'+(ds===TODAY?' today':'')+(ds===calSel?' sel':'')+'" data-d="'+ds+'"><span class="n">'+d+'</span>'+wx+'<span class="dots">'+dots+'</span></button>';
   }
   let below = '';
   if (calSel){
-    const evs = EVENTS.filter(e => evOn(e, calSel)), pls = plans.filter(p => p.date === calSel);
+    const evs = EVENTS.filter(e => evOn(e, calSel)), pls = plans.filter(p => p.date === calSel), lch = window.MLLaunch ? MLLaunch.onDay(calSel) : [];
     below += '<div class="sec"><h3>'+fmtDay(calSel, true)+'</h3><div class="list">'+
-      (evs.map(evRow).join('') + pls.map(planRow).join('') || '<div class="empty">Nothing planned yet.</div>')+
+      (evs.map(evRow).join('') + lch.map(MLLaunch.row).join('') + pls.map(planRow).join('') || '<div class="empty">Nothing planned yet.</div>')+
       '</div><div class="acts"><button class="btn pri" id="planday">Plan an outing this day</button></div></div>';
   }
   const mp = plans.filter(p => p.date >= mStart && p.date <= mEnd).sort((a,b)=>a.date.localeCompare(b.date));
   const me = EVENTS.filter(e => e.start <= mEnd && (e.end || e.start) >= mStart);
   below += '<div class="sec"><h3>Your outings</h3><div class="list">'+(mp.map(planRow).join('') || '<div class="empty">None yet this month. Tap + to plan one.</div>')+'</div></div>';
   if (me.length) below += '<div class="sec"><h3>Festivals & events</h3><div class="list">'+me.map(evRow).join('')+'</div></div>';
+  const ml = window.MLLaunch ? MLLaunch.inRange(mStart < TODAY ? TODAY : mStart, mEnd) : [];
+  if (ml.length) below += '<div class="sec"><h3>Launches from the Cape</h3><div class="list">'+ml.slice(0, 12).map(MLLaunch.row).join('')+'</div>'+(ml.length > 12 ? '<div class="note">'+(ml.length-12)+' more this month. Tap a day to see them.</div>' : '')+'</div>';
   const good = allSpots().filter(s => inSeason(s, m+1));
   const chips = (r, t) => { const xs = good.filter(s => s.region === r); if (r!=='us') xs.sort((a,b)=>miles(HOME,a)-miles(HOME,b)); return xs.length ? '<div class="grp">'+t+'</div><div class="chips">'+xs.map(s=>'<button class="chip" data-id="'+esc(s.id)+'">'+esc(s.short || s.name)+(r!=='us'?'<small>'+Math.round(miles(HOME,s))+' mi</small>':'')+'</button>').join('')+'</div>' : ''; };
   if (window.MLSight) below += MLSight.migration(m);
@@ -382,6 +471,7 @@ function renderCal(){
   c.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEvent(b.dataset.ev));
   c.querySelectorAll('[data-plan]').forEach(b => b.onclick = () => openPlan(b.dataset.plan));
   c.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => MLSight.openSpecies(b.dataset.sp));
+  if (window.MLLaunch) MLLaunch.bind(c);
   $('#calsend').onclick = openData;
 }
 const evPast = e => (e.end || e.start) < TODAY;
@@ -446,6 +536,8 @@ function openData(){
 
 /* ---------- start ---------- */
 MLSight.init({ store, allSpots, spotById, openSpot, HOME });
+if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, note) => openPlanForm(date, spot, note),
+  onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); } });
 B.tabs.init();
 $('#tabdata').onclick = () => openData();
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();

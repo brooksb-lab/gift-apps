@@ -19,6 +19,7 @@ function loadScript(key){
   });
   return loadScript.p;
 }
+B.loadMaps = loadScript;
 
 /* opts: { el, key, styles, center:{lat,lon}, zoom, labelZoom, onTap(id), onIdle() }
    returns a map wrapper, or rejects if Maps can't load (no key, offline, key refused). */
@@ -51,6 +52,7 @@ B.createMap = async function(opts){
         el.dataset.id = d.id;
         el.className = 'gpin ' + (d.cls || '') + (d.id === sel ? ' sel' : '');
         el.querySelector('.lbl').textContent = d.label || '';
+        el.querySelector('.dot').dataset.g = d.glyph || '';
         el.setAttribute('aria-label', d.label || '');
         el.style.zIndex = d.id === sel ? 5 : (d.z || 1);
       });

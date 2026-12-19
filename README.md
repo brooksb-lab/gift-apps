@@ -27,6 +27,15 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 - Rules are in `firestore.rules` (deploy: `firebase deploy --only firestore:rules`). Nothing can list spaces, so the code is the key. The Firebase web config reaches the site only through the `FIREBASE_CONFIG` Actions secret; with no config the backup section stays hidden.
 - Brooks's copy: open the app with the parent's link. Use a clean copy (no test data), because joining uploads what's already on that device.
 
+## Add a place by name
+The name field in Marsh Light's "Add a place" and Chains' "Add a course" searches Google Places API (New) as she types, closest to home first (`base/places.js`). Picking a result fills in the name, town, address and exact spot; restaurants also keep the phone and website. It runs through the Maps JavaScript library with the same `MAPS_KEY`, so if the key has API restrictions, "Places API (New)" must be on its list. Each search plus pick is one billed session. With no key or no signal the field is plain text and "I'm here now" or "Set on map" still work.
+
+## Marsh Light place kinds
+A saved place has a `kind`: wildlife spot (default, and every place saved before kinds), point in the wild, nest (whose, where: tree, platform, abandoned building, ground; active or empty), sea turtles (months preset March to October), launch viewing, trains, restaurant. Kinds show as emoji pins and filter chips in the list. Old places need no migration: no `kind` reads as a wildlife spot.
+
+## Cape launches
+`scripts/fetch-launches.mjs` reads upcoming launches from Cape Canaveral and Kennedy (The Space Devs Launch Library 2, free, no key) in every deploy and writes `marsh-light/launches.json` (not committed). If the API can't be reached, it keeps the live list. Launches show on the Marsh Light calendar, on her launch-viewing places, and in a card with public viewing spots and "Plan to watch".
+
 ## Chains courses
 44 courses within about two hours' drive of home (Bellaggio, Lake Worth), from UDisc listings in Dec 2026: holes, tee sets and lengths, baskets, restrooms, rating, and a link to UDisc hole maps. Drive times are rough estimates from road miles, without traffic. Courses within an hour have a written note; the farther ones show facts only. Left out: Keiser University, Beachside Rehab and Riverview Nine (not open to the public), Virginia Key (listed as unavailable), and everything past about two hours (Melbourne, Sebring, Key Largo, Fort Myers, Punta Gorda). To add one, add an entry to `disc-golf/data.js`; `check.mjs` fails on a drive time over 130 minutes.
 

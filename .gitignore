@@ -3,6 +3,7 @@ Icon
 
 config.js
 disc-golf/events.json
+marsh-light/launches.json
 _site/
 node_modules/
 .env

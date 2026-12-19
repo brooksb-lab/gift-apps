@@ -97,3 +97,19 @@
 .day .cwx.wet{color:#3a6fa8;font-weight:700}
 .day:has(.cwx){gap:2px} .day:has(.cwx) .n{width:25px;height:25px}
 #cal .grid{grid-template-columns:repeat(7,minmax(0,1fr))} #cal .day{min-width:0} .day .cwx{font-size:9.5px;letter-spacing:-.2px}
+
+/* ---------- place kinds and launches ---------- */
+:root{ --launch:#7A5BA6 }
+.gpin.kind .dot{width:24px;height:24px;background:#fff;border:2.5px solid var(--mine)}
+.gpin.kind .dot::before{content:attr(data-g);position:absolute;inset:0;display:grid;place-items:center;font-size:13px;line-height:1}
+.gpin.cluster.kind .dot{background:var(--mine);width:28px;height:28px;border-color:#fff}
+.row .mk.g{width:22px;height:auto;border-radius:0;background:none;font-size:18px;line-height:1;text-align:center}
+.kpick{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.kpick button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:17px;text-align:left;border:1.5px solid transparent}
+.kpick button b{font-size:14px;font-weight:600;color:var(--ink)}
+.kpick button.on{background:var(--pri-tint);border-color:var(--pri)}
+.kpick.small{grid-template-columns:repeat(3,1fr)}
+.kpick.small button{justify-content:center;text-align:center}
+.kchips{margin:4px 0 6px}
+.kchips .chip{font-size:14px;padding:8px 12px}
+.kchips .chip.on{background:var(--pri);color:#fff}
