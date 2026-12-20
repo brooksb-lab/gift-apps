@@ -108,7 +108,19 @@ if (window.visualViewport){
 B.tabs.init = () => { $$('.tab[data-tab]').forEach(t => t.onclick = () => { B.sheet.close(); B.tabs.go(t.dataset.tab); }); B.dock.show('tabs'); B.tabs.pill(true); if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true)); };
 // The app draws its own mark for the current tab: onMark(x, now) gets its middle.
 B.tabs.onMark = null;
-B.tabs.pill = now => { const t = $('.tab.on'); if (t && B.tabs.onMark) B.tabs.onMark(t.offsetLeft + t.offsetWidth / 2, now === true); $$('.tab').forEach(x => x.setAttribute('aria-current', x === t ? 'page' : 'false')); };
+// Light or dark follows the phone's setting. onDark(fn) runs fn(isDark) whenever it changes.
+const dq = matchMedia('(prefers-color-scheme: dark)');
+B.dark = () => dq.matches;
+B.onDark = fn => dq.addEventListener ? dq.addEventListener('change', e => fn(e.matches)) : dq.addListener(e => fn(e.matches));
+// A soft lens slides under the tab you're on, stretching a little as it goes.
+let lx = null, ls = null;
+function lens(t, now){
+  const bar = t.parentNode; let L = bar.querySelector('.lens'); if (!L){ L = document.createElement('i'); L.className = 'lens'; L.setAttribute('aria-hidden', 'true'); bar.prepend(L); }
+  const to = t.offsetLeft + 4, w = t.offsetWidth - 8; if (w <= 0) return; L.style.width = w + 'px'; if (ls) ls.stop();
+  if (lx == null || now || B.calm()){ lx = to; L.style.transform = 'translateX(' + to + 'px)'; return; }
+  ls = B.spring(lx, to, v => { lx = v; L.style.transform = 'translateX(' + v + 'px) scaleX(' + (1 + Math.min(.2, Math.abs(to - v) / 320)) + ')'; }, { k: 300, c: 26 });
+}
+B.tabs.pill = now => { const t = $('.tab.on'); if (t) lens(t, now === true); if (t && B.tabs.onMark) B.tabs.onMark(t.offsetLeft + t.offsetWidth / 2, now === true); $$('.tab').forEach(x => x.setAttribute('aria-current', x === t ? 'page' : 'false')); };
 
 /* ---------- messages ---------- */
 // The app says them in its own top bar when that is in view (B.say returns true). Otherwise the usual pill.

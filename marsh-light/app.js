@@ -84,11 +84,27 @@ const MAP_STYLE = [
   { elementType:'labels.text.fill', stylers:[{ color:'#6E7C74' }] },
   { elementType:'labels.text.stroke', stylers:[{ color:'#F5F1E8' }, { weight:3 }] },
 ];
+const MAP_DARK = [
+  { elementType:'geometry', stylers:[{ color:'#18211F' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#1B2523' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#0E2A2B' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5E918A' }] },
+  { featureType:'poi', stylers:[{ visibility:'off' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1F2E26' }] },
+  { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#2A3431' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#3B3A30' }] },
+  { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
+  { featureType:'transit', stylers:[{ visibility:'off' }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#3A4542' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#9DA8A3' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#101715' }, { weight:3 }] },
+];
 let curView = 'home';
 
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, smooth: true, pad: () => ({ top: 150, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb .skt, #dock, .mapfoot .right>*', bg: '#D3E3DF',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#0E2A2B', center: HOME, zoom: 10, labelZoom: 10, smooth: true, pad: () => ({ top: 150, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb .skt, #dock, .mapfoot .right>*', bg: '#D3E3DF',
       onTap: id => openSpot(id, false) });
     goView('home');
     renderPins();
@@ -120,7 +136,9 @@ function renderPins(){
 
 let MLDrop = '';
 $('#playgame').innerHTML = ICO.Play; $('#mapopts').innerHTML = ICO.Layers; $('#listbtn').innerHTML = ICO.List + '<span>List</span>';
-$$('#dock .tab').forEach(t => t.insertAdjacentHTML('afterbegin', ICO[t.dataset.ic]));
+// Tab icons: outlines that fill in when the tab is on.
+const TABIC = {Map: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M12 16.4S6.6 11.7 6.6 7.9a5.4 5.4 0 0 1 10.8 0c0 3.8-5.4 8.5-5.4 8.5z"/><path d="M3 20.2q2.25-1.7 4.5 0t4.5 0 4.5 0 4.5 0"/><circle class="a" cx="12" cy="7.9" r="1.9"/></svg>', Birds: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M4 19c2.3-4.4 5.1-6.4 8.2-7.3 2.1-.7 1.8-2.3 1.1-3.9C12.4 5.4 14 3.8 16 4c1.4.2 2.2.9 2.5 1.8l4.4 1.2-4.6.6c-1.4.5-1.4 1.6-1 3 .7 3.2-.9 5.6-4.4 6.5-3 .7-5.8.5-8.9 1.9z"/><path d="M9.4 22l.7-5M12.6 22l-.3-5.4"/><circle class="a" cx="16.2" cy="6.1" r="1"/></svg>', Calendar: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17h18M6.6 17a5.4 5.4 0 0 1 10.8 0M12 7.8V5M5.8 10.4 4 8.8M18.2 10.4 20 8.8M7 21h10"/><path class="f" d="M9.2 17a2.8 2.8 0 0 1 5.6 0z"/></svg>', Goals: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="9.4" r="6.4"/><path d="M8 14.6 6.4 21.6l5.6-3 5.6 3-1.6-7"/><circle class="a" cx="12" cy="9.4" r="2.4"/></svg>'};
+$$('#dock .tab').forEach(t => t.insertAdjacentHTML('afterbegin', TABIC[t.dataset.ic] || ICO[t.dataset.ic]));
 const mapFlags = () => $('#mapopts').classList.toggle('on', seasonOn || satOn || curView !== 'home');
 $('#mapopts').onclick = () => quitPick() || B.dock.menu([
   { icon: ICO.Home, t: 'Near home', s: curView === 'home' ? 'Showing now' : 'Palm Beach County', run(){ goView('home'); mapFlags(); } },

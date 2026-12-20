@@ -48,9 +48,9 @@ const near5 = v => cl(Math.round(v / 5) * 5, LO, HI);
 function paint(){
   const n = near5(val); tape.setAttribute('aria-valuenow', n); tape.setAttribute('aria-valuetext', tlab(n));
   const q = B.canvas(tape.firstElementChild); if (!q) return; const { c, w, h } = q;
-  c.textAlign = 'center'; c.font = '700 15px Barlow, sans-serif';
+  const ink = getComputedStyle(el).color; c.textAlign = 'center'; c.font = '700 15px Barlow, sans-serif';
   for (let m = LO; m <= HI; m += 5){ const x = w / 2 + (m - val) * PX; if (x < -40 || x > w + 40) continue; const big = m % 15 === 0, k = 1 - Math.min(1, Math.abs(x - w / 2) / (w * .56));
-    c.globalAlpha = .3 + .7 * k; c.fillStyle = '#F4F6EE'; c.fillRect(x - 1.25, h - (big ? 22 : 12) - 8, 2.5, big ? 22 : 12); if (big) c.fillText(tlab(m), x, 22); }
+    c.globalAlpha = .3 + .7 * k; c.fillStyle = ink; c.fillRect(x - 1.25, h - (big ? 22 : 12) - 8, 2.5, big ? 22 : 12); if (big) c.fillText(tlab(m), x, 22); }
   c.globalAlpha = 1; c.fillStyle = '#FF6A21'; c.fillRect(w / 2 - 2, h - 36, 4, 34);
 }
 function set(v){ val = v; paint(); onRange(v); }
@@ -69,11 +69,11 @@ B.say = (text, o) => {
   act.hidden = !(o && o.run); act.textContent = o && o.action || 'Undo'; act.onclick = () => { clearTimeout(mt); end(); o.run(); };
   clearTimeout(mt); mt = setTimeout(end, o && o.run ? 5000 : 2800); return true;
 };
-addEventListener('resize', paint); if (document.fonts) document.fonts.ready.then(paint);
+addEventListener('resize', paint); if (B.onDark) B.onDark(() => requestAnimationFrame(paint)); if (document.fonts) document.fonts.ready.then(paint);
 
 /* the orange disc flies from tab to tab */
 const fly = $('#fly'); let bx = 0, fs = null;
-B.tabs.onMark = (to, now) => {
+const flyOld = (to, now) => {
   const a = bx; if (a === to) return; if (fs) fs.stop(); const at = (x, y, r, s) => fly.style.transform = 'translate('+x+'px,'+y+'px) rotate('+r+'deg) scale('+s+')';
   if (!a || now){ bx = to; at(to, 68, 0, 1); return; }
   const D = to - a; fs = B.spring(0, 100, (p, v) => { const k = p / 100, up = Math.sin(Math.PI * cl(k, 0, 1)); bx = a + D * k; at(bx, 68 - up * 56, cl(v * D / 2600, -28, 28), 1 + .5 * up); }, { k: 120, c: 17 });

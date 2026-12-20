@@ -159,9 +159,25 @@ const MAP_STYLE = [
   { elementType:'labels.text.fill', stylers:[{ color:'#66736B' }] },
   { elementType:'labels.text.stroke', stylers:[{ color:'#EEF1EA' }, { weight:3 }] },
 ];
+const MAP_DARK = [
+  { elementType:'geometry', stylers:[{ color:'#161D19' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#18211C' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#0E2329' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5D8794' }] },
+  { featureType:'poi', stylers:[{ visibility:'off' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1C2D22' }] },
+  { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#27312B' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#36352C' }] },
+  { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
+  { featureType:'transit', stylers:[{ visibility:'off' }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#36423B' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#97A39B' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#0E1411' }, { weight:3 }] },
+];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#BFD9DE',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#0E2329', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#BFD9DE',
       onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
     ruler(DGB.range(), true);
   } catch(e){
@@ -198,7 +214,9 @@ function renderPins(){
 }
 DGB.onRange(v => ruler(v));
 $('#playgame').innerHTML = ICO.Play; $('#mapopts').innerHTML = ICO.Layers; $('#listbtn').innerHTML = ICO.List + '<span>List</span>';
-$$('#dock .tab').forEach(t => t.insertAdjacentHTML('afterbegin', ICO[t.dataset.ic]));
+// Tab icons: outlines that fill in when the tab is on.
+const TABIC = {Courses: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M5.4 2.8h13.2v3.2H5.4z"/><path d="M7 6.2l3.4 7.2M17 6.2l-3.4 7.2M12 6.2v15.6"/><path d="M4.2 13.6h15.6v5H4.2z"/></svg>', Events: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2.5v19"/><path class="f" d="M6 4h12.5l-3.6 4.2 3.6 4.2H6z"/><circle class="a" cx="10.6" cy="8.2" r="1.7"/></svg>', Career: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="f" d="M3 21v-7.6h4.6V21zM16.4 21v-5.6H21V21zM9.7 21V8.6h4.6V21z"/><circle class="a" cx="12" cy="4.4" r="2"/></svg>', Bag: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="f" cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle class="a" cx="12" cy="12" r="1.8"/></svg>'};
+$$('#dock .tab').forEach(t => t.insertAdjacentHTML('afterbegin', TABIC[t.dataset.ic] || ICO[t.dataset.ic]));
 $('#scflap').innerHTML = DGB.flap(1);
 function mapFlags(){ $('#mapopts').classList.toggle('on', favOnly || evOnMap || satOn); }
 $('#mapopts').onclick = () => quitPick() || B.dock.menu([

@@ -74,3 +74,45 @@
 .stepr{display:flex;align-items:center;gap:4px}
 .stepr button{width:44px;height:44px;border-radius:50%;background:var(--sel);font-size:22px;font-weight:700}
 .stepr b{min-width:34px;text-align:center;font-size:20px}
+
+/* ---------- native look (Dec 20): a floating glass tab capsule, the + beside it, glass panes ---------- */
+/* Each app sets --glass, --glass-hi, --plus and --plus-ink in theme.css, for light and dark. */
+:root #dock{left:12px;right:12px;max-width:540px;bottom:max(var(--gap),calc(var(--kb) + 8px));border-radius:30px;color:var(--ink);
+  background:var(--glass-solid,var(--glass));-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 0 0 .5px var(--glass-edge),0 18px 40px -14px #0005,0 2px 6px #0000001f;transition:background .25s,box-shadow .25s}
+:root #dock[data-on=tabs]{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
+:root #dock .pane{padding-bottom:0}
+:root #dock .tabs{grid-template-columns:repeat(4,1fr) 64px;column-gap:0;height:64px}
+:root #dock .tabs::before{content:'';position:absolute;left:0;right:74px;top:0;bottom:0;border-radius:32px;background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
+  box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 0 0 .5px var(--glass-edge),0 14px 32px -12px #0005,0 2px 6px #0000001f}
+:root #dock .tabs .lens{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:28px;background:var(--lens);box-shadow:inset 0 1px 0 var(--glass-hi),0 2px 10px #0000001a;transform-origin:50% 50%;z-index:0;pointer-events:none}
+:root #dock .tab{grid-row:1;height:64px;font-size:11.5px;font-weight:600;gap:2px;color:var(--ink);opacity:.72;transition:color .3s,opacity .3s}
+:root #dock .tab.on{color:var(--seltx);opacity:1}
+:root #dock .tab svg{width:25px;height:25px;transition:transform .45s var(--sp)}
+:root #dock .tab.on svg{transform:none}
+:root #dock .tab .f{fill:transparent;transition:fill .3s}
+:root #dock .tab.on .f{fill:currentColor}
+:root #dock .tab .a{fill:var(--plus);stroke:none}
+:root #dock .plus{grid-column:5;grid-row:1;justify-self:end;width:64px;height:64px;margin:0;border-radius:50%;display:grid;place-items:center;background:var(--plus);color:var(--plus-ink);
+  box-shadow:inset 0 1px 0 #ffffff59,0 12px 24px -8px var(--plus),0 2px 6px #00000026;filter:none;transition:transform .45s var(--sp)}
+:root #dock .plus:active{transform:scale(.92)}
+:root #dock .plus>svg{width:28px;height:28px}
+:root #dock .btn{border-radius:22px;background:var(--sel);color:var(--ink)}
+:root #dock .btn.pri{background:var(--plus);color:var(--plus-ink)}
+:root #dock .menu button:active{background:var(--sel)}
+:root #dock .menu .ic{color:var(--pri)}
+:root #dock .menu .key i{border-color:var(--card)}
+:root #scrim{background:#0000004d}
+:root #scrim.soft{background:#00000038}
+:root #sheet{background:var(--sheet);border-radius:34px 34px 0 0;box-shadow:inset 0 1px 0 var(--glass-hi),0 -20px 50px -20px #0006}
+:root #sheethead::after{background:var(--line2,#0003)}
+:root #sheethead .x{background:var(--sel);color:var(--muted)}
+:root .mbtn{color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border-radius:50%;
+  box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 0 0 .5px var(--glass-edge),0 8px 22px -8px #0005}
+:root .mbtn.on{background:var(--plus);color:var(--plus-ink)}
+:root #listbtn{border-radius:25px}
+:root .gpin .lbl{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
+:root .btn.pri,:root #dock .btn.pri{background:var(--plus);color:var(--plus-ink);box-shadow:0 8px 18px -10px var(--plus)}
+:root .seg button.on,:root .kchips .chip.on{color:var(--on-pri,#fff)}
+:root #chrome::after{background:linear-gradient(color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 60%)!important}
+:root .sheeton #chrome::after{background:linear-gradient(color-mix(in srgb,var(--sheet) 0%,transparent),var(--sheet) 60%)!important}

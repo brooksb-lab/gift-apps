@@ -131,7 +131,7 @@ function water(n){
   });
   if (moving && !calm) run = requestAnimationFrame(water); else { run = 0; last = 0; }
 }
-B.tabs.onMark = (x, now) => { tx = x; if (now) bars.forEach(b => { b.x = x; b.v = 0; }); if (!run) run = requestAnimationFrame(water); };
+const markOld = (x, now) => { tx = x; if (now) bars.forEach(b => { b.x = x; b.v = 0; }); if (!run) run = requestAnimationFrame(water); };
 const plusSvg = $('#plus svg');
 B.dock.onShow = p => { if (wat) wat.style.opacity = p === 'tabs' ? 1 : 0; if (plusSvg) irisTo(plusSvg, p === 'menu' ? .95 : .42, true); };
 if (plusSvg) iris(plusSvg, .42, true);

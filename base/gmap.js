@@ -43,8 +43,8 @@ B.createMap = async function(opts){
   const g = await loadScript(opts.key);
   const map = new g.maps.Map(opts.el, {
     center: { lat: opts.center.lat, lng: opts.center.lon }, zoom: opts.zoom || 9,
-    styles: opts.styles || null, disableDefaultUI: true, gestureHandling: 'greedy',
-    clickableIcons: false, keyboardShortcuts: false, backgroundColor: opts.bg || '#D3E3DF', ...(opts.smooth ? { isFractionalZoomEnabled: true } : {}),
+    styles: (B.dark && B.dark() && opts.darkStyles) || opts.styles || null, disableDefaultUI: true, gestureHandling: 'greedy',
+    clickableIcons: false, keyboardShortcuts: false, backgroundColor: (B.dark && B.dark() && opts.darkBg) || opts.bg || '#D3E3DF', ...(opts.smooth ? { isFractionalZoomEnabled: true } : {}),
   });
 
   class PinLayer extends g.maps.OverlayView {
@@ -157,6 +157,8 @@ B.createMap = async function(opts){
   const el = opts.el;
   let waiting = null;
   if (window.ResizeObserver) new ResizeObserver(() => { if (waiting && el.clientHeight >= 200) api.fitBox(...waiting); }).observe(el);
+  // Light or dark follows the phone.
+  if (opts.darkStyles && B.onDark) B.onDark(d => map.setOptions({ styles: d ? opts.darkStyles : opts.styles, backgroundColor: d ? (opts.darkBg || '#111') : (opts.bg || '#D3E3DF') }));
   const api = {
     google: g, map,
     setPins(items, sel){ layer.setItems(items, sel); },
