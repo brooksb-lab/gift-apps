@@ -34,7 +34,10 @@ function card(at){
 function pill(el, at){
   const paint = () => { const o = now(at); if (!o) return; el.innerHTML = '<span class="ni sky ' + o.sky + '"><i></i></span><span><b>' + o.t + '</b>' + o.s + '</span>'; el.classList.toggle('gold', !!o.on); };
   paint(); setInterval(() => { if (document.visibilityState === 'visible') paint(); }, 6e4); document.addEventListener('visibilitychange', paint);
-  el.onclick = () => {
+  el.onclick = () => open(at);
+}
+function open(at){
+  {
     const wk = [1, 2, 3, 4, 5, 6].map(d => { const ms = Date.now() + d * 24 * H, s = B.weather.sun(B.ymd(new Date(ms)), at.lat, at.lon); return s ? '<div class="row"><span class="tx"><span class="t">' + B.fmtDay(B.ymd(new Date(ms))) + '</span></span><span class="dt">' + t(s.rise) + ' to ' + t(s.rise + H) + '<br>' + t(s.set - H) + ' to ' + t(s.set) + '</span></div>' : ''; }).join('');
     B.sheet.open('<div class="shead"><div style="flex:1"><h2>Today\'s light</h2><div class="meta">At home. A few minutes different at other places.</div></div>' + B.X + '</div>' + card(at) + '<div class="grp">Golden light this week</div><div class="list">' + wk + '</div>');
   };
@@ -53,5 +56,5 @@ function band(at, k){
   const up = o.k > 0 && o.k < 1, x = up ? 34 + o.k * 240 : 270, y = up ? 66 - Math.sin(o.k * Math.PI) * 44 : 24;
   return '<div class="band ' + o.sky + '"><svg viewBox="0 0 375 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="' + (up ? 'sn' : 'mn') + '" cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + (up ? 15 : 10) + '"/>' + ground(k) + '</svg></div>';
 }
-window.MLLight = { now, card, pill, band, _test: { now } };
+window.MLLight = { now, card, pill, open, band, _test: { now } };
 })();

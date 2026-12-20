@@ -202,58 +202,42 @@ function openForm(init){
   const now = new Date(), edit = !!init.doc;
   const st = { kind: KIND[init.kind] ? init.kind : 'bird', grp: init.grp || '', shot: !!init.shot, species: init.species || '', sci: init.sci || '', count: init.count || 1, spot: init.spot || '', lat: init.lat || null, lon: init.lon || null,
     date: init.date || ymd(now), time: init.time || String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), note: init.note || '' };
-  B.sheet.open('<div class="shead"><h2>' + (edit ? 'Edit sighting' : 'Log a sighting') + '</h2>' + B.X + '</div>' +
-    '<div class="kseg" id="skind">' + [['bird', 'Bird'], ['animal', 'Animal'], ['other', 'Something else']].map(k => '<button data-k="' + k[0] + '">' + k[1] + '</button>').join('') + '</div>' +
-    '<label class="field"><span id="slab"></span><input id="ss" autocomplete="off" autocapitalize="words" value="' + esc(st.species) + '"></label>' +
-    '<div class="sugs" id="ssug"></div>' +
-    '<button class="shotbtn" id="sshot">' + camIcon + '<span><b>I got the photo</b><small>Counts for goals and badges</small></span></button>' +
-    '<div class="field"><span>How many</span><div class="stepper"><button id="cm" aria-label="One fewer">−</button><b id="cv">' + st.count + '</b><button id="cp" aria-label="One more">+</button></div></div>' +
-    '<label class="field"><span>Where</span><select id="sp">' + spotOpts(st.spot) + '</select></label><div class="note" id="sloc"></div>' +
-    '<div class="frow"><label class="field"><span>Day</span><input type="date" id="sd" value="' + st.date + '" max="' + B.today() + '"></label>' +
-    '<label class="field"><span>Time</span><input type="time" id="st" value="' + st.time + '"></label></div>' +
-    '<label class="field"><span>Note (optional)</span><input id="sn" value="' + esc(st.note) + '" placeholder="Pair feeding in the shallows"></label>' +
-    '<div class="acts"><button class="btn pri" id="ssave">Save</button></div>',
-    bd => {
-      const inp = bd.querySelector('#ss'), sug = bd.querySelector('#ssug');
-      let t = 0;
-      const shotB = bd.querySelector('#sshot'), paintShot = () => { shotB.classList.toggle('on', st.shot); shotB.setAttribute('aria-pressed', st.shot); };
-      shotB.onclick = () => { st.shot = !st.shot; paintShot(); }; paintShot();
-      const setKind = k => { st.kind = k; bd.querySelectorAll('#skind button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
-        bd.querySelector('#slab').textContent = KIND[k][0]; inp.placeholder = KIND[k][1]; };
-      const scenes = () => { sug.innerHTML = '<div class="bchips">' + SCENES.map(x => '<button class="bchip">' + x + '</button>').join('') + '</div>';
-        sug.querySelectorAll('button').forEach(b => b.onclick = () => { inp.value = st.species = b.textContent; sug.innerHTML = ''; }); };
-      setKind(st.kind); if (st.kind === 'other' && !st.species) scenes();
-      bd.querySelectorAll('#skind button').forEach(b => b.onclick = () => { setKind(b.dataset.k); t++; sug.innerHTML = ''; st.grp = ''; if (st.kind === 'other' && !inp.value.trim()) scenes(); else show(); });
-      const show = async () => {
-        const my = ++t;
-        if (st.kind === 'other'){ st.species = inp.value.trim(); st.sci = ''; if (!st.species) scenes(); else sug.innerHTML = ''; return; }
-        const q = inp.value.trim().toLowerCase(); st.species = inp.value.trim(); st.sci = (infoOf(st.species) || {}).sci || '';
-        const animals = st.kind === 'animal', POOL = animals ? ANIMALS : BIRDS;
-        if (q.length < 2 || infoOf(q)){ sug.innerHTML = ''; return; }
-        const words = q.split(/\s+/);
-        let hits = POOL.filter(b => words.every(w => b.n.toLowerCase().split(/[\s-]+/).some(x => x.startsWith(w)) || b.n.toLowerCase().includes(q)))
-          .sort((a, b) => (b.recs || 0) - (a.recs || 0)).slice(0, 6).map(b => ({ n: b.n, sci: b.sci, grp: b.grp, photo: b.photo }));
-        const paint = () => {
-          sug.innerHTML = hits.slice(0, 6).map((h, i) => '<button data-i="' + i + '">' + pic(h.photo, 'square') + '<span>' + esc(h.n) + '<small>' + esc(h.sci) + '</small></span></button>').join('');
-          sug.querySelectorAll('button').forEach(b => b.onclick = () => { const h = hits[+b.dataset.i]; inp.value = h.n; st.species = h.n; st.sci = h.sci; st.grp = h.grp || ''; sug.innerHTML = ''; t++; });
-        };
-        paint();
-        // Few local matches: ask iNaturalist for birds from anywhere (a trip, a rarity).
-        if (hits.length < 3 && navigator.onLine !== false){
-          try {
-            const j = await (await fetch('https://api.inaturalist.org/v1/taxa/autocomplete?per_page=10&iconic_taxa=' + (animals ? Object.keys(GRP).join(',') : 'Aves') + '&rank=species&locale=en&q=' + encodeURIComponent(q))).json();
-            if (my !== t) return;
-            (j.results || []).filter(x => x.preferred_common_name && (x.iconic_taxon_name === 'Aves') !== animals).forEach(x => { if (!hits.some(h => h.n === x.preferred_common_name)) hits.push({ n: x.preferred_common_name, sci: x.name, grp: GRP[x.iconic_taxon_name] || '' }); });
-            paint();
-          } catch(e){}
-        }
-      };
-      inp.oninput = show;
-      const setC = n => { st.count = Math.max(1, Math.min(9999, n)); bd.querySelector('#cv').textContent = st.count; };
-      bd.querySelector('#cm').onclick = () => setC(st.count - 1);
-      bd.querySelector('#cp').onclick = () => setC(st.count + 1);
-      const sp = bd.querySelector('#sp'), loc = bd.querySelector('#sloc');
-      sp.onchange = () => { st.spot = sp.value; if (st.spot){ st.lat = null; st.lon = null; loc.textContent = ''; } else here(); };
+  // From an older photo: where it was taken if the photo knows, otherwise she picks. Where she is now would be wrong.
+  const away = init.fromPhoto && st.date !== B.today();
+  let F = null, inat = {}, asked = '';
+  const words = q => q.split(/\s+/), match = (b, q) => words(q).every(w => b.n.toLowerCase().split(/[\s-]+/).some(x => x.startsWith(w)) || b.n.toLowerCase().includes(q));
+  const row = (b, s) => ({ k: b, n: b.n, s: s || b.sci, icon: pic(b.photo, 'square') });
+  const search = t => {
+    const q = t.trim().toLowerCase();
+    if (q.length < 2){ const near = st.spot && C.spotById(st.spot); return COMMON.filter(b => b.m[CUR_M] >= 3).sort((a, b) => b.recs - a.recs).slice(0, 5).map(b => row(b, near ? 'Seen around here this month' : 'Common in ' + MF[CUR_M])); }
+    let hits = BIRDS.filter(b => match(b, q)).sort((a, b) => (b.recs || 0) - (a.recs || 0)).slice(0, 5).map(b => row(b));
+    hits = hits.concat(ANIMALS.filter(a => match(a, q)).slice(0, 3).map(a => row(a, 'Animal')));
+    (inat[q] || []).forEach(x => { if (!hits.some(h => h.n === x.n)) hits.push(row(x, x.animal ? 'Animal' : x.sci)); });
+    // Few local matches: ask iNaturalist (a trip, a rarity, a critter).
+    if (hits.length < 3 && !inat[q] && asked !== q && navigator.onLine !== false){ asked = q;
+      fetch('https://api.inaturalist.org/v1/taxa/autocomplete?per_page=10&rank=species&locale=en&q=' + encodeURIComponent(q)).then(r => r.json()).then(j => {
+        inat[q] = (j.results || []).filter(x => x.preferred_common_name && (x.iconic_taxon_name === 'Aves' || GRP[x.iconic_taxon_name])).slice(0, 5).map(x => ({ n: x.preferred_common_name.replace(/^./, c => c.toUpperCase()), sci: x.name, animal: x.iconic_taxon_name !== 'Aves', grp: GRP[x.iconic_taxon_name] || '' }));
+        if (F && !F.picked && F.input.value.trim().toLowerCase() === q) F.list(); }).catch(() => {}); }
+    return hits.slice(0, 7);
+  };
+  const spotName = () => { const p = st.spot && C.spotById(st.spot); return p ? esc(p.short || p.name) : st.lat != null ? 'Where you were' : 'Somewhere else'; };
+  F = B.findForm({ title: edit ? 'Edit sighting' : 'What did you see?', ph: 'Bird, animal or anything', d: st, value: st.species, picked: edit || !!st.species, saveText: edit ? 'Save' : 'Save',
+    search,
+    free: (q, xs) => xs.some(x => x.n.toLowerCase() === q.toLowerCase()) ? null : { k: null, n: 'Use “' + q + '”', s: 'A rocket, a train, a sunrise, anything', name: q, icon: window.MLS ? MLS.IC.Star : '' },
+    pick(b, d, F){ if (b){ d.species = b.n; d.sci = b.sci || ''; d.kind = b.animal ? 'animal' : 'bird'; d.grp = b.grp || ''; } else { d.species = F.input.value.trim(); d.sci = ''; d.grp = ''; const k = infoOf(d.species); d.kind = k ? (k.animal ? 'animal' : 'bird') : 'other'; } },
+    rows: d => '<button type="button" class="shot" id="sshot" aria-pressed="' + d.shot + '"><svg viewBox="0 0 60 60" aria-hidden="true"></svg><span><b>' + (d.shot ? 'Got it' : 'I got the photo') + '</b><small>Counts toward your goals and badges</small></span></button>' +
+      '<div class="rowf"><span>How many</span><div class="stepr"><button type="button" id="cm" aria-label="One fewer">−</button><b id="cv">' + d.count + '</b><button type="button" id="cp" aria-label="One more">+</button></div></div>' +
+      B.fold('Where', spotName(), '<select id="sp" class="rsel" aria-label="Where">' + spotOpts(d.spot) + '</select><div class="note" id="sloc"></div>', { id: 'swhere' }) +
+      '<div class="rowf"><span>When</span><b class="when"><input type="date" id="sd" value="' + d.date + '" max="' + B.today() + '" aria-label="Day"><input type="time" id="st" value="' + d.time + '" aria-label="Time"></b></div>' +
+      B.textRow('note', 'Note', d.note, 'Pair feeding in the shallows', { max: 1000 }),
+    wire(rest, F){ if (!F.picked) return;
+      const shot = rest.querySelector('#sshot'), sv = shot.querySelector('svg'); if (window.MLS) MLS.iris(sv, st.shot ? .28 : .75);
+      shot.onclick = () => { st.shot = !st.shot; shot.setAttribute('aria-pressed', st.shot); shot.querySelector('b').textContent = st.shot ? 'Got it' : 'I got the photo'; if (window.MLS) MLS.shutter(sv, st.shot); };
+      const setC = n => { st.count = Math.max(1, Math.min(9999, n)); rest.querySelector('#cv').textContent = st.count; };
+      rest.querySelector('#cm').onclick = () => setC(st.count - 1); rest.querySelector('#cp').onclick = () => setC(st.count + 1);
+      const sp = rest.querySelector('#sp'), loc = rest.querySelector('#sloc'), wv = () => { rest.querySelector('#swhere .v').innerHTML = spotName(); };
+      sp.onchange = () => { st.spot = sp.value; if (st.spot){ st.lat = null; st.lon = null; loc.textContent = ''; wv(); B.unfold(rest.querySelector('#swhere'), false); } else here(); };
+      rest.querySelector('#sd').onchange = e => { st.date = e.target.value; }; rest.querySelector('#st').onchange = e => { st.time = e.target.value; };
       // New sighting with no place given: use where she is, if she's at one of her spots.
       const here = () => {
         if (!navigator.geolocation) return;
@@ -263,35 +247,33 @@ function openForm(init){
           const n = nearestSpot(st.lat, st.lon);
           if (n && !sp.value){ sp.value = n.id; st.spot = n.id; loc.textContent = ''; }
           else loc.textContent = 'Saved with where you are now.';
+          if (sp.isConnected) wv();
         }, () => { loc.textContent = ''; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
       };
-      // From an older photo: where it was taken if the photo knows, otherwise she picks. Where she is now would be wrong.
-      const away = init.fromPhoto && st.date !== B.today();
-      if (!edit && !st.spot && st.lat != null){
-        const n = nearestSpot(st.lat, st.lon);
-        if (n){ sp.value = n.id; st.spot = n.id; } else loc.textContent = 'Saved with where the photo was taken.';
-      } else if (!edit && !st.spot && !away) here();
-      bd.querySelector('#ssave').onclick = () => {
-        st.species = inp.value.trim(); st.date = bd.querySelector('#sd').value; st.time = bd.querySelector('#st').value; st.note = bd.querySelector('#sn').value.trim();
-        if (!st.species) return toast(st.kind === 'bird' ? 'Which bird?' : st.kind === 'animal' ? 'Which animal?' : 'What was it?');
-        if (!st.date) return toast('Pick a day');
-        // A gator typed under Bird is still a gator.
-        const known = infoOf(st.species); if (known){ st.species = known.n; st.sci = known.sci; st.kind = known.animal ? 'animal' : 'bird'; st.grp = known.grp || ''; }
-        const isNew = !edit && st.kind === 'bird' && !onList(st.species);
-        const p = st.spot ? C.spotById(st.spot) : null;
-        const rec = { kind: st.kind, grp: st.grp, shot: st.shot, species: st.species, sci: st.sci, count: st.count, spot: st.spot, spotName: p ? p.name : '', lat: p ? p.lat : st.lat, lon: p ? p.lon : st.lon,
-          date: st.date, time: st.time, note: st.note.slice(0, 1000) };
-        if (!edit) rec.created = Date.now();
-        const changedWhen = !edit || init.date !== rec.date || init.time !== rec.time || init.spot !== rec.spot;
-        if (changedWhen) rec.wx = null;
-        const id = C.store.put(COL, edit ? init.doc : null, rec);
-        if (!id) return;
+      if (!edit && !st.spot && st.lat != null && !F.located){ F.located = true; const n = nearestSpot(st.lat, st.lon); if (n){ sp.value = n.id; st.spot = n.id; wv(); } else loc.textContent = 'Saved with where the photo was taken.'; }
+      else if (!edit && !st.spot && !away && !F.located){ F.located = true; here(); }
+    },
+    ready: (d, F) => !F.picked || !d.species.trim() ? (d.kind === 'animal' ? 'Which animal?' : 'Which bird?') : !d.date ? 'Pick a day' : '',
+    save(d, btn){
+      st.species = st.species.trim(); st.note = st.note.trim();
+      // A gator typed under Bird is still a gator.
+      const known = infoOf(st.species); if (known){ st.species = known.n; st.sci = known.sci; st.kind = known.animal ? 'animal' : 'bird'; st.grp = known.grp || ''; }
+      const isNew = !edit && st.kind === 'bird' && !onList(st.species);
+      const p = st.spot ? C.spotById(st.spot) : null;
+      const rec = { kind: st.kind, grp: st.grp, shot: st.shot, species: st.species, sci: st.sci, count: st.count, spot: st.spot, spotName: p ? p.name : '', lat: p ? p.lat : st.lat, lon: p ? p.lon : st.lon,
+        date: st.date, time: st.time, note: st.note.slice(0, 1000) };
+      if (!edit) rec.created = Date.now();
+      const changedWhen = !edit || init.date !== rec.date || init.time !== rec.time || init.spot !== rec.spot;
+      if (changedWhen) rec.wx = null;
+      const id = C.store.put(COL, edit ? init.doc : null, rec);
+      if (!id) return;
+      B.saved(btn, () => {
         B.sheet.close(); B.tabs.go('birds');
         if (isNew) celebrate(st.species, lifeList().length); else toast(edit ? 'Saved' : 'Logged');
         window.MLGoals.after(rec, isNew ? 3500 : 700);
-        if (changedWhen) weatherAt(rec.lat, rec.lon, rec.date, rec.time).then(wx => { if (wx && C.store.get(COL, id)) C.store.put(COL, id, { wx }); });
-      };
-    });
+      });
+      if (changedWhen) weatherAt(rec.lat, rec.lon, rec.date, rec.time).then(wx => { if (wx && C.store.get(COL, id)) C.store.put(COL, id, { wx }); });
+    } });
 }
 
 /* ---------- a new bird for the life list ---------- */

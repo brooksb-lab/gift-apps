@@ -34,7 +34,8 @@ Choices Claude made, open to change: news sources and placement; hunting and cou
 ## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/marsh-light/
 Tabs: Map, Birds, +, Calendar, Goals.
-- **Map:** 52 built-in spots, season colors, pin groups that zoom in, searchable spot list with kind filters, and a pill with the next golden light.
+- **New chrome (Dec 20, v25):** a sky across the top of the map that follows the real sun at home (drag it to see the light at any hour, tap for today's light; in-season pins glow in golden light; messages and Undo show there). A full-width bar at the bottom with water bars under the tab and an iris + button, that turns into the + menu (Add a place, Plan an outing, Identify a bird, Log a sighting) or a card's main buttons. Spot cards open on a heron-in-the-sun scene and drag between half and full. Fine-line icon set in `sky.js`. Forms are one field first, then quiet rows (`B.findForm`, `B.placeForm` in `../base/dock.js`); the sighting form has the shutter for "I got the photo". Map options (near home, Florida, country, in season, satellite) sit behind the layers button.
+- **Map:** 52 built-in spots, season colors, pin groups that zoom in, searchable spot list with kind filters, and the sky on top with the next golden light.
 - **Spot card:** a painted sky that follows the real time of day, best months, photo tip, today's weather and rain chance, NOAA tides at 15 coastal spots, recent eBird reports with photos, iNaturalist sightings nearby, her own sightings, directions, Plan an outing, Set photo goals.
 - **Add a place:** name search, "I'm here now" or drop a pin. Kinds: wildlife spot, point in the wild, nest, sea turtles, launch viewing, trains, restaurant, something else (anything interesting in Florida).
 - **Birds tab:** Identify a bird, log a bird, an animal or something else with "I got the photo" (saves that hour's weather), life list with photos, arriving and leaving birds by month.
@@ -59,7 +60,7 @@ Tested Dec 20 in Safari's engine at 375 px: logging all three kinds, season and 
 | Day | Work |
 |---|---|
 | Sun Dec 20 | Done: eBird, Goals, the design pass, newsfeed, audit fixes (clock area, opening animation, Something else, map names, Goals birds), rules, live and offline checks, phone setup notes. |
-| Next, in this order (proposed Dec 20, waiting on Brooks's go) | 1. New mark, icon and wordmark, with the opening scene rebuilt around them. 2. One custom icon set, the bolder look across every screen, and smarter add and edit forms. 3. One motion system across every screen. 4. Golden Hour in 3D: same pull-back-the-camera shot, levels and stars. The current game stays until the 3D one passes on a real iPhone. |
+| Next, in this order (Brooks said go Dec 20) | 1. Done: new mark, icon and wordmark. 2. Done (v25): the new chrome, icons and smarter forms from the UI mockup. 3. One motion system across every screen. 4. Golden Hour in 3D: same pull-back-the-camera shot, levels and stars. The current game stays until the 3D one passes on a real iPhone. |
 | Mon Dec 21, Tue Dec 22 | Finish the list above by Monday night. Reinstall the Home Screen icon once, after the new icon is live, then check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone, game speed included. Tuesday is for what that finds. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, including the Birds tab, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
@@ -96,7 +97,7 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - `EBIRD_KEY`: Actions secret. Used only by `scripts/fetch-ebird.mjs` in the deploy, never in client code.
 
 ## Files
-`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `splash.js` opening animation, `light.js` sun and skies, `launches.js`, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
+`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `splash.js` opening animation, `light.js` sun and skies, `sky.js` the sky header, icons, iris and water bars, `../base/dock.js` and `../base/dock.css` the bar, cards and forms (shared with Chains), `launches.js`, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
 - `launches.json`, `ebird.json` and `news.json` are made by the deploy and never committed.
