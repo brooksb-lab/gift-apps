@@ -260,10 +260,11 @@ function openList(){
 $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
   '<button class="btn" id="m0"><span>Log a sighting<small>A bird you saw, saved with the weather</small></span></button>'+
+  '<button class="btn" id="mid"><span>Identify a bird<small>From a photo, then log it in one tap</small></span></button>'+
   '<button class="btn" id="m1"><span>Add a place<small>Search by name: a spot, a nest, turtles, a launch view, trains, a restaurant</small></span></button>'+
   '<button class="btn" id="m2"><span>Plan an outing<small>Pick a place and a day</small></span></button>'+
   '<button class="btn" id="m3"><span>Send to Brooks<small>Everything you\'ve added, in one file</small></span></button></div>',
-  b => { b.querySelector('#m0').onclick = () => MLSight.openForm({}); b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); b.querySelector('#m3').onclick = openData; });
+  b => { b.querySelector('#mid').onclick = () => MLId.pickPhoto(); b.querySelector('#m0').onclick = () => MLSight.openForm({}); b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); b.querySelector('#m3').onclick = openData; });
 
 /* ---------- add / edit a place ---------- */
 let draft = null;
@@ -541,7 +542,7 @@ if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, n
 B.tabs.init();
 $('#tabdata').onclick = () => openData();
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
-B.tabs.onSwitch = id => { quitPick(); if (id === 'cal') renderCal(); if (id === 'birds') MLSight.render(); };
+B.tabs.onSwitch = id => { quitPick(); if (id === 'cal') renderCal(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
 store.onChange(loadFromStore);
 loadFromStore();
 requestAnimationFrame(moveInd);

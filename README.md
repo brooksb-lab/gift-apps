@@ -57,3 +57,6 @@ Push to `main`. The Pages workflow checks the data, writes `config.js` from the 
 
 ## Install on a phone
 Open the live link in Safari, Share, Add to Home Screen.
+
+## Bird ID (Marsh Light)
+`marsh-light/birdid.js` identifies birds on the phone, with no key and no server. `marsh-light/birdid/` holds Google's iNaturalist bird model (google-coral/test_data, Apache 2.0) and the TensorFlow Lite web engine (@tensorflow/tfjs-tflite 0.0.1-alpha.10, Apache 2.0). Guesses are weighed by `birds.js`. If `birds.js` is refreshed, rerun `scripts/make-bird-labels.mjs`. If any file in `birdid/` changes, bump `marsh-light-birdid-1` in both `birdid.js` and `sw.js`, or phones keep the old copy.

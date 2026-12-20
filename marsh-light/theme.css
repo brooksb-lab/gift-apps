@@ -57,6 +57,7 @@
 .bsub{color:var(--muted);font-size:15px}
 .bstat{text-align:right;color:var(--muted);font-size:14px;line-height:1.5} .bstat b{color:var(--ink);font-size:16px}
 .blog{width:100%;margin-bottom:6px}
+.blog:not(.pri){background:var(--card);border:1px solid var(--line)}
 .bchips{display:flex;flex-wrap:wrap;gap:6px}
 .bchip{padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px;color:var(--ink)}
 .bchip.have{background:var(--pri-tint);border-color:transparent;color:var(--pri)}
@@ -113,3 +114,25 @@
 .kchips{margin:4px 0 6px}
 .kchips .chip{font-size:14px;padding:8px 12px}
 .kchips .chip.on{background:var(--pri);color:#fff}
+
+/* ---------- identify a bird ---------- */
+.idcta{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:14px 18px;margin-bottom:8px;border-radius:20px;background:var(--pri);color:#fff;text-align:left;transition:transform .2s var(--ease)}
+.idcta:active{transform:scale(.98)}
+.idcta svg{flex:none}
+.idcta b{display:block;font-size:18px}
+.idcta small{font-size:14px;opacity:.85}
+.idframe{position:relative;border-radius:20px;overflow:hidden;background:var(--bg);aspect-ratio:1;max-height:36dvh;margin:10px auto 0}
+.idframe canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.idscan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 35%,rgba(255,255,255,.45) 50%,transparent 65%);background-size:250% 100%;animation:idscan 1.1s linear infinite}
+@keyframes idscan{from{background-position:130% 0}to{background-position:-30% 0}}
+.idzoom{display:block;width:100%;height:44px;margin:0;accent-color:var(--pri)}
+.idrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.idrow.first{border-top:0}
+.idrow img,.idrow .noimg{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--bg)}
+.idrow .tx{flex:1;min-width:0}
+.idrow b{display:block;line-height:1.2}
+.idrow small{font-size:14px;color:var(--muted)}
+.idrow i{display:block;height:4px;border-radius:4px;background:var(--bg);margin-top:5px;overflow:hidden}
+.idrow u{display:block;height:100%;border-radius:4px;background:var(--pri)}
+.idrow .btn{flex:none;min-height:44px;padding:10px 14px;font-size:15px}
+@media (prefers-reduced-motion: reduce){.idscan{animation:none}}

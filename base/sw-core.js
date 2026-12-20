@@ -1,13 +1,13 @@
 // Shared base: offline cache. Each app's sw.js sets SHELL and CACHE, then imports this.
 // Same-origin files: network first, but give up after 3 seconds and use the cached copy,
 // so a weak signal in a marsh or on a course never hangs the app. Fonts and the Firebase
-// library: cache first. Maps and weather go straight to the network.
+// library: cache first. Caches an app names in KEEP survive its updates. Maps and weather go straight to the network.
 const timed = (p, ms) => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('slow')), ms); p.then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(self.CACHE).then(c => Promise.all(self.SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(self.CACHE_PREFIX) && k !== self.CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(self.CACHE_PREFIX) && k !== self.CACHE && !(self.KEEP || []).includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;

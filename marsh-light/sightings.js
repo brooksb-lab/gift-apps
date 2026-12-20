@@ -71,7 +71,8 @@ function render(){
   el.innerHTML =
     '<div class="bhead"><div><div class="bbig">' + life.length + '</div><div class="bsub">species on your life list</div></div>' +
       '<div class="bstat"><b>' + sights.length + '</b> sightings<br><b>' + yr + '</b> species in ' + year + '</div></div>' +
-    '<button class="btn pri blog" id="blog">Log a sighting</button>' +
+    '<button class="idcta" id="bid"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span><b>Identify a bird</b><small>From a photo, even with no signal</small></span></button>' +
+    '<button class="btn blog" id="blog">Log a sighting</button>' +
     '<div class="sec"><h3>' + MF[CUR_M] + ' around home</h3>' +
       (lookFor.length ? '<div class="grp">Here now, not on your list yet</div><div class="bchips">' + lookFor.map(chip).join('') + '</div>' : '') +
       (arriving.length ? '<div class="grp">Arriving</div><div class="bchips">' + arriving.map(chip).join('') + '</div>' : '') +
@@ -85,6 +86,7 @@ function render(){
         : '<div class="empty">Every bird you log goes here. The first one starts your life list.</div>') +
     '</div>';
   el.querySelector('#blog').onclick = () => openForm({});
+  el.querySelector('#bid').onclick = () => window.MLId.pickPhoto();
   el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => openSpecies(b.dataset.sp));
   const bq = el.querySelector('#bq');
   if (bq) bq.oninput = () => { query = bq.value; const pos = bq.selectionStart; render(); const n = $('#bq'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -201,7 +203,12 @@ function openForm(init){
           else loc.textContent = 'Saved with where you are now.';
         }, () => { loc.textContent = ''; }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
       };
-      if (!edit && !st.spot) here();
+      // From an older photo: where it was taken if the photo knows, otherwise she picks. Where she is now would be wrong.
+      const away = init.fromPhoto && st.date !== B.today();
+      if (!edit && !st.spot && st.lat != null){
+        const n = nearestSpot(st.lat, st.lon);
+        if (n){ sp.value = n.id; st.spot = n.id; } else loc.textContent = 'Saved with where the photo was taken.';
+      } else if (!edit && !st.spot && !away) here();
       bd.querySelector('#ssave').onclick = () => {
         st.species = inp.value.trim(); st.date = bd.querySelector('#sd').value; st.time = bd.querySelector('#st').value; st.note = bd.querySelector('#sn').value.trim();
         if (!st.species) return toast('Which bird?');

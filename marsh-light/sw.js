@@ -1,5 +1,8 @@
 self.CACHE_PREFIX = 'marsh-light-';
-self.CACHE = 'marsh-light-v15';
-self.SHELL = ['./', './index.html', './theme.css', './data.js', './birds.js', './sightings.js', './launches.js', './launches.json', './app.js', './game.js', './manifest.webmanifest', './icons/icon-192.png',
+self.CACHE = 'marsh-light-v16';
+self.SHELL = ['./', './index.html', './theme.css', './data.js', './birds.js', './sightings.js', './birdid.js', './launches.js', './launches.json', './app.js', './game.js', './manifest.webmanifest', './icons/icon-192.png',
   '../config.js', '../base/base.css', '../base/core.js', '../base/store.js', '../base/gmap.js', '../base/places.js', '../base/weather.js', '../base/cloud.js'];
+// The bird ID files (7 MB) have their own cache, filled by birdid.js, so an app update doesn't fetch them again.
+self.KEEP = ['marsh-light-birdid-1'];
+self.addEventListener('fetch', e => { if (new URL(e.request.url).pathname.includes('/marsh-light/birdid/')) e.stopImmediatePropagation(); });
 importScripts('../base/sw-core.js');
