@@ -62,7 +62,8 @@ const fresh = (x, src) => x.at > now - (src.days || 45) * DAY && x.at < now + DA
 async function grab(src){
   const r = await fetch(src.url, { headers: { 'User-Agent': 'gift-apps newsfeed', Accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5' }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error('answered ' + r.status);
-  const xs = parse(await r.text(), src); if (!xs.length) throw new Error('no stories in the feed');
+  const body = await r.text(), xs = parse(body, src);
+  if (!xs.length) throw new Error('no stories, answered ' + r.status + ' ' + (r.headers.get('content-type') || '') + ', ' + body.length + ' characters: ' + body.replace(/\s+/g, ' ').slice(0, 160));
   return xs.filter(x => x.title && x.url && x.at && fresh(x, src) && !/\/shorts\/|#shorts/i.test(x.url + x.title) && !GRIM.test(x.title) && !SALE.test(x.title) && (!src.keep || src.keep(x)))
     .map(x => (APP === 'marsh-light' && FLORIDA.test(x.title + ' ' + x.sum) && x.cat !== 'photo' ? { ...x, cat: 'florida' } : x)).filter((x, i, xs) => !src.series || !src.series.test(x.title) || xs.findIndex(y => src.series.test(y.title)) === i).slice(0, src.max); // a series counts once
 }
