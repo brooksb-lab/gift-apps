@@ -125,10 +125,14 @@ B.createMap = async function(opts){
   if (opts.onIdle) map.addListener('idle', opts.onIdle);
 
   const el = opts.el;
-  return {
+  let waiting = null;
+  if (window.ResizeObserver) new ResizeObserver(() => { if (waiting && el.clientHeight >= 200) api.fitBox(...waiting); }).observe(el);
+  const api = {
     google: g, map,
     setPins(items, sel){ layer.setItems(items, sel); },
     fitBox(box, pad){
+      if (el.clientHeight < 200){ waiting = [box, pad]; return; } // not laid out yet: fitting now would show the whole world
+      waiting = null;
       const b = new g.maps.LatLngBounds({ lat: box[0][1], lng: box[0][0] }, { lat: box[1][1], lng: box[1][0] });
       map.fitBounds(b, pad || { top: 80, bottom: 70, left: 24, right: 24 });
     },
@@ -143,5 +147,6 @@ B.createMap = async function(opts){
     zoom(){ return map.getZoom(); },
     setSatellite(on){ map.setMapTypeId(on ? 'hybrid' : 'roadmap'); },
   };
+  return api;
 };
 })();

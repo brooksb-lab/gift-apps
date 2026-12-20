@@ -7,5 +7,6 @@ cd "$(dirname "$0")/.."
 node scripts/write-config.mjs > config.js
 node scripts/fetch-events.mjs > disc-golf/events.json || true
 node scripts/fetch-launches.mjs > marsh-light/launches.json || true
+node scripts/fetch-ebird.mjs > marsh-light/ebird.json || true
 echo "Serving http://localhost:8080/marsh-light/  (Maps key: $([ -n "$MAPS_KEY" ] && echo set || echo none))"
 exec python3 -m http.server 8080 --bind 127.0.0.1

@@ -9,3 +9,4 @@ node_modules/
 .env
 *.pem
 .claude/
+marsh-light/ebird.json

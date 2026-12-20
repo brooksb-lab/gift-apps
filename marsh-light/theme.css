@@ -136,3 +136,8 @@
 .idrow u{display:block;height:100%;border-radius:4px;background:var(--pri)}
 .idrow .btn{flex:none;min-height:44px;padding:10px 14px;font-size:15px}
 @media (prefers-reduced-motion: reduce){.idscan{animation:none}}
+
+/* ---------- eBird on a place ---------- */
+.ebhead{font-size:15px;color:var(--muted);margin:0 0 8px} .ebhead b{color:var(--ink)}
+.bchip.more{background:var(--bg);color:var(--pri)}
+.ebnote{margin-top:8px;text-align:left} .ebnote a{color:var(--pri);font-weight:600}

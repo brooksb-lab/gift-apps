@@ -256,8 +256,38 @@ function spotBlock(s){
     '<div id="recent"></div>' +
     '<div class="acts" style="margin-top:8px"><button class="btn" id="loghere">Log a sighting here</button></div>';
 }
+// eBird hotspots, from ebird.json (written by scripts/fetch-ebird.mjs in the daily deploy).
+let hotspots = [], ebirdAt = '', ebirdTerms = '';
+const ebirdReady = fetch('ebird.json').then(r => r.ok ? r.json() : null).then(j => {
+  if (!j) return;
+  ebirdAt = String(j.fetched || ''); ebirdTerms = /^https:/.test(j.terms || '') ? j.terms : '';
+  hotspots = (j.hotspots || []).filter(h => h && /^L\d+$/.test(h.id) && isFinite(h.lat) && Array.isArray(h.obs));
+}).catch(() => {});
+const hotspotNear = (s, within = 3) => hotspots.map(h => ({ h, d: B.miles(s, h) })).filter(x => x.d <= within).sort((a, b) => a.d - b.d).map(x => x.h);
+// Every species reported at the hotspots around a place, newest first.
+function reported(s, within){
+  const m = new Map();
+  hotspotNear(s, within).slice(0, 3).forEach(h => h.obs.forEach(o => { const c = m.get(o[0]); if (!c || c.date < o[1]) m.set(o[0], { n: o[0], date: o[1], count: o[2], at: h }); }));
+  return [...m.values()].sort((a, b) => b.date.localeCompare(a.date));
+}
 async function spotRecent(s){
-  const el = document.getElementById('recent'); if (!el || navigator.onLine === false) return;
+  await ebirdReady;
+  const el = document.getElementById('recent'); if (!el || C.selected() !== s.id) return;
+  const hs = hotspotNear(s), seenNow = reported(s);
+  if (seenNow.length){
+    const have = new Set(lifeList().map(e => e.species.toLowerCase())), top = hs[0];
+    // Birds she hasn't got come first, then the freshest reports.
+    const xs = seenNow.slice().sort((a, b) => have.has(a.n.toLowerCase()) - have.has(b.n.toLowerCase()) || b.date.localeCompare(a.date));
+    const chips = list => list.map(o => '<button class="bchip' + (have.has(o.n.toLowerCase()) ? ' have' : '') + '" data-sp="' + esc(o.n) + '">' + esc(o.n) + '</button>').join('');
+    el.innerHTML = '<div class="ebhead"><b>' + seenNow.length + ' species</b> reported here in the last two weeks</div><div class="bchips" id="ebchips">' + chips(xs.slice(0, 12)) +
+      (xs.length > 12 ? '<button class="bchip more" id="ebmore">+' + (xs.length - 12) + ' more</button>' : '') + '</div>' +
+      '<div class="note ebnote">Data from <a href="https://ebird.org/hotspot/' + esc(top.id) + '" target="_blank" rel="noopener">eBird, ' + esc(top.n) + '</a>' + (ebirdAt ? ', updated ' + fmtDay(ymd(new Date(ebirdAt))) : '') +
+      (ebirdTerms ? '. <a href="' + esc(ebirdTerms) + '" target="_blank" rel="noopener">Terms</a>' : '') + '</div>';
+    const bind = () => el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => openSpecies(b.dataset.sp));
+    const more = el.querySelector('#ebmore'); if (more) more.onclick = () => { el.querySelector('#ebchips').innerHTML = chips(xs); bind(); };
+    bind(); return;
+  }
+  if (navigator.onLine === false) return;
   const d1 = ymd(new Date(Date.now() - 30 * 864e5));
   try {
     const j = await (await fetch('https://api.inaturalist.org/v1/observations?iconic_taxa=Aves&quality_grade=research,needs_id&order_by=observed_on&per_page=60&locale=en&d1=' + d1 +
@@ -279,6 +309,6 @@ function bindSpot(s, bd){
 
 window.MLSight = {
   init(ctx){ C = ctx; C.store.onChange(() => { if (B.tabs.current() === 'birds') render(); }); },
-  migration, render, openForm, openSpecies, spotBlock, bindSpot, count: () => all().length, lifeCount: () => lifeList().length,
+  reported, ebirdReady, migration, render, openForm, openSpecies, spotBlock, bindSpot, count: () => all().length, lifeCount: () => lifeList().length,
 };
 })();

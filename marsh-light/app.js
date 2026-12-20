@@ -536,7 +536,7 @@ function openData(){
 }
 
 /* ---------- start ---------- */
-MLSight.init({ store, allSpots, spotById, openSpot, HOME });
+MLSight.init({ store, allSpots, spotById, openSpot, HOME, selected: () => selId });
 if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, note) => openPlanForm(date, spot, note),
   onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); } });
 B.tabs.init();
