@@ -161,7 +161,7 @@ const MAP_STYLE = [
 ];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, foot: () => $('#dock').offsetHeight + 12, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#BFD9DE',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#BFD9DE',
       onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
     ruler(DGB.range(), true);
   } catch(e){

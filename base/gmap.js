@@ -153,9 +153,6 @@ B.createMap = async function(opts){
   map.addListener('click', () => { if (opts.onMapTap) opts.onMapTap(); });
   if (opts.onIdle) map.addListener('idle', opts.onIdle);
 
-  // A bar floats over the bottom of the map: keep Google's name and credits above it, in plain view.
-  if (opts.foot){ const lift = () => { const b = opts.foot() + 'px'; opts.el.querySelectorAll('.gm-style > div > div').forEach(d => { if (d.style.position === 'absolute' && d.style.bottom === '0px' && (d.querySelector(':scope > a') || d.querySelector('.gm-style-cc'))) d.style.marginBottom = b; }); };
-    map.addListener('tilesloaded', lift); map.addListener('idle', lift); }
 
   const el = opts.el;
   let waiting = null;

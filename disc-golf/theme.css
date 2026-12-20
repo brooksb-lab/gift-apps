@@ -280,3 +280,5 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
 #chrome::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--foot) + 8px);background:linear-gradient(#EDF1E800,var(--bg) 60%);pointer-events:none;z-index:14;opacity:0;transition:opacity .25s}
 .paged #chrome::after{opacity:1}.sheeton #chrome::after{opacity:1;z-index:22;background:linear-gradient(#F7F9F300,var(--sheet) 60%)}
 .board:has(#bact:not([hidden])) .brow{padding-right:86px}.brow .txt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Google's logo and credits ride above the floating bar, in plain view. */
+.gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--foot) + 4px)!important}
