@@ -33,7 +33,7 @@ h2{font-size:15px;font-weight:600;color:#55615A;margin:32px 0 12px}
 </style></head><body><main>
 <header><h1>Brand preview</h1><p>Proposed marks for both apps. The live apps haven't changed.</p></header>
 <section id="chains"></section><section id="marsh"></section></main>
-<script src="heron.js"></script><script src="brand.js"></script>
+<script src="heron.js?2"></script><script src="brand.js?2"></script>
 <script>
 const CW = ink => '<svg class="cw" viewBox="0 0 580 150" role="img" aria-label="Chains" fill="none" stroke="'+ink+'" stroke-width="30" stroke-linejoin="round"><clipPath id="cp'+ink.slice(1)+'"><rect x="-5" y="-5" width="590" height="160"/></clipPath><g clip-path="url(#cp'+ink.slice(1)+')">'+
  ['M85 45V33Q85 15 67 15H33Q15 15 15 33V117Q15 135 33 135H67Q85 135 85 117V105','M125 0V150M195 0V150M125 75H195','M238 150V33Q238 15 256 15H287Q305 15 305 33V150','M345 0V150','M385 150V0M385 22L455 128M455 150V0','M565 45V33Q565 15 547 15H513Q495 15 495 33V55Q495 73 513 75L547 77Q565 79 565 97V117Q565 135 547 135H513Q495 135 495 117V105'].map(d=>'<path class="l" d="'+d+'"/>').join('')+
@@ -44,7 +44,7 @@ const APPS = { chains:{ n:'Chains', w:CW, ink:'#0F3F2C', bg:'#0F3F2C', page:'#FF
 const light = h => { const n = parseInt(h.slice(1),16); return ((n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11) > 120; };
 for (const k in APPS){ const a = APPS[k], el = document.getElementById(k);
  el.innerHTML = '<div class="stage k-'+k+'"><canvas aria-label="'+a.n+' opening animation"></canvas><div class="wm">'+a.w('#F4F6EE')+'</div></div><div class="btns"><button class="re">Replay</button><button class="alt fs">Full screen</button></div>'+
- '<h2>Icon, large down to the smallest size</h2><div class="icons">'+[150,64,40,29].map(s=>'<img src="'+k+'.svg" width="'+s+'" height="'+s+'" alt="">').join('')+'</div>'+
+ '<h2>Icon, large down to the smallest size</h2><div class="icons">'+[150,64,40,29].map(s=>'<img src="'+k+'.svg?2" width="'+s+'" height="'+s+'" alt="">').join('')+'</div>'+
  '<h2>Wordmark</h2><div class="word" style="background:'+a.page+'">'+a.w(a.ink)+'</div><div class="word" style="background:'+a.bg+'">'+a.w('#F4F6EF')+'</div>'+
  '<h2>Colors</h2><div class="sw">'+a.c.map(x=>'<div style="background:'+x[0]+';color:'+(light(x[0])?'#17231D':'#fff')+'">'+x[1]+'<small>'+x[0]+'</small></div>').join('')+'</div>';
  const st = el.querySelector('.stage'), play = () => Brand.play(st, k);

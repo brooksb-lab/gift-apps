@@ -79,24 +79,25 @@ function drawChains(c, W, H, t){
 }
 
 /* ---------- Marsh Light ---------- */
-const H6 = window.HERON.map(d => new Path2D(d));
+const H6 = window.HERON.paths.map(d => new Path2D(d));
 const mix = (a, b, k) => { const h = s => [1,3,5].map(i => parseInt(s.slice(i, i+2), 16)), x = h(a), y = h(b); return 'rgb(' + x.map((v, i) => Math.round(v + (y[i]-v)*k)).join(',') + ')'; };
 function drawMarsh(c, W, H, t){
-  const s = Math.min(W*1.1, H*.56)/1024, ox = W/2 - 512*s, oy = H*.14, wl = oy + 806*s;
+  const s = Math.min(W*1.06, H*.56)/1024, ox = W/2 - 512*s, oy = H*.14, HR = window.HERON, R = HR.sun, F = HR.fit, fx = x => 512 + (x-F.x)*F.k, fy = y => 512 + (y-F.y)*F.k, wl = oy + HR.water*s;
   const k = io(seg(t, .1, 1.5)), warm = seg(t, .4, 1.7);
   const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, mix('#061F22', '#0E3A3A', warm)); bg.addColorStop(wl/H*.98, mix('#0A3032', '#1B6058', warm)); bg.addColorStop(wl/H, mix('#08282A', '#10453F', warm)); bg.addColorStop(1, '#061F1E');
   c.fillStyle = bg; c.fillRect(0, 0, W, H);
-  const sy = 500 + (1-k)*700;
+  const sy = 512 + (1-k)*740;
   c.save(); c.beginPath(); c.rect(0, 0, W, wl); c.clip(); c.translate(ox, oy); c.scale(s, s);
-  const gl = c.createRadialGradient(500, sy, 300, 500, sy, 820); gl.addColorStop(0, 'rgba(255,158,61,' + .34*k + ')'); gl.addColorStop(1, 'rgba(255,158,61,0)'); c.fillStyle = gl; c.fillRect(-1200, -1200, 3400, 3400);
-  const g = c.createLinearGradient(0, sy-372, 0, sy+372); g.addColorStop(0, '#FFD873'); g.addColorStop(.5, '#FF9E3D'); g.addColorStop(1, '#EE5A36'); c.fillStyle = g; c.beginPath(); c.arc(500, sy, 372, 0, T); c.fill();
+  const gl = c.createRadialGradient(512, sy, 340, 512, sy, 860); gl.addColorStop(0, 'rgba(255,158,61,' + .34*k + ')'); gl.addColorStop(1, 'rgba(255,158,61,0)'); c.fillStyle = gl; c.fillRect(-1200, -1200, 3400, 3400);
+  const g = c.createLinearGradient(0, sy-R, 0, sy+R); g.addColorStop(0, '#FFD873'); g.addColorStop(.5, '#FF9E3D'); g.addColorStop(1, '#EE5A36'); c.fillStyle = g; c.beginPath(); c.arc(512, sy, R, 0, T); c.fill();
   c.restore();
   c.save(); c.translate(ox, oy); c.scale(s, s); c.lineCap = 'round'; c.strokeStyle = '#F2703A';
   // light on the water
-  [[849,264,22,1],[897,184,18,.75],[941,104,14,.5]].forEach(([y, w, h, a], i) => { const q = out(seg(t, .75 + i*.14, 1.55 + i*.14)), br = 1 + .06*Math.sin(t*1.9 + i*1.4), x = 5*Math.sin(t*1.3 + i*2); if (q <= 0) return; c.globalAlpha = a*q; c.lineWidth = h; c.beginPath(); c.moveTo(500 + x - w*q*br, y); c.lineTo(500 + x + w*q*br, y); c.stroke(); });
+  HR.bars.forEach(([y, h, w], i) => { const q = out(seg(t, .75 + i*.14, 1.55 + i*.14)), br = 1 - .03*(1 + Math.sin(t*1.9 + i*1.4)), x = 4*Math.sin(t*1.3 + i*2), half = (w - h/2)*q*br; if (q <= 0) return; c.globalAlpha = q; c.strokeStyle = ['#F2673A','#EF5F38','#EE5A36'][i]; c.lineWidth = h; c.beginPath(); c.moveTo(512 + x - half, y); c.lineTo(512 + x + half, y); c.stroke(); });
   // rings where the legs stand
-  [[420,900],[522,902]].forEach(([x, y], i) => { for (let j = 0; j < 2; j++){ const a = t - .9 - j*1.5 - i*.35; if (a < 0) continue; const q = (a % 3)/3; c.globalAlpha = .5*(1-q)*Math.min(1, q*8); c.strokeStyle = '#FFD9A0'; c.lineWidth = 5; c.beginPath(); c.ellipse(x, y, 20 + 190*q, 4 + 30*q, 0, 0, T); c.stroke(); } });
+  [[420,900],[522,902]].forEach(([x, y], i) => { for (let j = 0; j < 2; j++){ const a = t - .9 - j*1.5 - i*.35; if (a < 0) continue; const q = (a % 3)/3; c.globalAlpha = .5*(1-q)*Math.min(1, q*8); c.strokeStyle = '#FFD9A0'; c.lineWidth = 5; c.beginPath(); c.ellipse(fx(x), fy(y), 18 + 150*q, 4 + 24*q, 0, 0, T); c.stroke(); } });
   c.globalAlpha = 1; c.fillStyle = c.strokeStyle = '#082B29';
+  c.translate(512, 512); c.scale(F.k, F.k); c.translate(-F.x, -F.y);
   // heron: legs planted, the body breathes
   c.lineWidth = 15; c.lineJoin = 'round'; c.stroke(H6[2]);
   c.save(); const br = Math.sin(t*1.7)*.005; c.translate(460, 660); c.rotate(br + (1-out(seg(t, .5, 1.6)))*.05); c.translate(-460, -660);
