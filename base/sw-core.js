@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   if (u.origin === location.origin){
     // Revalidate with the server so a new page never pairs with a stale browser-cached file.
-    const net = (r.mode === 'navigate' ? fetch(r) : fetch(r, { cache: 'no-cache' })).then(res => {
+    const net = fetch(r, { cache: 'no-cache' }).then(res => {
       if (res.ok){ const copy = res.clone(); caches.open(self.CACHE).then(c => c.put(r, copy)); }
       return res;
     });

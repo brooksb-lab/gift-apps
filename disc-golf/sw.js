@@ -1,5 +1,5 @@
 self.CACHE_PREFIX = 'disc-golf-';
-self.CACHE = 'disc-golf-v29';
+self.CACHE = 'disc-golf-v30';
 self.SHELL = ['./', './index.html', './theme.css', './splash.js', './board.js', './data.js', './discs.js', './app.js', './game.js', './tee.js', './events.json', './news.json', './manifest.webmanifest', './icons/icon-192.png',
   '../config.js', '../base/base.css', '../base/splash.js', '../base/core.js', '../base/dock.js', '../base/dock.css', '../base/store.js', '../base/gmap.js', '../base/places.js', '../base/weather.js', '../base/news.js', '../base/cloud.js'];
 importScripts('../base/sw-core.js');

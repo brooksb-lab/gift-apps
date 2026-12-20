@@ -193,7 +193,18 @@ B.pickFile = () => new Promise(res => {
 
 /* ---------- offline + install ---------- */
 B.registerSW = path => {
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(path).catch(() => {});
+  if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && location.hostname !== 'localhost')) return;
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register(path, { updateViaCache: 'none' }).then(reg => {
+    // A Home Screen app can stay open for days: look for a new version each time it comes back.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+  }).catch(() => {});
+  // A new version took over: load it, but never in the middle of a card, a form or a game.
+  let fresh = false;
+  const swap = () => { if (fresh && !document.querySelector('.sheet.on, #sheet.on, .game.on')) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || fresh) return; fresh = true; swap(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') swap(); });
+  setInterval(swap, 30000);
 };
 B.isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 // In Safari on an iPhone, a one-time card that shows how to put the app on the Home Screen.
