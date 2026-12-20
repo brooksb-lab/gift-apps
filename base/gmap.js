@@ -44,7 +44,7 @@ B.createMap = async function(opts){
   const map = new g.maps.Map(opts.el, {
     center: { lat: opts.center.lat, lng: opts.center.lon }, zoom: opts.zoom || 9,
     styles: opts.styles || null, disableDefaultUI: true, gestureHandling: 'greedy',
-    clickableIcons: false, keyboardShortcuts: false, backgroundColor: opts.bg || '#D3E3DF',
+    clickableIcons: false, keyboardShortcuts: false, backgroundColor: opts.bg || '#D3E3DF', ...(opts.smooth ? { isFractionalZoomEnabled: true } : {}),
   });
 
   class PinLayer extends g.maps.OverlayView {
@@ -67,7 +67,8 @@ B.createMap = async function(opts){
         el.dataset.id = d.id;
         el.className = 'gpin ' + (d.cls || '') + (d.id === sel ? ' sel' : '');
         el.querySelector('.lbl').textContent = d.label || '';
-        el.querySelector('.dot').dataset.g = d.glyph || '';
+        const dot = el.querySelector('.dot'); dot.dataset.g = d.glyph || '';
+        if (el._ic !== (d.icon || '')) dot.innerHTML = el._ic = d.icon || '';
         el.setAttribute('aria-label', d.label || '');
         el.style.zIndex = d.id === sel ? 5 : (d.z || 1);
       });
@@ -90,8 +91,8 @@ B.createMap = async function(opts){
       const groups = [];
       order.forEach(d => {
         const p = pts.get(d.id);
-        const gr = d.static || d.id === this.sel ? null : groups.find(x => !x.lock && Math.hypot(x.x - p.x, x.y - p.y) < 30);
-        if (gr) gr.m.push(d); else groups.push({ x: p.x, y: p.y, m: [d], lock: !!d.static || d.id === this.sel });
+        const gr = d.static || d.dim || d.id === this.sel ? null : groups.find(x => !x.lock && Math.hypot(x.x - p.x, x.y - p.y) < 30);
+        if (gr) gr.m.push(d); else groups.push({ x: p.x, y: p.y, m: [d], lock: !!d.static || !!d.dim || d.id === this.sel });
       });
       this.clusters = this.clusters || [];
       let ci = 0;
@@ -113,14 +114,14 @@ B.createMap = async function(opts){
         ci++;
       });
       for (; ci < this.clusters.length; ci++) this.clusters[ci].style.display = 'none';
-      order.forEach(d => { if (!hidden.has(d.id)){ const p = pts.get(d.id); taken.push({ x0:p.x-9, x1:p.x+9, y0:p.y-9, y1:p.y+9, id:d.id }); } });
+      order.forEach(d => { if (!hidden.has(d.id) && !d.dim){ const p = pts.get(d.id); taken.push({ x0:p.x-9, x1:p.x+9, y0:p.y-9, y1:p.y+9, id:d.id }); } });
       order.forEach(d => {
         const el = this.els.get(d.id), p = pts.get(d.id), lbl = el.querySelector('.lbl');
         el.style.display = hidden.has(d.id) ? 'none' : '';
         if (hidden.has(d.id)) return;
         el.style.left = p.x+'px'; el.style.top = p.y+'px';
         lbl.className = 'lbl';
-        if (!d.label || !(showAll || d.id === this.sel || d.alwaysLabel)){ lbl.style.display = 'none'; return; }
+        if (!d.label || (d.dim && d.id !== this.sel) || !(showAll || d.id === this.sel || d.alwaysLabel)){ lbl.style.display = 'none'; return; }
         const isSel = d.id === this.sel;
         if (!isSel && taken.some(t => t.id === 'ui' && p.x > t.x0 && p.x < t.x1 && p.y > t.y0 && p.y < t.y1)){ lbl.style.display = 'none'; return; } // its pin is behind a button
         const o = isSel ? (/\bkind\b/.test(d.cls) ? 23 : 16) : /\bkind\b/.test(d.cls) ? 17 : /\bhome\b/.test(d.cls) ? 14 : 12;
@@ -142,7 +143,7 @@ B.createMap = async function(opts){
   PinLayer.prototype.zoomTo = function(m){
     const b = new g.maps.LatLngBounds(); m.forEach(d => b.extend({ lat: d.lat, lng: d.lon }));
     const z = map.getZoom();
-    map.fitBounds(b, { top: 120, bottom: 120, left: 60, right: 60 });
+    map.fitBounds(b, opts.pad ? { top: opts.pad().top + 40, bottom: opts.pad().bottom + 40, left: 60, right: 60 } : { top: 120, bottom: 120, left: 60, right: 60 });
     g.maps.event.addListenerOnce(map, 'idle', () => { if (map.getZoom() <= z) map.setZoom(z + 2); });
   };
   const layer = new PinLayer(); layer.setMap(map);
@@ -151,6 +152,10 @@ B.createMap = async function(opts){
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layer.draw());
   map.addListener('click', () => { if (opts.onMapTap) opts.onMapTap(); });
   if (opts.onIdle) map.addListener('idle', opts.onIdle);
+
+  // A bar floats over the bottom of the map: keep Google's name and credits above it, in plain view.
+  if (opts.foot){ const lift = () => { const b = opts.foot() + 'px'; opts.el.querySelectorAll('.gm-style > div > div').forEach(d => { if (d.style.position === 'absolute' && d.style.bottom === '0px' && (d.querySelector(':scope > a') || d.querySelector('.gm-style-cc'))) d.style.marginBottom = b; }); };
+    map.addListener('tilesloaded', lift); map.addListener('idle', lift); }
 
   const el = opts.el;
   let waiting = null;
@@ -162,13 +167,24 @@ B.createMap = async function(opts){
       if (el.clientHeight < 200){ waiting = [box, pad]; return; } // not laid out yet: fitting now would show the whole world
       waiting = null;
       const b = new g.maps.LatLngBounds({ lat: box[0][1], lng: box[0][0] }, { lat: box[1][1], lng: box[1][0] });
-      map.fitBounds(b, pad || { top: 80, bottom: 70, left: 24, right: 24 });
+      map.fitBounds(b, pad || (opts.pad ? { ...opts.pad(), left: 24, right: 24 } : { top: 80, bottom: 70, left: 24, right: 24 }));
     },
     // Put a point in the upper part of the screen, above the open card.
     flyTo(lat, lon, zoom){
       if (zoom && map.getZoom() < zoom) map.setZoom(zoom);
       map.panTo({ lat, lng: lon });
       setTimeout(() => map.panBy(0, el.clientHeight * 0.2), 350);
+    },
+    // Show a circle of `miles` around a point, in the part of the map nothing covers. No animation: call it every frame.
+    reach(at, miles){
+      const p = opts.pad ? opts.pad() : { top: 80, bottom: 70 }, w = el.clientWidth, h = el.clientHeight; if (h < 200) return;
+      const px = Math.min(w * .45, (h - p.top - p.bottom) * .48) / miles, cos = Math.cos(at.lat * Math.PI / 180);
+      const zoom = Math.log2(px * 24901 * cos / 256), dy = (p.top - p.bottom) / 2; // px per mile to zoom; how far the open part sits from the middle
+      map.moveCamera({ center: { lat: at.lat + dy / px / 69, lng: at.lon }, zoom });
+    },
+    ring(at, miles, style){
+      if (!api._ring) api._ring = new g.maps.Circle({ map, clickable: false, fillOpacity: 0, ...style });
+      api._ring.setOptions({ center: { lat: at.lat, lng: at.lon }, radius: miles * 1609.34 });
     },
     center(){ const c = map.getCenter(); return { lat: +c.lat().toFixed(5), lon: +c.lng().toFixed(5) }; },
     setCenter(lat, lon, zoom){ map.setCenter({ lat, lng: lon }); if (zoom) map.setZoom(zoom); },

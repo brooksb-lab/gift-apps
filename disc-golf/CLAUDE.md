@@ -39,6 +39,7 @@ Choices Claude made, open to change:
 ## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/disc-golf/
 Tabs: Courses, Events, +, Career, Bag.
+- **New chrome (Dec 20, v28):** a dark scoreboard on top with flip-digit wind near home, the calmest hours and a drive-time ruler (10 min to 2 hrs, the far end is everything) that zooms the map and draws the reach circle. A floating bottom bar that changes with the task: tabs, the + menu, a card's main buttons, or − score + Next while scoring. Cards drag between half and full. One custom icon set in `board.js`. Forms are one field first, then quiet rows (`B.findForm`, `B.placeForm` in `../base/dock.js`). Map options (favorites, tournaments, satellite) sit behind the layers button.
 - **Courses:** 44 courses, longest drive 124 minutes. Map with pin groups and a pill for the calmest two hours, searchable list by drive time, favorites, add a course by name.
 - **Your places:** restaurants, disc shops, places to stay and anything else, from + then Add a place. Shown on the map, in the list, and on the card of any course within 12 miles. They are saved in the `courses` collection with a `kind`, so backup rules didn't change. A record with a `kind` is never a course: keep it out of rounds, scoring and stats.
 - **Course card:** a drawn fairway, holes, tees, lengths, baskets, rating, wind today with gusts and the calmest two hours, Send to Tesla, directions, UDisc link.
@@ -60,7 +61,7 @@ Tested Dec 20 in Safari's engine at 375 px: a full round with a friend from + to
 | Day | Work |
 |---|---|
 | Sun Dec 20 | Done: the design pass, newsfeed, audit fixes (clock area, opening animation, saved places, map names), scoring leftovers, live and offline checks, phone setup notes. |
-| Next, in this order (proposed Dec 20, waiting on Brooks's go) | 1. New mark, icon and wordmark with a correctly shaped basket, and the opening throw rebuilt around them. 2. One custom icon set, the bolder look across every screen, and smarter add and edit forms. 3. One motion system across every screen. 4. Tee Off and putting in 3D: same nine holes, his discs, flight numbers and real wind. The current game stays until the 3D one passes on a real iPhone. |
+| Next, in this order (Brooks said go Dec 20) | 1. Done: new mark, icon and wordmark. 2. Done in Chains (v28): the new chrome, icons and smarter forms from the UI mockup. Marsh Light next. 3. One motion system across every screen. 4. Tee Off and putting in 3D: same nine holes, his discs, flight numbers and real wind. The current game stays until the 3D one passes on a real iPhone. |
 | Mon Dec 21, Tue Dec 22 | Finish the list above by Monday night. Reinstall the Home Screen icon once, after the new icon is live, then check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone, game speed included. Tuesday is for what that finds. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
@@ -97,7 +98,7 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - `PDGA_NUMBER`: Actions variable, not a secret, kept out of the code. Used by `scripts/fetch-results.mjs`.
 
 ## Files
-`data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `splash.js` opening animation, `tee.js` Tee Off, `game.js` putting, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `theme.css` the look, `sw.js` offline list.
+`data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `splash.js` opening animation, `board.js` scoreboard, ruler, icons and flying disc, `../base/dock.js` and `../base/dock.css` the bar, cards and forms (shared, Marsh Light not on them yet), `tee.js` Tee Off, `game.js` putting, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `dg:`, cache prefix `disc-golf-`. Collections: `favs`, `courses`, `rounds`, `discs`.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
 - `events.json`, `results.json` and `news.json` are made by the deploy and never committed.

@@ -2,7 +2,7 @@
 // favorites, planned rounds with wind-first weather, saved on the phone, "Send to Brooks".
 (function(){
 const B = window.Base, { $, $$, esc, MF, ymd, parse, fmtDay, nextSaturday, miles, toast } = B;
-const CFG = window.APP_CONFIG || {};
+const CFG = window.APP_CONFIG || {}, { IC: ICO, flip, tlab } = window.DGB, DGB = window.DGB;
 const NOW = new Date(), TODAY = ymd(NOW);
 B.watchDay(() => ymd(new Date()));
 
@@ -23,10 +23,10 @@ function cleanCourse(d){
 }
 // Anything he saves that isn't a course.
 const STOPS = {
-  food:  { t:'Restaurant', s:'Somewhere good to eat near a course', g:'🍴', ph:['Benny\'s on the Beach', 'What\'s good there', 'Good for a group after a round'] },
-  shop:  { t:'Disc shop', s:'Where to buy discs and gear', g:'🥏', ph:['Disc golf pro shop', 'Notes', 'Big used bin, open late on Fridays'] },
-  stay:  { t:'Place to stay', s:'A hotel or campground for tournament weekends', g:'🛏️', ph:['Hotel by the course', 'Notes', 'Ten minutes from the first tee'] },
-  other: { t:'Something else', s:'Anything worth remembering', g:'📍', ph:['Practice field', 'Notes', 'Open space for field work, quiet in the morning'] },
+  food:  { t:'Restaurant', i:'Food', ph:'What\'s good there' },
+  shop:  { t:'Disc shop', i:'Shop', ph:'Big used bin, open late on Fridays' },
+  stay:  { t:'Place to stay', i:'Stay', ph:'Ten minutes from the first tee' },
+  other: { t:'Something else', i:'Place', ph:'Open space for field work, quiet in the morning' },
 };
 function cleanStop(d){
   const c = cleanCourse(d); if (!c) return null;
@@ -121,7 +121,6 @@ function sendToCar(c){
     try { if (!localStorage.getItem('dg:teslatip')){ localStorage.setItem('dg:teslatip', '1'); toast('Choose Tesla in the list'); } } catch(e){}
   } else fallback();
 }
-const CAR = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M5 16V12l2-5h10l2 5v4"/><path d="M3 16h18v2H3z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/></svg>';
 function toggleFav(c){
   if (isFav(c)) store.remove('favs', c.id); else store.put('favs', c.id, { name: c.name });
   toast(isFav(c) ? 'Saved to favorites' : 'Removed from favorites');
@@ -132,7 +131,18 @@ function boxOf(list){
   const la = list.map(c => c.lat).concat(HOME.lat), lo = list.map(c => c.lon).concat(HOME.lon);
   return [[Math.min(...lo)-0.02, Math.min(...la)-0.02], [Math.max(...lo)+0.02, Math.max(...la)+0.02]];
 }
-const BOX = { near: () => boxOf(COURSES.filter(c => c.drive <= 30)), hour: () => boxOf(COURSES.filter(c => c.drive <= 60)), all: () => boxOf(allCourses().concat(stops.filter(p => p.drive <= 180))) };
+// How far out the drive-time ruler shows: the farthest course he can reach in that time, smoothed so the map glides.
+const REACHES = (() => { let m = 5; return [[10, 5]].concat(COURSES.slice().sort((a, b) => a.drive - b.drive).map(c => [c.drive, m = Math.max(m, miles(HOME, c))])); })();
+function reachMiles(min){
+  let i = REACHES.findIndex(x => x[0] >= min); if (i < 0) return REACHES[REACHES.length - 1][1] * 1.03;
+  let j = i - 1; while (j > 0 && REACHES[i][0] - REACHES[j][0] < 10) j--; if (j < 0) return REACHES[0][1] * Math.max(.6, min / 10);
+  let k = i; while (k < REACHES.length - 1 && REACHES[k][0] < REACHES[j][0] + 12) k++;
+  const a = REACHES[j], b = REACHES[k]; return (a[1] + (b[1] - a[1]) * Math.min(1, (min - a[0]) / Math.max(1, b[0] - a[0]))) * 1.04;
+}
+// The far end of the ruler means everything.
+const inReach = c => range >= 120 || c.drive <= range;
+let range = 30, shown = '';
+const mapPad = () => ({ top: $('#board').offsetHeight + 14, bottom: $('#dock').offsetHeight + 44 });
 const MAP_STYLE = [
   { elementType:'geometry', stylers:[{ color:'#E9EEE4' }] },
   { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3EADC' }] },
@@ -151,10 +161,9 @@ const MAP_STYLE = [
 ];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, avoid: '.topbar>*, .mapfoot .left>*, .mapfoot .right>*', bg: '#CFE0E6',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, foot: () => $('#dock').offsetHeight + 12, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#BFD9DE',
       onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
-    goView('near');
-    renderPins();
+    ruler(DGB.range(), true);
   } catch(e){
     gm = null;
     $('#map').innerHTML = '<div class="mapmsg"><div class="box"><h3>The map needs a signal</h3>'+
@@ -162,46 +171,46 @@ async function initMap(){
       '<button class="btn" id="mapretry" style="margin-top:10px">Try the map again</button></div></div>';
     $('#maplist').onclick = openList;
     $('#mapretry').onclick = () => location.reload();
-    $('#seg').style.display = 'none'; $('#satbtn').style.display = 'none';
+    $('#mapopts').style.display = 'none'; $('#board').classList.add('nomap');
     console.warn('Map unavailable:', e.message);
   }
 }
-function goView(v){
-  if (gm) gm.fitBox(BOX[v]());
-  $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  moveInd();
-}
-function moveInd(){
-  const b = $('#seg button.on'), ind = $('#seg .ind');
-  if (b){ ind.style.left = b.offsetLeft+'px'; ind.style.width = b.offsetWidth+'px'; }
+function ruler(v, now){
+  const n = Math.max(10, Math.min(120, Math.round(v / 5) * 5)); range = v >= 117.5 ? 120 : v + .5;
+  const k = allCourses().filter(inReach).length; DGB.text(null, k + (k === 1 ? ' course' : ' courses') + (range >= 120 ? ' in all' : ' within ' + tlab(n)));
+  if (!gm) return;
+  const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#FF6A21', strokeWeight: 2.5, strokeOpacity: .9 });
+  const key = allCourses().concat(stops).filter(inReach).map(c => c.id).join(); if (now || key !== shown){ shown = key; renderPins(); }
 }
 function renderPins(){
   if (!gm) return;
+  const hid = c => favOnly ? !isFav(c) : !inReach(c);
   const items = allCourses().map(c => ({
     id: c.id, lat: c.lat, lon: c.lon, label: c.short || c.name,
-    cls: pinCls(c) + (favOnly && !isFav(c) ? ' out' : ''),
+    cls: pinCls(c) + (hid(c) ? ' out' : '')+(c.id === DGB.drop ? ' drop' : ''), dim: hid(c) && c.id !== selId,
     rank: (isFav(c) ? 2 : 0) + (isShort(c) ? 0 : 1), z: isFav(c) ? 3 : c.mine ? 2 : 1,
   }));
-  stops.forEach(p => items.push({ id: p.id, lat: p.lat, lon: p.lon, label: p.name, glyph: STOPS[p.kind].g, cls: 'mine kind' + (favOnly ? ' out' : ''), rank: 1, z: 2 }));
+  stops.forEach(p => items.push({ id: p.id, lat: p.lat, lon: p.lon, label: p.name, icon: ICO[STOPS[p.kind].i], cls: 'mine kind' + (favOnly || !inReach(p) ? ' out' : '')+(p.id === DGB.drop ? ' drop' : ''), dim: (favOnly || !inReach(p)) && p.id !== selId, rank: 1, z: 2 }));
   items.unshift({ id:'__home', lat: HOME.lat, lon: HOME.lon, label:'Home', cls:'home', static:true, z:0 });
   if (evOnMap) events.filter(e => e.lat && e.drive <= 180).forEach(e => items.push({ id: 'ev:'+e.id, lat: e.lat + 0.004, lon: e.lon + 0.004,
     label: fmtDay(e.start).replace(/^\w+, /, '')+' · '+(e.name.length > 22 ? e.name.slice(0, 21)+'…' : e.name), cls: 'event', rank: 3, z: 4 }));
   gm.setPins(items, selId);
 }
-$$('#seg button').forEach(b => b.onclick = () => goView(b.dataset.v));
-$('#favchip').onclick = () => {
-  if (!favOnly && !favs.size) return toast('Tap the star on a course to make it a favorite');
-  favOnly = !favOnly; $('#favchip').classList.toggle('on', favOnly); renderPins();
-};
-$('#evchip').onclick = () => {
-  if (!events.length) return toast('No tournaments posted right now');
-  evOnMap = !evOnMap; $('#evchip').classList.toggle('on', evOnMap); renderPins();
-  if (evOnMap && gm) gm.fitBox(boxOf(events.filter(e => e.lat && e.drive <= 180).map(e => ({ lat: e.lat, lon: e.lon }))));
-  if (evOnMap) toast('Tournaments within 3 hours are on the map');
-};
+DGB.onRange(v => ruler(v));
+$('#playgame').innerHTML = ICO.Play; $('#mapopts').innerHTML = ICO.Layers; $('#listbtn').innerHTML = ICO.List + '<span>List</span>';
+$$('#dock .tab').forEach(t => t.insertAdjacentHTML('afterbegin', ICO[t.dataset.ic]));
+$('#scflap').innerHTML = DGB.flap(1);
+function mapFlags(){ $('#mapopts').classList.toggle('on', favOnly || evOnMap || satOn); }
+$('#mapopts').onclick = () => quitPick() || B.dock.menu([
+  { icon: ICO.Star, t: favOnly ? 'Show every course' : 'Only my favorites', s: favOnly ? 'Favorites are showing now' : 'The ones with a star', run(){
+    if (!favOnly && !favs.size) return toast('Star a course first');
+    favOnly = !favOnly; mapFlags(); renderPins(); if (favOnly && gm) gm.fitBox(boxOf(allCourses().filter(isFav))); else ruler(DGB.range(), true); } },
+  { icon: ICO.Events, t: evOnMap ? 'Hide tournaments' : 'Show tournaments', s: 'Within 3 hours of home', run(){
+    if (!events.length) return toast('No tournaments posted right now');
+    evOnMap = !evOnMap; mapFlags(); renderPins(); if (evOnMap && gm) gm.fitBox(boxOf(events.filter(e => e.lat && e.drive <= 180).map(e => ({ lat: e.lat, lon: e.lon })))); } },
+  { icon: ICO.Layers, t: satOn ? 'Plain map' : 'Satellite', s: satOn ? 'Roads and water' : 'See the fairways from above', run(){ satOn = !satOn; mapFlags(); if (gm) gm.setSatellite(satOn); } },
+], '<div class="key"><span><i style="background:#2F8A5F"></i>18 holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--hot)"></i>Favorite</span></div>');
 $('#listbtn').onclick = openList;
-$('#satbtn').onclick = () => { satOn = !satOn; $('#satbtn').classList.toggle('on', satOn); if (gm) gm.setSatellite(satOn); };
-window.addEventListener('resize', moveInd);
 
 /* ---------- wind-first weather ---------- */
 // Gusts count: a 6 mph day with 26 mph gusts is not calm on a putt.
@@ -242,8 +251,8 @@ function windHTML(w, hours, date){
     if (hours && hours.length && to - from >= 2){
       const best = calmest(hours, from, to);
       if (best) h += '<div class="calm">Calmest: <b>'+hr12(best.h)+' to '+hr12(best.h + 2)+'</b>, about '+best.wind+' mph</div>';
-      h += '<div class="hours">'+hours.filter(x => x.h >= from && x.h < to).map(x =>
-        '<div class="'+(best && (x.h === best.h || x.h === best.h + 1) ? 'best' : '')+'" title="'+x.wind+' mph"><i class="w'+windLevel(x.wind)+'" style="height:'+Math.max(4, Math.min(100, x.wind/25*100))+'%"></i><span>'+hrShort(x.h)+'</span></div>').join('')+'</div>';
+      h += '<div class="wh">'+hours.filter(x => x.h >= from && x.h < to).map((x, i) =>
+        '<div class="'+(best && (x.h === best.h || x.h === best.h + 1) ? 'ok' : '')+'" style="--i:'+i+'">'+x.wind+'<i style="height:'+Math.max(4, Math.min(78, x.wind * 4))+'px"></i>'+(x.h % 12 || 12)+'</div>').join('')+'</div>';
     }
     h += '<div class="wind-row"><span><b>'+w.fc.hi+'°</b> / '+w.fc.lo+'°</span><span>'+esc(w.fc.label)+'</span><span>Rain <b>'+(w.fc.pop == null ? '?' : w.fc.pop)+'%</b></span></div>';
   } else if (w.tooFar){
@@ -277,10 +286,11 @@ function fairway(c){
   const s = (h & 1 ? 1 : -1), y0 = 78 - r(3, 14), y1 = 34 + r(5, 24), b1 = s * (22 + r(7, 22)), b2 = -s * (10 + r(9, 26));
   const d = 'M34 '+y0.toFixed(0)+'C120 '+(y0 + b1).toFixed(0)+' 210 '+(y1 + b2).toFixed(0)+' 306 '+y1.toFixed(0);
   let trees = ''; for (let i = 0; i < 16; i++){ const x = 16 + ((h >>> (i % 13)) * (i + 3) * 37) % 330, up = i % 2, y = up ? 8 + (i * 17 + (h >>> 4)) % 14 : 100 + (i * 13 + (h >>> 6)) % 12; trees += '<circle cx="'+x+'" cy="'+y+'" r="'+(7 + (i * 5 + h) % 8)+'"/>'; }
-  return '<div class="fair"><svg viewBox="0 0 350 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="tr">'+trees+'</g><path class="rough" d="'+d+'"/><path class="cut" d="'+d+'"/><path class="line" d="'+d+'"/>'+
+  return '<div class="hero fair"><svg viewBox="0 0 350 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="tr">'+trees+'</g><path class="rough" d="'+d+'"/><path class="cut" d="'+d+'"/><path class="line" d="'+d+'"/>'+
     '<rect class="tee" x="20" y="'+(y0 - 6).toFixed(0)+'" width="16" height="12" rx="2"/><g class="bsk" transform="translate(306 '+y1.toFixed(0)+')"><path d="M0 9V-17M-7-17H7M-6-16-4-7M6-16 4-7M-2-16-1-7M2-16 1-7M-8-6H8L6-1H-6z"/></g>'+
-    '<g class="dsc" style="offset-path:path(\''+d+'\')"><ellipse rx="7" ry="4.5"/><ellipse rx="3.5" ry="2"/></g></svg>'+(ft ? '<span class="ftg">'+fmtFt(ft)+'<small>'+esc(main.n)+'</small></span>' : '')+'</div>';
+    '<g class="dsc" style="offset-path:path(\''+d+'\')"><ellipse rx="7" ry="4.5"/><ellipse rx="3.5" ry="2"/></g></svg>'+'</div>';
 }
+const rowb = (id, ic, t, s, cls) => '<button class="rowb'+(cls ? ' '+cls : '')+'" id="'+id+'">'+ICO[ic]+'<span><b>'+t+'</b>'+(s ? '<small>'+s+'</small>' : '')+'</span></button>';
 function openCourse(id, fly){
   const c = courseById(id); if (!c) return;
   selId = id; renderPins();
@@ -294,10 +304,13 @@ function openCourse(id, fly){
   const played = rounds.filter(r => r.course === id && r.date < TODAY).length;
   const evHere = events.filter(e => (e.course || e.near) === id).map(e =>
     '<button class="tip" style="display:block;width:100%;text-align:left" data-ev="'+esc(e.id)+'"><b>Tournament</b> '+evRange(e)+'<br>'+esc(e.name)+'</button>').join('');
+  const long = (c.layouts || []).reduce((m, l) => Math.max(m, l.ft), 0);
   B.sheet.open(
-    '<div class="shead"><button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite">★</button><div style="flex:1"><h2>'+esc(c.name)+'</h2><div class="meta">'+driveLine(c)+'</div></div>'+X+'</div>'+
-    fairway(c)+'<div class="facts"><div><b>'+(c.holes || '?')+'</b><span>holes</span></div><div><b>'+c.drive+'</b><span>min away</span></div>'+
-      (c.rating ? '<div><b>'+c.rating.toFixed(1)+'</b><span>player rating</span></div>' : '<div><b>'+played+'</b><span>rounds played</span></div>')+'</div>'+
+    fairway(c).replace(/<\/div>$/, '<button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite" aria-pressed="'+isFav(c)+'">'+ICO.Star+'</button></div>')+
+    '<div class="shead"><h2>'+esc(c.name)+'</h2><div class="meta">'+(c.city ? esc(c.city)+', ' : '')+(c.mine ? 'about ' : '')+driveText(c.drive)+' drive</div>'+X+'</div>'+
+    '<div class="stat"><div><b data-count="'+(c.holes || 0)+'">'+(c.holes || '?')+'</b><small>holes</small></div>'+
+      (long ? '<div><b data-count="'+long+'">'+long.toLocaleString('en-US')+'</b><small>feet, longest tees</small></div>' : '<div><b>'+played+'</b><small>rounds played</small></div>')+
+      (c.rating ? '<div><b>'+c.rating.toFixed(1)+'</b><small>rating of 5</small></div>' : '<div><b>'+c.drive+'</b><small>min away</small></div>')+'</div>'+
     (c.note ? '<p class="p">'+esc(c.note)+'</p>' : '')+
     myRounds+ evHere +
     '<div class="mlabel">Wind today</div><div id="cwx"></div>'+
@@ -305,14 +318,13 @@ function openCourse(id, fly){
     (bits.length ? '<div class="small">'+bits.join(' · ')+'</div>' : '')+
     (c.udisc ? '<div class="small">Rated by '+(c.ratings||0).toLocaleString('en-US')+' players. <a href="https://udisc.com/courses/'+esc(c.udisc)+'" target="_blank" rel="noopener">Hole maps on UDisc</a></div>' : '')+
     nearStops(c)+
-    '<div class="acts" id="courseacts"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan a round</button></div>'+
-    '<div class="acts" style="margin-top:8px"><button class="btn" id="carbtn">'+CAR+'Send to Tesla</button><button class="btn pri" id="playbtn">Keep score</button></div>'+
-    (c.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
+    '<div class="rows">'+rowb('planbtn', 'Plan', 'Plan a round', 'Pick a day, see the wind')+rowb('carbtn', 'Car', 'Send to Tesla')+(c.mine ? rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn') : '')+'</div>'+
+    '<div class="acts dk"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a><button class="btn pri" id="playbtn">Keep score</button></div>',
     b => {
       windSlot(c.lat, c.lon, TODAY, 'cwx');
       b.querySelectorAll('[data-stop]').forEach(x => x.onclick = () => openStop(x.dataset.stop, true));
-      b.querySelector('#favbtn').onclick = () => { toggleFav(c); b.querySelector('#favbtn').classList.toggle('on', isFav(c)); };
-      b.querySelector('#planbtn').onclick = () => inlineRound(c);
+      b.querySelector('#favbtn').onclick = () => { toggleFav(c); const f = b.querySelector('#favbtn'); f.classList.toggle('on', isFav(c)); f.setAttribute('aria-pressed', isFav(c)); };
+      b.querySelector('#planbtn').onclick = () => openRoundForm(null, c.id);
       b.querySelector('#carbtn').onclick = () => sendToCar(c);
       b.querySelector('#playbtn').onclick = () => startScore(c);
       b.querySelectorAll('[data-round]').forEach(x => x.onclick = () => openRound(x.dataset.round));
@@ -323,7 +335,7 @@ function openCourse(id, fly){
       }
     });
 }
-const stopRow = (p, dt) => '<button class="row" data-stop="'+esc(p.id)+'"><span class="mk g">'+STOPS[p.kind].g+'</span><span class="tx"><span class="t">'+esc(p.name)+'</span><br><span class="s">'+esc([STOPS[p.kind].t, p.city].filter(Boolean).join(' · '))+'</span></span><span class="dt">'+dt+'</span></button>';
+const stopRow = (p, dt) => '<button class="row" data-stop="'+esc(p.id)+'"><span class="mk g">'+ICO[STOPS[p.kind].i]+'</span><span class="tx"><span class="t">'+esc(p.name)+'</span><br><span class="s">'+esc([STOPS[p.kind].t, p.city].filter(Boolean).join(' · '))+'</span></span><span class="dt">'+dt+'</span></button>';
 // His saved places close to a course.
 function nearStops(c){
   const xs = stops.map(p => [miles(c, p), p]).filter(x => x[0] <= 12).sort((a, b) => a[0] - b[0]).slice(0, 4);
@@ -334,13 +346,12 @@ function openStop(id, fly){
   selId = id; renderPins();
   if (fly && gm) gm.flyTo(p.lat, p.lon, 14);
   const near = allCourses().map(c => [miles(p, c), c]).sort((a, b) => a[0] - b[0])[0];
-  const acts = (p.phone ? '<a class="btn" href="tel:'+esc(p.phone.replace(/[^\d+]/g, ''))+'">Call</a>' : '')+(p.web ? '<a class="btn" href="'+esc(p.web)+'" target="_blank" rel="noopener">Website</a>' : '');
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(p.name)+'</h2><div class="meta">'+STOPS[p.kind].g+' '+STOPS[p.kind].t+' · '+driveLine(p)+'</div></div>'+X+'</div>'+
-    (p.note ? '<p class="p">'+esc(p.note)+'</p>' : '')+(p.addr ? '<div class="small">'+esc(p.addr)+'</div>' : '')+
+  const link = (href, ic, t) => '<a class="rowb" href="'+esc(href)+'"'+(/^http/.test(href) ? ' target="_blank" rel="noopener"' : '')+'>'+ICO[ic]+'<span><b>'+t+'</b></span></a>';
+  B.sheet.open('<div class="shead"><h2>'+esc(p.name)+'</h2><div class="meta">'+STOPS[p.kind].t+', '+(p.city ? esc(p.city)+', ' : '')+'about '+driveText(p.drive)+' drive</div>'+X+'</div>'+
+    (p.note ? '<p class="p lead">'+esc(p.note)+'</p>' : '')+(p.addr ? '<div class="small">'+esc(p.addr)+'</div>' : '')+
     (near ? '<div class="mlabel">Closest course</div><div class="list"><button class="row" data-near="'+esc(near[1].id)+'"><span class="tx"><span class="t">'+esc(near[1].name)+'</span></span><span class="dt">'+near[0].toFixed(1)+' mi</span></button></div>' : '')+
-    '<div class="acts"><a class="btn pri" href="'+directions(p)+'" target="_blank" rel="noopener">Directions</a><button class="btn" id="carbtn">'+CAR+'Send to Tesla</button></div>'+
-    (acts ? '<div class="acts" style="margin-top:8px">'+acts+'</div>' : '')+
-    '<div class="acts" style="margin-top:8px"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>',
+    '<div class="rows">'+(p.phone ? link('tel:'+p.phone.replace(/[^\d+]/g, ''), 'Phone', 'Call '+esc(p.phone)) : '')+(p.web ? link(p.web, 'Web', 'Website') : '')+rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn')+'</div>'+
+    '<div class="acts dk"><button class="btn" id="carbtn">'+ICO.Car+'Tesla</button><a class="btn pri" href="'+directions(p)+'" target="_blank" rel="noopener">Directions</a></div>',
     b => {
       b.querySelector('#carbtn').onclick = () => sendToCar(p);
       b.querySelector('#editbtn').onclick = () => openStopForm(p);
@@ -348,36 +359,6 @@ function openStop(id, fly){
       const n = b.querySelector('[data-near]'); if (n) n.onclick = () => openCourse(n.dataset.near, true);
     });
 }
-function layoutPicker(c, sel){
-  const ls = (c.layouts || []);
-  if (!ls.length) return '';
-  return '<div class="field"><span>Which tees?</span><div class="lpick" id="lp">'+ls.map(l =>
-    '<button data-l="'+esc(l.n)+'" class="'+(l.n === sel ? 'on' : '')+'">'+esc(l.n)+'</button>').join('')+'</div></div>';
-}
-function wireLayouts(state){
-  $$('#lp button').forEach(x => x.onclick = () => {
-    state.layout = state.layout === x.dataset.l ? '' : x.dataset.l;
-    $$('#lp button').forEach(y => y.classList.toggle('on', y.dataset.l === state.layout));
-  });
-}
-function inlineRound(c){
-  const date0 = nextSaturday(), st = { layout: '' };
-  $('#courseacts').outerHTML = '<div id="courseacts"><label class="field"><span>Which day?</span><input type="date" id="pd" value="'+date0+'" min="'+TODAY+'"></label>'+
-    '<div id="pwx"></div>'+ layoutPicker(c, '') +
-    '<label class="field"><span>Note (optional)</span><input id="pn" placeholder="Tee off early, bring the new putter"></label>'+
-    '<div class="acts"><button class="btn" id="pc">Cancel</button><button class="btn pri" id="ps">Save</button></div></div>';
-  windSlot(c.lat, c.lon, date0, 'pwx');
-  wireLayouts(st);
-  $('#pd').onchange = () => { if ($('#pd').value) windSlot(c.lat, c.lon, $('#pd').value, 'pwx'); };
-  $('#pc').onclick = () => openCourse(c.id, false);
-  $('#ps').onclick = () => {
-    const date = $('#pd').value; if (!date) return toast('Pick a day first');
-    if (store.put('rounds', null, { course: c.id, courseName: c.name, date, layout: st.layout, note: $('#pn').value.trim(), created: Date.now() })){
-      toast('Added to your rounds'); openCourse(c.id, false);
-    }
-  };
-}
-
 /* ---------- list ---------- */
 function openList(){
   const all = allCourses().slice().sort((a,b) => a.drive - b.drive);
@@ -385,34 +366,32 @@ function openList(){
     '<span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span><span class="dt">'+c.drive+' min</span></button>';
   const grp = (xs, title) => xs.length ? '<div class="grp">'+title+'</div><div class="list">'+xs.map(row).join('')+'</div>' : '';
   const fav = all.filter(isFav), rest = all.filter(c => !isFav(c));
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(stops.length ? 'Courses and places' : 'All courses')+'</h2><div class="meta">Closest first. Drive times are rough, without traffic.</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><h2>'+(stops.length ? 'Courses and places' : 'All courses')+'</h2><div class="meta">Closest first, without traffic</div>'+X+'</div>'+
     B.findBox(stops.length ? 'Find a course, place or town' : 'Find a course or town') + grp(fav, 'Favorites') +
     (stops.length ? '<div class="grp">Your places</div><div class="list">'+stops.slice().sort((a, b) => a.drive - b.drive).map(p => stopRow(p, p.drive+' min')).join('')+'</div>' : '') + grp(rest.filter(c => c.mine), 'Your courses') +
     grp(rest.filter(c => !c.mine && c.drive <= 30), 'Within 30 minutes') + grp(rest.filter(c => !c.mine && c.drive > 30 && c.drive <= 60), '30 minutes to an hour') +
     grp(rest.filter(c => !c.mine && c.drive > 60), 'One to two hours') +
-    '<div class="acts"><button class="btn" id="tosend">Send my favorites and rounds to Brooks</button></div>',
+    '<div class="rows">'+rowb('tosend', 'Go', 'Send my favorites and rounds to Brooks')+'</div>',
     b => {
       B.wireFind(b);
       b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); if (r.dataset.stop) openStop(r.dataset.stop, true); else openCourse(r.dataset.id, true); });
       b.querySelector('#tosend').onclick = openData;
-    });
+    }, { tall: true });
 }
 
 /* ---------- add menu ---------- */
-const mi = d => '<span class="mi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg></span>';
-$('#plus').onclick = () => quitPick() || B.sheet.open(
-  '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
-  '<button class="btn" id="m5">'+mi('<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>')+'<span>Keep score<small>Pick the course you\'re on and go</small></span></button>'+
-  '<button class="btn" id="m1">'+mi('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>')+'<span>Plan a round<small>Pick a course and a day, see the wind</small></span></button>'+
-  '<button class="btn" id="m4">'+mi('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>')+'<span>Add a disc<small>Put it in your bag, with its flight</small></span></button>'+
-  '<button class="btn" id="m2">'+mi('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/>')+'<span>Add a course<small>Search by name for one that isn\'t on the map yet</small></span></button>'+
-  '<button class="btn" id="m6">'+mi('<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 12.5V21M9.5 3v5M17 3c-2 1-3 3.5-3 6.5s1 4 3 4V21"/>')+'<span>Add a place<small>A restaurant, a disc shop, a hotel, anything</small></span></button></div>',
-  b => { b.querySelector('#m5').onclick = pickToScore; b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m6').onclick = () => openStopForm(null); b.querySelector('#m4').onclick = () => openDiscForm(null); });
+$('#plus').onclick = () => { quitPick(); B.dock.menu([
+  { icon: ICO.Courses, t: 'Add a course', s: 'One that isn\'t on the map yet', run: () => openCourseForm(null) },
+  { icon: ICO.Place, t: 'Add a place', s: 'A restaurant, a shop, a hotel', run: () => openStopForm(null) },
+  { icon: ICO.Disc, t: 'Add a disc', s: 'It lands in your bag', run: () => openDiscForm(null) },
+  { icon: ICO.Plan, t: 'Plan a round', s: 'Pick a day, see the wind', run: () => openRoundForm() },
+  { icon: ICO.Score, t: 'Keep score', s: 'Starts with the course you\'re at', run: pickToScore },
+]); };
 // Where he is comes first; with no location, the courses he plays most, then the closest to home.
 function pickToScore(){
   const n = {}; rounds.forEach(r => n[r.course] = (n[r.course] || 0) + 1);
   const show = (xs, note) => { const el = document.getElementById('pscore'); if (!el) return;
-    el.innerHTML = '<div class="meta" style="margin:0 0 10px">'+note+'</div><div class="list">'+xs.slice(0, 12).map(c => '<button class="row" data-id="'+esc(c.id)+'"><span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span></button>').join('')+'</div>';
+    el.innerHTML = '<div class="meta">'+note+'</div><div class="list">'+xs.slice(0, 12).map(c => '<button class="row" data-id="'+esc(c.id)+'"><span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span></button>').join('')+'</div>';
     el.querySelectorAll('.row').forEach(r => r.onclick = () => startScore(courseById(r.dataset.id))); };
   B.sheet.open('<div class="shead"><h2>Which course?</h2>'+X+'</div><div id="pscore"></div>');
   show(allCourses().slice().sort((a, b) => (isFav(b) - isFav(a)) || (n[b.id] || 0) - (n[a.id] || 0) || a.drive - b.drive), 'Favorites and most played first');
@@ -422,45 +401,15 @@ function pickToScore(){
 
 /* ---------- add / edit a course ---------- */
 let draft = null;
+const afterSave = (btn, id, open) => B.saved(btn, () => { draft = null; B.sheet.close(); B.tabs.go('mapview'); DGB.drop = id; loadFromStore(); setTimeout(open, 450); });
 function openCourseForm(existing, keep){
   if (!keep) draft = existing ? { doc: existing.doc, name: existing.name, city: existing.city, holes: existing.holes || '', note: existing.note, lat: existing.lat, lon: existing.lon }
                               : { name:'', city:'', holes:'', note:'', lat:null, lon:null };
-  const d = draft, set = d.lat != null;
-  B.sheet.open('<div class="shead"><h2>'+(d.doc?'Edit course':'Add a course')+'</h2>'+X+'</div>'+
-    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="Start typing, like Lake Ida Park" autocapitalize="words"></label>'+
-    (CFG.mapsKey ? '<div class="sug" id="fsug"></div>' : '')+
-    (d.addr ? '<div class="found">📍 '+esc(d.addr)+'</div>' : '')+
-    '<label class="field"><span>Town</span><input id="fa" value="'+esc(d.city)+'" placeholder="Delray Beach"></label>'+
-    '<label class="field"><span>Holes</span><input id="fh" type="number" inputmode="numeric" min="1" max="36" value="'+esc(String(d.holes))+'" placeholder="18"></label>'+
-    '<label class="field"><span>Notes</span><textarea id="fs" placeholder="Tight woods on the back nine, park by the tennis courts">'+esc(d.note)+'</textarea></label>'+
-    '<div class="field"><span>Where is it?'+(set?' Set.':'')+'</span><div class="locrow">'+
-      '<button class="locbtn'+(set?' set':'')+'" id="fhere">I\'m here now</button>'+
-      (gm ? '<button class="locbtn'+(set?' set':'')+'" id="fl">'+(set?'Move on map':'Set on map')+'</button>' : '')+
-    '</div></div>'+
-    '<div class="acts"><button class="btn pri" id="fsave">Save</button></div>',
-    () => {
-      const sync = () => { d.name = $('#fn').value; d.city = $('#fa').value; d.holes = $('#fh').value; d.note = $('#fs').value; };
-      if ($('#fsug')) B.placeSearch({ input: $('#fn'), list: $('#fsug'), key: CFG.mapsKey, near: HOME,
-        onError: msg => toast(msg),
-        onPick: p => { sync(); d.name = p.name; d.city = p.town || d.city; d.lat = p.lat; d.lon = p.lon; d.addr = p.address; toast('Found it. Location set'); openCourseForm(null, true); } });
-      if (gm) $('#fl').onclick = () => { sync(); startPick(); };
-      $('#fhere').onclick = () => {
-        sync();
-        if (!navigator.geolocation) return toast('Location isn\'t available');
-        $('#fhere').textContent = 'Finding you…';
-        navigator.geolocation.getCurrentPosition(pos => {
-          d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5); d.addr = '';
-          toast('Location set'); openCourseForm(null, true);
-        }, () => { toast('Couldn\'t get your location'); openCourseForm(null, true); }, { enableHighAccuracy: true, timeout: 15000 });
-      };
-      $('#fsave').onclick = () => {
-        sync();
-        if (!d.name.trim()) return toast('Give it a name');
-        if (d.lat == null) return toast('Set where it is first');
-        const id = store.put('courses', d.doc, { name: d.name.trim(), city: d.city.trim(), holes: parseInt(d.holes, 10) || 0, note: d.note.trim(), lat: d.lat, lon: d.lon });
-        if (id){ toast(d.doc ? 'Saved' : 'Added to the map'); draft = null; B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse('u_'+id, true), 450); }
-      };
-    });
+  B.placeForm({ title: draft.doc ? 'Edit course' : 'Add a course', ph: 'Course name', d: draft, key: CFG.mapsKey, near: HOME, map: !!gm, toMap: startPick,
+    onPick: (p, d) => { d.city = p.town || d.city; },
+    rows: d => B.textRow('holes', 'Holes', d.holes ? String(d.holes) : '', '18', { num: true, max: 2 })+B.textRow('city', 'Town', d.city, 'Delray Beach', { max: 80, cap: 'words' })+B.textRow('note', 'Note', d.note, 'Tight woods on the back nine', { multi: true, max: 600 }),
+    save(d, btn){ const id = store.put('courses', d.doc, { name: d.name.trim(), city: d.city.trim(), holes: parseInt(d.holes, 10) || 0, note: d.note.trim(), lat: d.lat, lon: d.lon });
+      if (id) afterSave(btn, 'u_'+id, () => openCourse('u_'+id, true)); } });
 }
 /* ---------- add / edit a place that isn't a course ---------- */
 const FOOD_TYPES = ['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'food', 'coffee_shop', 'seafood_restaurant'];
@@ -468,97 +417,48 @@ const STAY_TYPES = ['lodging', 'hotel', 'motel', 'campground', 'rv_park'];
 function openStopForm(existing, keep){
   if (!keep) draft = existing ? { stop: true, doc: existing.doc, kind: existing.kind, name: existing.name, city: existing.city, note: existing.note, lat: existing.lat, lon: existing.lon, addr: existing.addr, web: existing.web, phone: existing.phone }
                               : { stop: true, kind: 'food', name: '', city: '', note: '', lat: null, lon: null, addr: '', web: '', phone: '' };
-  const d = draft, set = d.lat != null, ph = STOPS[d.kind].ph;
-  B.sheet.open('<div class="shead"><h2>'+(d.doc ? 'Edit place' : 'Add a place')+'</h2>'+X+'</div>'+
-    '<div class="field"><span>What kind of place?</span><div class="kpick" id="fk">'+Object.keys(STOPS).map(k => '<button data-k="'+k+'" class="'+(d.kind === k ? 'on' : '')+'">'+STOPS[k].g+'<b>'+STOPS[k].t+'</b></button>').join('')+'</div>'+
-      '<div class="note" style="margin:6px 0 0">'+STOPS[d.kind].s+'.</div></div>'+
-    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="'+esc(ph[0])+'" autocapitalize="words"></label>'+
-    (CFG.mapsKey ? '<div class="sug" id="fsug"></div>' : '')+
-    (d.addr ? '<div class="found">📍 '+esc(d.addr)+'</div>' : CFG.mapsKey && !d.doc ? '<div class="note" style="margin:-2px 0 4px">Start typing and pick it from the list to fill in the rest.</div>' : '')+
-    '<label class="field"><span>Town</span><input id="fa" value="'+esc(d.city)+'" placeholder="Delray Beach"></label>'+
-    '<label class="field"><span>'+ph[1]+'</span><textarea id="fs" placeholder="'+esc(ph[2])+'">'+esc(d.note)+'</textarea></label>'+
-    '<div class="field"><span>Where is it?'+(set ? ' Set.' : '')+'</span><div class="locrow"><button class="locbtn'+(set ? ' set' : '')+'" id="fhere">I\'m here now</button>'+
-      (gm ? '<button class="locbtn'+(set ? ' set' : '')+'" id="fl">'+(set ? 'Move on map' : 'Set on map')+'</button>' : '')+'</div></div>'+
-    '<div class="acts"><button class="btn pri" id="fsave">Save</button></div>',
-    b => {
-      const sync = () => { d.name = $('#fn').value; d.city = $('#fa').value; d.note = $('#fs').value; }, again = () => openStopForm(null, true);
-      b.querySelectorAll('#fk button').forEach(x => x.onclick = () => { sync(); d.kind = x.dataset.k; d.picked = true; again(); });
-      if ($('#fsug')) B.placeSearch({ input: $('#fn'), list: $('#fsug'), key: CFG.mapsKey, near: HOME, onError: msg => toast(msg),
-        onPick: p => { sync(); Object.assign(d, { name: p.name, city: p.town || d.city, lat: p.lat, lon: p.lon, addr: p.address, web: p.web, phone: p.phone });
-          // A new place takes its kind from what Google calls it, unless he already chose one.
-          if (!d.doc && !d.picked) d.kind = p.types.some(t => FOOD_TYPES.includes(t)) ? 'food' : p.types.some(t => STAY_TYPES.includes(t)) ? 'stay' : /\bdiscs?\b/i.test(p.name) ? 'shop' : 'other';
-          toast('Found it. Location set'); again(); } });
-      if (gm) $('#fl').onclick = () => { sync(); startPick(); };
-      $('#fhere').onclick = () => {
-        sync();
-        if (!navigator.geolocation) return toast('Location isn\'t available');
-        $('#fhere').textContent = 'Finding you…';
-        navigator.geolocation.getCurrentPosition(pos => { d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5); d.addr = ''; toast('Location set'); again(); },
-          () => { toast('Couldn\'t get your location'); again(); }, { enableHighAccuracy: true, timeout: 15000 });
-      };
-      $('#fsave').onclick = () => {
-        sync();
-        if (!d.name.trim()) return toast('Give it a name');
-        if (d.lat == null) return toast('Set where it is first');
-        const id = store.put('courses', d.doc, { kind: d.kind, name: d.name.trim(), city: d.city.trim(), note: d.note.trim(), holes: 0, lat: d.lat, lon: d.lon, addr: d.addr || '', web: d.web || '', phone: d.phone || '' });
-        if (id){ toast(d.doc ? 'Saved' : 'Added to the map'); draft = null; B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openStop('p_'+id, true), 450); }
-      };
-    });
+  B.placeForm({ title: draft.doc ? 'Edit place' : 'Add a place', ph: 'Name or address', d: draft, key: CFG.mapsKey, near: HOME, map: !!gm, toMap: startPick,
+    // A new place takes its kind from what Google calls it, unless he already chose one.
+    onPick(p, d){ Object.assign(d, { city: p.town || d.city, web: p.web, phone: p.phone });
+      if (!d.doc && !d.chose) d.kind = p.types.some(t => FOOD_TYPES.includes(t)) ? 'food' : p.types.some(t => STAY_TYPES.includes(t)) ? 'stay' : /\bdiscs?\b/i.test(p.name) ? 'shop' : 'other'; },
+    changed(f, F){ if (f === 'kind') F.d.chose = true; },
+    rows(d){ const near = d.lat == null ? null : allCourses().map(c => [miles(d, c), c]).sort((a, b) => a[0] - b[0])[0];
+      return B.pickRow('kind', 'Type', Object.keys(STOPS).map(k => [k, STOPS[k].t, ICO[STOPS[k].i]]), d.kind)+B.textRow('city', 'Town', d.city, 'Delray Beach', { max: 80, cap: 'words' })+
+        (near && near[0] < 60 ? B.row('Closest course', esc(near[1].short || near[1].name)) : '')+B.textRow('note', 'Note', d.note, STOPS[d.kind].ph, { multi: true, max: 600 }); },
+    save(d, btn){ const id = store.put('courses', d.doc, { kind: d.kind, name: d.name.trim(), city: d.city.trim(), note: d.note.trim(), holes: 0, lat: d.lat, lon: d.lon, addr: d.addr || '', web: d.web || '', phone: d.phone || '' });
+      if (id) afterSave(btn, 'p_'+id, () => openStop('p_'+id, true)); } });
 }
 function startPick(){
   B.sheet.close(); B.tabs.go('mapview');
-  picking = true;
-  $('#pick').classList.add('on'); $('#topbar').style.opacity = 0; $('#mapfoot').style.opacity = 0; $('#topbar').style.pointerEvents = 'none';
+  picking = true; document.body.classList.add('picking'); $('#pick').classList.add('on');
+  B.dock.acts([{ t: 'Cancel', run: () => endPick(false) }, { t: 'Use this spot', pri: true, run: () => endPick(true) }]);
   if (draft.lat != null) gm.setCenter(draft.lat, draft.lon, Math.max(gm.zoom(), 15));
 }
 function endPick(ok){
-  if (ok && gm){ const c = gm.center(); draft.lat = c.lat; draft.lon = c.lon; }
-  picking = false;
-  $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
+  if (ok && gm){ const c = gm.center(); draft.lat = c.lat; draft.lon = c.lon; draft.addr = ''; }
+  quitPick();
   if (draft.stop) openStopForm(null, true); else openCourseForm(null, true);
 }
 // Leaving the map (another tab, or +) drops the pick without saving it.
 function quitPick(){
   if (!picking) return;
-  picking = false;
-  $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
+  picking = false; document.body.classList.remove('picking'); $('#pick').classList.remove('on'); B.dock.show('tabs');
 }
-$('#pickok').onclick = () => endPick(true);
-$('#pickcancel').onclick = () => endPick(false);
 
 /* ---------- plan a round ---------- */
-function courseOptions(sel){
-  const all = allCourses().slice().sort((a,b) => a.drive - b.drive);
-  const opt = c => '<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.name)+' · '+c.drive+' min</option>';
-  const fav = all.filter(isFav), rest = all.filter(c => !isFav(c));
-  return (fav.length ? '<optgroup label="Favorites">'+fav.map(opt).join('')+'</optgroup>' : '') +
-    '<optgroup label="'+(fav.length ? 'Everything else' : 'Closest first')+'">'+rest.map(opt).join('')+'</optgroup>';
-}
+const byPlay = () => allCourses().slice().sort((a, b) => (isFav(b) - isFav(a)) || a.drive - b.drive);
 function openRoundForm(date, course){
-  const first = course || ([...favs][0] && courseById([...favs][0]) ? [...favs][0] : COURSES[0].id);
-  const st = { layout: '' };
-  B.sheet.open('<div class="shead"><h2>Plan a round</h2>'+X+'</div>'+
-    '<label class="field"><span>Where</span><select id="qs">'+courseOptions(first)+'</select></label>'+
-    '<label class="field"><span>When</span><input type="date" id="qd" value="'+(date || nextSaturday())+'"></label>'+
-    '<div id="qwx"></div><div id="qlp"></div>'+
-    '<label class="field"><span>Note (optional)</span><input id="qn" placeholder="With Brooks, tee off at 8"></label>'+
-    '<div class="acts"><button class="btn pri" id="qsave">Save</button></div>',
-    () => {
-      const refresh = () => {
-        const c = courseById($('#qs').value), d = $('#qd').value;
-        if (c && d) windSlot(c.lat, c.lon, d, 'qwx');
-        if (c){ st.layout = ''; $('#qlp').innerHTML = layoutPicker(c, ''); wireLayouts(st); }
-      };
-      refresh(); $('#qs').onchange = refresh; $('#qd').onchange = () => { const c = courseById($('#qs').value); if (c && $('#qd').value) windSlot(c.lat, c.lon, $('#qd').value, 'qwx'); };
-      $('#qsave').onclick = () => {
-        const c = courseById($('#qs').value), date = $('#qd').value;
-        if (!c || !date) return toast('Pick a course and a day');
-        if (store.put('rounds', null, { course: c.id, courseName: c.name, date, layout: st.layout, note: $('#qn').value.trim(), created: Date.now() })){
-          toast('Added to your rounds'); B.sheet.close();
-          const d = parse(date); calMonth = new Date(d.getFullYear(), d.getMonth(), 1); calSel = date; B.tabs.go('cal');
-        }
-      };
-    });
+  const c0 = courseById(course), d = { course: c0 ? c0.id : '', date: date || nextSaturday(), layout: '', note: '' };
+  const tees = c => (c && c.layouts || []).length > 1 ? B.pickRow('layout', 'Tees', c.layouts.map(l => [l.n, l.n]), d.layout, 'Any') : '';
+  B.findForm({ title: 'Plan a round', ph: 'Which course?', d, value: c0 ? c0.name : '', picked: !!c0,
+    search: q => { const w = q.toLowerCase(); return byPlay().filter(c => !w || (c.name+' '+c.city).toLowerCase().includes(w)).slice(0, 6).map(c => ({ k: c.id, n: c.name, s: [c.holes && c.holes+' holes', c.city].filter(Boolean).join(', '), right: driveText(c.drive), icon: ICO[isFav(c) ? 'Star' : 'Courses'] })); },
+    pick: k => { d.course = k; d.layout = ''; },
+    rows: () => '<label class="rowf"><span>Day</span><input type="date" id="qd" value="'+esc(d.date)+'" min="'+TODAY+'"></label>'+tees(courseById(d.course))+B.textRow('note', 'Note', d.note, 'With Brooks, tee off at 8', { max: 200 })+'<div id="qwx"></div>',
+    wire(rest, F){ if (!F.picked) return; const c = courseById(d.course), wx = () => { if (c && d.date) windSlot(c.lat, c.lon, d.date, 'qwx'); }; rest.querySelector('#qd').onchange = e => { d.date = e.target.value; wx(); F.mark(); }; wx(); },
+    ready: (d, F) => !F.picked || !d.course ? 'Pick a course first' : !d.date ? 'Pick a day first' : '',
+    save(d, btn){ const c = courseById(d.course);
+      if (!store.put('rounds', null, { course: c.id, courseName: c.name, date: d.date, layout: d.layout, note: d.note.trim(), created: Date.now() })) return;
+      B.saved(btn, () => { B.sheet.close(); const t = parse(d.date); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); calSel = d.date; calMode = 'cal'; B.tabs.go('cal'); toast(fmtDay(d.date)+' at '+(c.short || c.name)); }); } });
 }
 
 /* ---------- rounds tab: wind this week + calendar ---------- */
@@ -690,15 +590,15 @@ function openEvent(id){
   const mineR = playing().find(r => r.ev === e.id), over = (e.end || e.start) < TODAY;
   const where = e.venue ? esc(e.venue)+', '+esc(e.city) : c && e.course ? esc(c.name)+', '+esc(c.city) : esc(e.city);
   const lat = e.lat || (c && c.lat), lon = e.lon || (c && c.lon);
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(e.name)+'</h2><div class="meta">'+evRange(e)+(TIER[e.tier] ? ' · '+TIER[e.tier] : e.cls === 'Local' ? ' · Local event' : '')+'</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><h2>'+esc(e.name)+'</h2><div class="meta">'+evRange(e)+(TIER[e.tier] ? ', '+TIER[e.tier] : e.cls === 'Local' ? ', local event' : '')+'</div>'+X+'</div>'+
     '<div class="evfacts"><div><b>'+driveText(e.drive)+'</b><span>drive</span></div>'+(e.players ? '<div><b>'+e.players+'</b><span>signed up</span></div>' : '')+(e.format ? '<div><b>'+esc(e.format)+'</b><span>format</span></div>' : '')+'</div>'+
     '<p class="p">'+where+'.'+(!e.course && c ? ' Nearest course in the app: '+esc(c.name)+'.' : '')+'</p>'+
     (lat && e.start <= ymd(new Date(Date.now() + 15*864e5)) && !over ? '<div class="mlabel">Wind that day</div><div id="ewx"></div>' : '')+
     (mineR && mineR.place ? '<div class="resline">You finished <b>'+ord(mineR.place)+'</b>'+(mineR.field ? ' of '+mineR.field : '')+(mineR.div ? ' in '+esc(mineR.div) : '')+(mineR.score ? ' · '+esc(mineR.score) : '')+'</div>' : '')+
-    '<div class="acts">'+(over ? '<button class="btn pri" id="eres">'+(mineR && mineR.place ? 'Edit my result' : 'Log my result')+'</button>'
-      : '<button class="btn '+(mineR ? '' : 'pri')+'" id="ego">'+(mineR ? 'Not playing' : 'I\'m playing')+'</button><a class="btn'+(mineR ? ' pri' : '')+'" href="'+esc(e.url)+'" target="_blank" rel="noopener">Sign up</a>')+'</div>'+
-    '<div class="acts">'+(e.pdgaUrl && e.pdgaUrl !== e.url ? '<a class="btn" href="'+esc(e.pdgaUrl)+'" target="_blank" rel="noopener">PDGA page</a>' : '')+
-      (lat ? '<a class="btn" href="'+B.directions(lat, lon, e.venue ? e.venue+', '+e.city+', FL' : null)+'" target="_blank" rel="noopener">Directions</a>' : '')+'</div>',
+    '<div class="rows">'+(lat ? '<a class="rowb" href="'+B.directions(lat, lon, e.venue ? e.venue+', '+e.city+', FL' : null)+'" target="_blank" rel="noopener">'+ICO.Go+'<span><b>Directions</b></span></a>' : '')+
+      (e.pdgaUrl && e.pdgaUrl !== e.url ? '<a class="rowb" href="'+esc(e.pdgaUrl)+'" target="_blank" rel="noopener">'+ICO.Web+'<span><b>PDGA page</b></span></a>' : '')+'</div>'+
+    '<div class="acts dk">'+(over ? '<button class="btn pri" id="eres">'+(mineR && mineR.place ? 'Edit my result' : 'Log my result')+'</button>'
+      : '<button class="btn '+(mineR ? '' : 'pri')+'" id="ego">'+(mineR ? 'Not playing' : 'I\'m playing')+'</button><a class="btn'+(mineR ? ' pri' : '')+'" href="'+esc(e.url)+'" target="_blank" rel="noopener">Sign up</a>')+'</div>',
     () => {
       if ($('#ewx')) windSlot(lat, lon, e.start, 'ewx');
       const go = $('#ego'); if (go) go.onclick = () => {
@@ -711,12 +611,10 @@ function openEvent(id){
 }
 const ord = n => n + (['th','st','nd','rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
 function openResultForm(e, r){
-  B.sheet.open('<div class="shead"><h2>How did it go?</h2>'+X+'</div><div class="meta" style="margin:-6px 0 12px">'+esc(e.name)+'</div>'+
-    '<div class="frow"><label class="field"><span>Place</span><input id="xp" inputmode="numeric" placeholder="3" value="'+(r && r.place || '')+'"></label>'+
-    '<label class="field"><span>Out of</span><input id="xf" inputmode="numeric" placeholder="24" value="'+(r && r.field || '')+'"></label></div>'+
-    '<div class="frow"><label class="field"><span>Division</span><input id="xd" placeholder="MA50" maxlength="30" value="'+esc(r && r.div || '')+'"></label>'+
-    '<label class="field"><span>Score vs par</span><input id="xs" placeholder="-4" maxlength="12" value="'+esc(r && r.score || '')+'"></label></div>'+
-    '<div class="acts"><button class="btn pri" id="xsave">Save</button></div>', b => {
+  const line = (id, t, ph, v, x) => '<label class="rowf"><span>'+t+'</span><input class="rin" id="'+id+'" placeholder="'+ph+'" value="'+esc(v || '')+'" '+(x || '')+'></label>';
+  B.sheet.open('<div class="shead"><h2>How did it go?</h2><div class="meta">'+esc(e.name)+'</div>'+X+'</div>'+
+    line('xp', 'You finished', '3', r && r.place, 'inputmode="numeric"')+line('xf', 'Out of', '24', r && r.field, 'inputmode="numeric"')+line('xd', 'Division', 'MA50', r && r.div, 'maxlength="30" autocapitalize="characters"')+line('xs', 'Score against par', '-4', r && r.score, 'maxlength="12"')+
+    '<div class="acts dk"><button class="btn" data-close style="flex:.6">Cancel</button><button class="btn pri" id="xsave">Save</button></div>', b => {
       b.querySelector('#xsave').onclick = () => {
         const place = parseInt(b.querySelector('#xp').value, 10) || null, field = parseInt(b.querySelector('#xf').value, 10) || null;
         const f = { place, field, div: b.querySelector('#xd').value.trim(), score: b.querySelector('#xs').value.trim(), done: true };
@@ -771,15 +669,15 @@ function startScore(c){
   if (r && r.card) return openCard(r.doc);
   let friends = []; try { friends = JSON.parse(localStorage.getItem(PKEY)) || []; } catch(e){}
   const nine = (c.holes || 18) === 9;
-  B.sheet.open('<div class="shead"><h2>Who\'s playing?</h2>'+X+'</div>'+
-    '<div class="who"><div class="me">You</div>'+[0,1,2].map(k => '<input id="pl'+k+'" placeholder="Friend '+(k+1)+' (optional)" maxlength="20" autocapitalize="words" value="'+esc(friends[k] || '')+'">').join('')+'</div>'+
-    '<button class="linkbtn" id="plclr">Just me today</button>'+
-    (nine ? '<div class="field"><span>Holes</span><div class="seg2" id="holes"><button data-n="9" class="on">9</button><button data-n="18">18, twice around</button></div></div>' : '')+
-    '<div class="acts"><button class="btn pri" id="plgo">Tee off</button></div>',
+  B.sheet.open('<div class="shead"><h2>Who\'s playing?</h2><div class="meta">'+esc(c.name)+'</div>'+X+'</div>'+
+    '<div class="rowf"><span>Player 1</span><b>You</b></div>'+[0,1,2].map(k => '<label class="rowf"><span>Player '+(k + 2)+'</span><input class="rin" id="pl'+k+'" placeholder="Add a friend" maxlength="20" autocapitalize="words" autocomplete="off" value="'+esc(friends[k] || '')+'"></label>').join('')+
+    (friends.length ? '<button class="rowb" id="plclr"><span><b>Just me today</b></span></button>' : '')+
+    (nine ? B.pickRow('n', 'Holes', [['9', '9'], ['18', '18, twice around']], '9') : '')+
+    '<div class="acts dk"><button class="btn" data-close style="flex:.6">Cancel</button><button class="btn pri" id="plgo">Tee off</button></div>',
     b => {
       let n = c.holes || 18;
-      b.querySelectorAll('#holes button').forEach(x => x.onclick = () => { n = +x.dataset.n; b.querySelectorAll('#holes button').forEach(y => y.classList.toggle('on', y === x)); });
-      b.querySelector('#plclr').onclick = () => [0,1,2].forEach(k => b.querySelector('#pl'+k).value = '');
+      const hs = $('#sbody .opts'); if (hs) hs.addEventListener('choose', e => { n = +e.detail.k; });
+      const clr = b.querySelector('#plclr'); if (clr) clr.onclick = () => [0,1,2].forEach(k => b.querySelector('#pl'+k).value = '');
       b.querySelector('#plgo').onclick = () => {
         const names = [0,1,2].map(k => b.querySelector('#pl'+k).value.trim()).filter(Boolean);
         if (names.length) try { localStorage.setItem(PKEY, JSON.stringify(names)); } catch(e){}
@@ -811,7 +709,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function paintLive(){
   const el = $('#livepill'), r = rounds.find(x => x.card && !x.done && x.date === TODAY); el.style.display = r ? '' : 'none'; if (!r) return;
   const c = courseById(r.course), i = r.card.s.findIndex(x => !x), t = cardTotals(r.card);
-  el.innerHTML = '<span class="ni w2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M6 4h11l-2.5 4L17 12H6"/></svg></span><span><b>Back to your round</b>'+esc(c ? c.short || c.name : r.courseName)+(i < 0 ? ', ready to finish' : ', hole '+(i + 1))+(t.played ? ', '+(t.rel ? relText(t.rel) : 'even') : '')+'</span>';
+  el.innerHTML = ICO.Score+'<span><b>Back to your round</b>'+esc(c ? c.short || c.name : r.courseName)+(i < 0 ? ', ready to finish' : ', hole '+(i + 1))+(t.played ? ', '+(t.rel ? relText(t.rel) : 'even') : '')+'</span>';
   el.onclick = () => openCard(r.doc);
 }
 let cardHole = 0;
@@ -821,59 +719,31 @@ function openCard(doc, hole){
   const c = courseById(r.course), card = r.card, n = card.s.length;
   if (hole == null) hole = Math.max(0, card.s.findIndex(x => !x)); if (hole < 0) hole = 0;
   cardHole = Math.min(hole, n - 1);
-  const save = () => store.put('rounds', doc, { card: copyCard(card), score: relText(cardTotals(card).rel) });
-  const nav = i => '<div class="acts"><button class="btn" id="scprev"'+(i ? '' : ' disabled')+'>Back</button>'+
-      (i < n - 1 ? '<button class="btn pri" id="scnext">Next hole</button>' : '<button class="btn pri" id="scdone">Finish round</button>')+'</div>';
-  const strip = i => '<div class="sc-strip">'+card.s.map((y, j) => '<button data-h="'+j+'" class="'+scoreCls(y, card.par[j])+(j === i ? ' on' : '')+'">'+(j + 1)+'</button>').join('')+'</div>';
-  const wire = i => {
-    $('#scpar').onclick = () => { card.par[i] = card.par[i] >= 5 ? 3 : card.par[i] + 1; save(); draw(); };
-    $$('#sc .sc-strip button').forEach(b => b.onclick = () => { cardHole = +b.dataset.h; draw(); });
-    const pv = $('#scprev'); if (pv) pv.onclick = () => { cardHole = Math.max(0, i - 1); draw(); };
-    const nx = $('#scnext'); if (nx) nx.onclick = () => { cardHole = i + 1; draw(); };
-    const dn = $('#scdone'); if (dn) dn.onclick = () => finishCard(doc, c);
-    const on = $('#sc .sc-strip button.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const save = () => store.put('rounds', doc, { card: copyCard(card), score: relText(cardTotals(card).rel) }), me = card.p ? card.p.map((_, k) => k) : [0];
+  // One grid for the whole round: the score where he has one, the hole number where he doesn't. Tap any hole to go there.
+  const grid = i => '<div class="card9">'+card.s.map((y, j) => '<button data-h="'+j+'" class="'+scoreCls(y, card.par[j])+(j === i ? ' now' : '')+'" aria-label="Hole '+(j + 1)+(y ? ', '+y : '')+'"><small>'+(j + 1)+'</small>'+(y || '')+'</button>').join('')+'</div>';
+  const step = (a, i, d, p) => Math.max(1, Math.min(15, (a[i] || p) + d));
+  const say = (x, p) => ({ ace:'Ace!', birdie: x - p <= -2 ? 'Eagle!' : 'Birdie', par:'Par', bogey:'Bogey', double: '+' + (x - p) })[scoreCls(x, p)];
+  const cheer = (x, p) => { const k = scoreCls(x, p); if (k === 'ace') celebrate('ACE!', 40); else if (k === 'birdie') x - p <= -2 ? celebrate('Eagle!', 18) : chime(1); };
+  const go = j => { cardHole = j; draw(true); };
+  // The number on screen is the score: moving on keeps it, so a par is one tap.
+  const next = () => { const i = cardHole, p = card.par[i]; me.forEach(k => { const a = throwsOf(card, k); if (!a[i]) a[i] = p; }); save(); cheer(card.s[i], p); if (i < n - 1) go(i + 1); else finishCard(doc, c); };
+  const draw = fresh => {
+    const i = cardHole, p = card.par[i], x = card.s[i], t = cardTotals(card), v = x || p;
+    $('#sc').innerHTML = '<div class="sctop"><div class="h">'+(i + 1)+'</div><div class="r"><b>'+relText(t.rel)+'</b>'+(t.played ? 'through '+t.played : 'Let\'s go')+'<button id="scpar" aria-label="Par '+p+'. Tap to change">Par '+p+'</button></div></div>'+
+      (card.p ? '<div class="crew">'+card.p.map((nm, k) => { const y = throwsOf(card, k)[i], q = totalsOf(card, k); return '<div class="grow"><div class="gname"><b>'+esc(nm)+'</b><small>'+(q.played ? relText(q.rel) : 'even')+'</small></div><button class="gb" data-k="'+k+'" data-d="-1" aria-label="One less for '+esc(nm)+'">−</button><span class="gn '+(y ? scoreCls(y, p) : 'idle')+'">'+(y || p)+'</span><button class="gb" data-k="'+k+'" data-d="1" aria-label="One more for '+esc(nm)+'">+</button></div>'; }).join('')+'</div>'
+        : '<div class="word '+(x ? scoreCls(x, p) : 'idle')+'" id="scword"><span>'+say(v, p)+'</span></div>')+grid(i);
+    if (fresh && !B.calm()) $('#sc .h').animate([{ transform:'translateX(70px)', opacity:0 }, { transform:'none', opacity:1 }], { duration:420, easing:'cubic-bezier(.16,1,.3,1)' });
+    const last = i === n - 1, nx = last ? 'Finish' : 'Next hole';
+    $('#scpar').onclick = () => { card.par[i] = p >= 5 ? 3 : p + 1; save(); draw(); };
+    $$('#sc .card9 button').forEach(b => b.onclick = () => go(+b.dataset.h));
+    $$('#sc .gb').forEach(b => b.onclick = () => { const a = throwsOf(card, +b.dataset.k); a[i] = step(a, i, +b.dataset.d, p); save(); draw(); });
+    if (card.p){ const b = $('#scgo'); if (b){ b.textContent = nx; b.onclick = next; } const k = $('#scback'); if (k){ k.disabled = !i; k.onclick = () => go(i - 1); } return; }
+    flip($('#scflap .flap'), v); $('#scnext').textContent = nx; $('#scnext').onclick = next;
+    $('#scm').onclick = () => { card.s[i] = step(card.s, i, -1, p); save(); draw(); }; $('#scp').onclick = () => { card.s[i] = step(card.s, i, 1, p); save(); draw(); };
   };
-  const cheer = (x, p) => { const cls = scoreCls(x, p); if (cls === 'ace') celebrate('ACE!', 40); else if (cls === 'birdie') celebrate(x - p <= -2 ? 'Eagle!' : 'Birdie!', 18); };
-  const step = (before, d, p) => Math.max(1, Math.min(15, (before || (d > 0 ? p - 1 : p + 1)) + d));
-  // With friends: every player on one screen, a row each.
-  const drawGroup = () => {
-    const i = cardHole, p = card.par[i];
-    $('#sc').innerHTML =
-      '<div class="sc-top"><div><div class="sc-hole">Hole '+(i + 1)+'<small> of '+n+'</small></div>'+
-      '<button class="sc-par" id="scpar">Par '+p+'</button></div></div>'+
-      '<div class="grp-rows">'+card.p.map((nm, k) => { const x = throwsOf(card, k)[i], t = totalsOf(card, k);
-        return '<div class="grow"><div class="gname"><b>'+esc(nm)+'</b><small>'+(t.played ? relText(t.rel) : 'even')+'</small></div>'+
-          '<button class="gb" data-k="'+k+'" data-d="-1" aria-label="One less for '+esc(nm)+'">−</button>'+
-          '<span class="gn '+scoreCls(x, p)+'">'+(x || '–')+'</span>'+
-          '<button class="gb plus" data-k="'+k+'" data-d="1" aria-label="One more for '+esc(nm)+'">+</button>'+
-          '<button class="gpar" data-k="'+k+'">Par</button></div>'; }).join('')+'</div>'+
-      strip(i) + nav(i);
-    $$('#sc .gb').forEach(b => b.onclick = () => { const k = +b.dataset.k, a = throwsOf(card, k); a[i] = step(a[i], +b.dataset.d, p); save(); draw(); if (+b.dataset.d < 0 || k === 0) cheer(a[i], p); });
-    $$('#sc .gpar').forEach(b => b.onclick = () => { throwsOf(card, +b.dataset.k)[i] = p; save(); draw(); });
-    wire(i);
-  };
-  const draw = () => {
-    if (card.p) return drawGroup();
-    const i = cardHole, x = card.s[i], p = card.par[i], t = cardTotals(card);
-    const word = x ? ({ ace:'Ace!', birdie: x - p <= -2 ? 'Eagle' : 'Birdie', par:'Par', bogey:'Bogey', double: '+' + (x - p) })[scoreCls(x, p)] : 'Tap + to score';
-    $('#sc').innerHTML =
-      '<div class="sc-top"><div><div class="sc-hole">Hole '+(i + 1)+'<small> of '+n+'</small></div>'+
-      '<button class="sc-par" id="scpar">Par '+p+'</button></div>'+
-      '<div class="sc-tot"><b>'+relText(t.rel)+'</b><span>'+(t.played ? 'through '+t.played : 'let\'s go')+'</span></div></div>'+
-      '<div class="sc-main"><button class="sc-btn" id="scm" aria-label="One less">−</button>'+
-      '<div class="sc-num '+scoreCls(x, p)+'"><span id="scn">'+(x || '–')+'</span><small>'+word+'</small></div>'+
-      '<button class="sc-btn plus" id="scp" aria-label="One more">+</button></div>'+
-      '<div class="sc-quick"><button class="chipbtn" id="scpq">Par '+p+'</button><button class="chipbtn" id="scbq">Birdie '+(p - 1)+'</button><button class="chipbtn" id="scoq">Bogey '+(p + 1)+'</button></div>'+
-      strip(i) + nav(i);
-    const set = v => { card.s[i] = v; save(); draw(); cheer(v, p); };
-    $('#scm').onclick = () => set(step(card.s[i], -1, p));
-    $('#scp').onclick = () => set(step(card.s[i], 1, p));
-    $('#scpq').onclick = () => set(p);
-    $('#scbq').onclick = () => set(p - 1);
-    $('#scoq').onclick = () => set(p + 1);
-    wire(i);
-  };
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ' · '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div></div>'+X+'</div><div id="sc"></div>', () => { draw(); stayAwake(); });
+  B.sheet.open('<div class="shead"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ', '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div>'+X+'</div><div id="sc"></div>'+(card.p ? '<div class="acts dk"><button class="btn" id="scback" style="flex:.6">Back</button><button class="btn pri" id="scgo">Next hole</button></div>' : ''), () => { draw(true); stayAwake(); }, { tall: true });
+  if (!card.p) B.dock.show('score');
 }
 function finishCard(doc, c, fill){
   const rec = store.get('rounds', doc); if (!rec) return;
@@ -884,8 +754,8 @@ function finishCard(doc, c, fill){
     const list = empty.map(i => i + 1).join(', ');
     B.sheet.open('<div class="shead"><h2>'+(empty.length === 1 ? 'Hole '+list+' has' : empty.length+' holes have')+' no score</h2>'+X+'</div>'+
       '<p class="p">'+(empty.length > 1 ? 'Holes '+list+'. ' : '')+'Count them as par, or leave them out of the total?</p>'+
-      '<div class="acts"><button class="btn" id="fback">Back to the card</button></div>'+
-      '<div class="acts"><button class="btn" id="fout">Leave them out</button><button class="btn pri" id="fpar">Count as par</button></div>', b => {
+      '<button class="rowb" id="fback">'+ICO.Score+'<span><b>Back to the card</b></span></button>'+
+      '<div class="acts dk"><button class="btn" id="fout">Leave out</button><button class="btn pri" id="fpar">Count as par</button></div>', b => {
         b.querySelector('#fback').onclick = () => openCard(doc, empty[0]);
         b.querySelector('#fout').onclick = () => finishCard(doc, c, false);
         b.querySelector('#fpar').onclick = () => finishCard(doc, c, true);
@@ -931,14 +801,13 @@ function celebrate(text, n){
 function openRound(doc){
   const r = rounds.find(x => x.doc === doc); if (!r) return;
   const c = courseById(r.course), done = r.date <= TODAY;
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date, true)+(r.layout?' · '+esc(r.layout):'')+'</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date, true)+(r.layout?', '+esc(r.layout):'')+'</div>'+X+'</div>'+
     (r.note ? '<p class="p">'+esc(r.note)+'</p>' : '')+
     (c && r.date >= TODAY ? '<div id="rwx"></div>' : '')+
     (r.card ? cardSummary(r) : '')+
-    (done && c ? '<div class="acts"><button class="btn pri" id="rcard">'+(r.card ? (r.done ? 'Open scorecard' : 'Keep scoring') : 'Keep score hole by hole')+'</button></div>' : '')+
-    (done && !r.card ? '<label class="field"><span>Or just the total (optional)</span><div class="score"><input id="rsc" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn pri" id="rss" style="flex:none;width:auto;padding:0 18px">Save</button></div></label>' : '')+
-    '<div class="acts">'+(c?'<button class="btn" id="rshow">Show on map</button><button class="btn" id="rcar">'+CAR+'Send to Tesla</button>':'')+'</div>'+
-    '<div class="acts"><button class="btn warn" id="rdel">Remove</button></div>',
+    (done && !r.card ? '<div class="rowf"><span>Just the total</span><input class="rin" id="rsc" aria-label="Total score" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn small" id="rss">Save</button></div>' : '')+
+    '<div class="rows">'+(c ? rowb('rshow', 'Place', 'Show on the map')+rowb('rcar', 'Car', 'Send to Tesla') : '')+rowb('rdel', 'Trash', 'Remove', '', 'warn')+'</div>'+
+    (c ? '<div class="acts dk"><a class="btn'+(done ? '' : ' pri')+'" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a>'+(done ? '<button class="btn pri" id="rcard">'+(r.card ? (r.done ? 'Scorecard' : 'Keep scoring') : 'Keep score')+'</button>' : '')+'</div>' : ''),
     () => {
       if (c && r.date >= TODAY) windSlot(c.lat, c.lon, r.date, 'rwx');
       const sh = $('#rshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
@@ -1039,7 +908,6 @@ function renderCareer(){
   const s = careerStats(), lv = levelOf(s.xp), lo = LEVEL_XP(lv), hi = LEVEL_XP(lv + 1), pct = Math.round((s.xp - lo) / (hi - lo) * 100);
   const got = new Set(earned(s));
   const bestRel = s.scored.length ? Math.min(...s.scored.filter(r => r.card.s.every(Boolean)).map(r => cardTotals(r.card).rel)) : null;
-  const R = 46, C = 2 * Math.PI * R;
   // Friends: head to head on shared cards this year.
   const yr = String(NOW.getFullYear()), h2h = {};
   s.scored.filter(r => r.card.p && r.date.startsWith(yr)).forEach(r => {
@@ -1055,11 +923,9 @@ function renderCareer(){
   el.innerHTML =
     '<div class="phead"><div><h1>Career</h1><div class="meta">'+(pdgaNum ? 'PDGA #'+esc(pdgaNum) : 'Every round adds up')+'</div></div>'+
       '<button class="round" id="backup" aria-label="Backup and sharing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></button></div>'+
-    '<div class="lvcard"><svg class="ring" viewBox="0 0 110 110"><circle cx="55" cy="55" r="'+R+'" class="tr"/><circle cx="55" cy="55" r="'+R+'" class="fg" style="stroke-dasharray:'+C.toFixed(1)+';stroke-dashoffset:'+(C * (1 - pct / 100)).toFixed(1)+'"/></svg>'+
-      '<div class="lvn"><span>Level</span><b data-count="'+lv+'">'+lv+'</b></div>'+
-      '<div class="lvtx"><b>'+titleOf(lv)+'</b><span><em data-count="'+s.xp+'">'+s.xp.toLocaleString()+'</em> XP</span><div class="bar"><i style="width:'+pct+'%"></i></div><small>'+(hi - s.xp).toLocaleString()+' XP to level '+(lv + 1)+'</small></div></div>'+
-    '<div class="stats">'+[[s.scored.length,'Rounds'],[s.courses,'Courses'],[bestRel == null ? '–' : relText(bestRel),'Best'],[s.birdies + s.eagles,'Birdies'],[s.aces,'Aces']]
-      .map(([v, t]) => '<div><b>'+v+'</b><span>'+t+'</span></div>').join('')+'</div>'+
+    '<div class="lvl"><div class="lvr"><div class="n" data-count="'+lv+'">'+lv+'</div><div class="lvt">'+titleOf(lv)+'<small>'+(hi - s.xp).toLocaleString()+' XP to level '+(lv + 1)+'</small></div></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
+    '<div class="big">'+[[s.scored.length,'Rounds'],[s.courses,'Courses'],[s.birdies + s.eagles,'Birdies'],[bestRel == null ? '–' : relText(bestRel),'Best round'],[s.aces,'Aces'],[s.xp,'XP']]
+      .map(([v, t]) => '<div><b'+(typeof v === 'number' ? ' data-count="'+v+'"' : '')+'>'+(typeof v === 'number' ? v.toLocaleString() : v)+'</b>'+t+'</div>').join('')+'</div>'+
     '<div class="sec"><h3>Tournaments</h3>'+(s.tours.length ? '<div class="list">'+s.tours.map(t =>
       '<button class="row tour" '+(t.doc ? 'data-tr="'+esc(t.doc)+'"' : 'data-url="'+esc(t.url || '')+'"')+'><span class="plc'+(t.place && t.place <= 3 ? ' p'+t.place : '')+'">'+(t.place ? ord(t.place) : '–')+'</span>'+
       '<span class="tx"><span class="t">'+esc(t.name)+'</span><br><span class="s">'+[t.field ? 'of '+t.field : '', t.div, t.score, t.rating ? 'rated '+t.rating : ''].filter(Boolean).map(esc).join(' · ')+'</span></span><span class="dt">'+fmtDay(t.date)+'</span></button>').join('')+'</div>'
@@ -1071,7 +937,7 @@ function renderCareer(){
       '<div class="row"><span class="tx"><span class="t">vs '+esc(e.nm)+'</span><br><span class="s">'+(e.w + e.l + e.t)+' rounds together</span></span><span class="h2h"><b>'+e.w+'</b>–'+e.l+(e.t ? '–'+e.t : '')+'</span></div>').join('')+'</div></div>' : '')+
     (pbs.length ? '<div class="sec"><h3>Best at each course</h3><div class="list">'+pbs.map(p => '<button class="row" data-round="'+esc(p.r.doc)+'"><span class="tx"><span class="t">'+esc(p.name)+'</span><br><span class="s">'+p.n+' round'+(p.n === 1 ? '' : 's')+' · best '+fmtDay(p.r.date)+'</span></span><span class="pb">'+relText(cardTotals(p.r.card).rel)+'</span></button>').join('')+'</div></div>' : '')+
     (played.length ? '<div class="sec"><h3>Recent rounds</h3><div class="list">'+played.map(roundRow).join('')+'</div></div>' : '')+
-    '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="carsend" style="color:var(--pri);font-weight:600">Backup and sharing</button></div>';
+    '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="carsend" class="linkbtn">Backup and sharing</button></div>';
   el.querySelector('#backup').onclick = openData;
   el.querySelector('#carsend').onclick = openData;
   el.querySelector('#findev').onclick = () => { calMode = 'events'; B.tabs.go('cal'); };
@@ -1088,7 +954,7 @@ function openData(){
   const nf = store.count('favs'), np = stops.length, nc = store.count('courses') - np, nr = store.count('rounds');
   const parts = [nf && nf+' favorite'+(nf>1?'s':''), nc && nc+' course'+(nc>1?'s':''), np && np+' place'+(np>1?'s':''), nr && nr+' round'+(nr>1?'s':'')].filter(Boolean);
   const what = parts.length > 1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Backup</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><h2>Backup</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
     '<p class="p">This makes one file with your favorites, the courses and places you\'ve added and your rounds. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
@@ -1121,7 +987,7 @@ const KINDS = [['driver','Distance drivers'],['fairway','Fairway drivers'],['mid
 const DCOLORS = ['#E8682A','#F3C14B','#2F6B45','#8FA86A','#2E5E8E','#7B5EA7','#D94F70','#F2F0EA','#2B2B2B'];
 let bagView = 'bag';
 const myDiscs = () => store.all('discs').filter(d => d && d.name);
-const fnum = n => (Math.round(n * 10) / 10).toString();
+const fnum = n => (Math.round((+n || 0) * 10) / 10).toString();
 const kindOf = d => d.kind || (d.speed >= 10 ? 'driver' : d.speed >= 6 ? 'fairway' : d.speed >= 4 ? 'midrange' : 'putter');
 function buyUrl(d){
   const hit = DISCS.find(x => x.m.toLowerCase() === String(d.name).toLowerCase() && (!d.brand || x.b.toLowerCase() === String(d.brand).toLowerCase()));
@@ -1144,13 +1010,12 @@ function flightSvg(d, big){
     '<circle cx="'+p3[0]+'" cy="'+p3[1]+'" r="'+(big?5:2.6)+'" fill="'+(col === '#F2F0EA' ? 'var(--muted)' : col)+'"/></svg>';
 }
 const discDot = (d, size) => '<span class="ddot" style="width:'+size+'px;height:'+size+'px;background:'+(d.color || 'var(--pri)')+'"></span>';
-const nums = d => '<span class="nums"><b>'+fnum(d.speed)+'</b><b>'+fnum(d.glide)+'</b><b>'+fnum(d.turn)+'</b><b>'+fnum(d.fade)+'</b></span>';
 function renderBag(){
   const el = $('#bag'); if (!el) return;
   const all = myDiscs(), inBag = all.filter(d => d.inBag !== false), shelf = all.filter(d => d.inBag === false);
   const list = bagView === 'bag' ? inBag : shelf;
-  const row = d => '<button class="drow" data-id="'+esc(d.id)+'">'+discDot(d, 34)+
-    '<span class="tx"><span class="t">'+esc(d.name)+'</span><br><span class="s">'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(' · '))+'</span>'+nums(d)+'</span>'+flightSvg(d)+'</button>';
+  const row = d => '<button class="drow" data-id="'+esc(d.id)+'">'+discDot(d, 62)+
+    '<span class="tx"><b>'+esc(d.name)+'</b><span class="fnums">'+[d.speed, d.glide, d.turn, d.fade].map(fnum).join(' / ')+'</span><small>'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(', '))+'</small></span>'+flightSvg(d)+'</button>';
   const groups = KINDS.map(([k, t]) => { const xs = list.filter(d => kindOf(d) === k).sort((a, b) => b.speed - a.speed || a.name.localeCompare(b.name)); return xs.length ? '<div class="grp">'+t+' <span class="cnt">'+xs.length+'</span></div><div class="list">'+xs.map(row).join('')+'</div>' : ''; }).join('');
   el.innerHTML = '<div class="phead"><div><h1>Your bag</h1><div class="meta">'+(inBag.length ? inBag.length+' disc'+(inBag.length===1?'':'s')+' in the bag'+(shelf.length ? ', '+shelf.length+' on the shelf' : '') : 'Every disc you throw, and how it flies')+'</div></div>'+
     '<button class="btn pri sm" id="adddisc">+ Disc</button></div>'+
@@ -1166,15 +1031,14 @@ function renderBag(){
 }
 function openDisc(id){
   const d = store.get('discs', id); if (!d) return;
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(d.name)+'</h2><div class="meta">'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(' · ') || ({driver:'Distance driver',fairway:'Fairway driver',midrange:'Midrange',putter:'Putter'})[kindOf(d)])+'</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><h2>'+esc(d.name)+'</h2><div class="meta">'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(', ') || ({driver:'Distance driver',fairway:'Fairway driver',midrange:'Midrange',putter:'Putter'})[kindOf(d)])+'</div>'+X+'</div>'+
     '<div class="dhero">'+flightSvg(d, true)+'<div class="dstats">'+
       [['Speed', d.speed], ['Glide', d.glide], ['Turn', d.turn], ['Fade', d.fade]].map(([l, v]) => '<div><b>'+fnum(v)+'</b><span>'+l+'</span></div>').join('')+
       '<p>'+flightWords(d)+'</p></div></div>'+
     (d.note ? '<p class="p">'+esc(d.note)+'</p>' : '')+
-    '<label class="switch"><input type="checkbox" id="dinbag"'+(d.inBag !== false ? ' checked' : '')+'><span>In the bag</span></label>'+
-    '<div class="acts"><a class="btn pri" href="'+buyUrl(d)+'" target="_blank" rel="noopener">Lost it? Buy another on Infinite Discs</a></div>'+
-    '<div class="acts"><button class="btn" id="dedit">Edit</button></div>'+
-    '<div class="acts"><button class="btn danger" id="ddel">Remove</button></div>',
+    '<label class="rowf"><span>In the bag</span><input type="checkbox" class="sw" id="dinbag"'+(d.inBag !== false ? ' checked' : '')+'></label>'+
+    '<div class="rows"><a class="rowb" href="'+buyUrl(d)+'" target="_blank" rel="noopener">'+ICO.Shop+'<span><b>Lost it? Buy another</b><small>Opens Infinite Discs</small></span></a>'+rowb('ddel', 'Trash', 'Remove', '', 'warn')+'</div>'+
+    '<div class="acts dk"><button class="btn pri" id="dedit">Edit</button></div>',
     b => {
       b.querySelector('#dinbag').onchange = e => { store.put('discs', id, { inBag: e.target.checked }); toast(e.target.checked ? 'In the bag' : 'On the shelf'); renderBag(); };
       b.querySelector('#dedit').onclick = () => openDiscForm(id);
@@ -1187,69 +1051,51 @@ function flightWords(d){
   const shape = t <= -3 ? 'turns right a lot, good for hyzers that flip flat and for turnovers' : t <= -1.5 ? 'drifts right before it finishes' : f >= 3 ? 'is overstable, fights the wind and hooks left at the end' : f <= 1 && t > -1 ? 'flies straight with a soft finish' : 'flies straight, then fades left';
   return pace + ' that ' + shape + '.';
 }
+const CNAMES = ['Orange','Yellow','Green','Sage','Blue','Purple','Pink','White','Black'];
 function openDiscForm(id){
-  const d = id ? store.get('discs', id) : { color: DCOLORS[0], inBag: true };
-  const st = { color: d.color || DCOLORS[0] };
-  const field = (k, l, v, step) => '<label class="field fnum"><span>'+l+'</span><input type="number" inputmode="decimal" step="'+(step||0.5)+'" id="f'+k+'" value="'+(v ?? '')+'"></label>';
-  B.sheet.open('<div class="shead"><h2>'+(id ? 'Edit disc' : 'Add a disc')+'</h2>'+X+'</div>'+
-    '<label class="field"><span>Which disc?</span><input id="dname" autocomplete="off" placeholder="Start typing, like Destroyer or Buzzz" value="'+esc(d.name || '')+'"></label>'+
-    '<div id="dsug" class="sug"></div>'+
-    '<label class="field"><span>Brand</span><input id="dbrand" value="'+esc(d.brand || '')+'" placeholder="Innova"></label>'+
-    '<div class="grp" style="margin-top:6px">Flight numbers</div><div class="fgrid">'+field('s','Speed',d.speed)+field('g','Glide',d.glide)+field('t','Turn',d.turn)+field('f','Fade',d.fade)+'</div>'+
-    '<div id="dprev" class="dprev"></div>'+
-    '<div class="fgrid two"><label class="field"><span>Plastic</span><input id="dplastic" value="'+esc(d.plastic || '')+'" placeholder="Star"></label>'+field('w','Weight (g)',d.weight,1)+'</div>'+
-    '<div class="grp">Color</div><div class="swatches">'+DCOLORS.map(c => '<button data-c="'+c+'" style="background:'+c+'" class="'+(c===st.color?'on':'')+'" aria-label="color"></button>').join('')+'</div>'+
-    '<label class="field"><span>Note (optional)</span><input id="dnote" value="'+esc(d.note || '')+'" placeholder="Beat in, my go-to on windy days"></label>'+
-    '<div class="acts"><button class="btn pri" id="dsave">'+(id ? 'Save' : 'Add to bag')+'</button></div>',
-    b => {
-      const v = k => b.querySelector('#f'+k).value;
-      const prev = () => {
-        const x = { speed: +v('s')||0, glide: +v('g')||0, turn: +v('t')||0, fade: +v('f')||0, color: st.color };
-        b.querySelector('#dprev').innerHTML = v('s') ? flightSvg(x, true).replace('class="fl big"','class="fl mid"')+'<p>'+flightWords(x)+'</p>' : '';
-      };
-      const fill = x => { b.querySelector('#dname').value = x.m; b.querySelector('#dbrand').value = x.b; [['s',x.s],['g',x.g],['t',x.t],['f',x.f]].forEach(([k,n]) => b.querySelector('#f'+k).value = n); st.kind = x.k; b.querySelector('#dsug').innerHTML = ''; prev(); };
-      b.querySelector('#dname').oninput = e => {
-        const q = e.target.value.trim().toLowerCase(); st.kind = null;
-        const hits = q.length < 2 ? [] : DISCS.filter(x => x.m.toLowerCase().includes(q) || (x.b + ' ' + x.m).toLowerCase().includes(q)).slice(0, 5);
-        b.querySelector('#dsug').innerHTML = hits.map((x, i) => '<button data-i="'+DISCS.indexOf(x)+'"><span><b>'+esc(x.m)+'</b> '+esc(x.b)+'</span><span class="nums"><b>'+x.s+'</b><b>'+x.g+'</b><b>'+x.t+'</b><b>'+x.f+'</b></span></button>').join('');
-        b.querySelectorAll('#dsug button').forEach(s => s.onclick = () => fill(DISCS[+s.dataset.i]));
-      };
-      ['s','g','t','f'].forEach(k => b.querySelector('#f'+k).oninput = prev);
-      b.querySelectorAll('.swatches button').forEach(s => s.onclick = () => { st.color = s.dataset.c; b.querySelectorAll('.swatches button').forEach(x => x.classList.toggle('on', x === s)); prev(); });
-      prev();
-      b.querySelector('#dsave').onclick = () => {
-        const name = b.querySelector('#dname').value.trim();
-        if (!name){ toast('Give the disc a name'); return; }
-        const num = (k, lo, hi) => { const n = parseFloat(v(k)); return isNaN(n) ? 0 : Math.max(lo, Math.min(hi, n)); };
-        const rec = { name: name.slice(0, 40), brand: b.querySelector('#dbrand').value.trim().slice(0, 40), speed: num('s', 1, 15), glide: num('g', 0, 7), turn: num('t', -5, 2), fade: num('f', 0, 6),
-          plastic: b.querySelector('#dplastic').value.trim().slice(0, 30), weight: Math.round(num('w', 0, 200)) || null, color: st.color, note: b.querySelector('#dnote').value.trim().slice(0, 200) };
-        rec.kind = st.kind || (id && d.kind) || kindOf(rec);
-        if (!id){ rec.inBag = true; rec.created = Date.now(); }
-        const nid = store.put('discs', id, rec);
-        if (nid){ B.sheet.close(); bagView = rec.inBag === false ? 'shelf' : (id ? bagView : 'bag'); B.tabs.go('bag'); toast(id ? 'Saved' : rec.name+' is in the bag'); }
-      };
-    });
+  const o = id ? store.get('discs', id) : {}, d = { name: o.name || '', brand: o.brand || '', s: o.speed ?? '', g: o.glide ?? '', t: o.turn ?? '', f: o.fade ?? '', plastic: o.plastic || '', weight: o.weight || '', color: o.color || DCOLORS[0], note: o.note || '', kind: o.kind || null };
+  const now = () => ({ speed: +d.s || 0, glide: +d.g || 0, turn: +d.t || 0, fade: +d.f || 0, color: d.color });
+  const four = () => d.s === '' ? 'Add' : [d.s, d.g, d.t, d.f].map(fnum).join(' / '), prev = () => d.s === '' ? '' : flightSvg(now(), true).replace('class="fl big"', 'class="fl mid"')+'<p>'+flightWords(now())+'</p>';
+  B.findForm({ title: id ? 'Edit disc' : 'Add a disc', ph: 'Which disc?', d, value: d.name, picked: !!id, saveText: id ? 'Save' : 'Add to bag',
+    search: q => { const w = q.toLowerCase(); return (w ? DISCS.filter(x => (x.b+' '+x.m).toLowerCase().includes(w)).sort((a, b) => b.m.toLowerCase().startsWith(w) - a.m.toLowerCase().startsWith(w)) : DISCS.filter(x => ['Destroyer', 'Leopard', 'Buzzz', 'Aviar', 'TeeBird'].includes(x.m))).slice(0, 6).map(x => ({ k: x, n: x.m, s: x.b, right: [x.s, x.g, x.t, x.f].join(' / '), icon: ICO.Disc })); },
+    free: (q, xs) => xs.some(x => x.n.toLowerCase() === q.toLowerCase()) ? null : { k: null, n: 'Use “'+q+'”', s: 'Add the flight numbers yourself', name: q, icon: ICO.Disc },
+    pick(x, d, F){ d.name = x ? x.m : F.input.value.trim(); if (x) Object.assign(d, { brand: x.b, s: x.s, g: x.g, t: x.t, f: x.f, kind: x.k }); else d.kind = null; },
+    rows: () => '<div class="dprev">'+prev()+'</div>'+
+      B.fold('Color', '<i class="cdot" style="background:'+d.color+'"></i>'+(CNAMES[DCOLORS.indexOf(d.color)] || ''), '<div class="swatches">'+DCOLORS.map((c, i) => '<button type="button" data-c="'+c+'" style="background:'+c+'" class="'+(c === d.color ? 'on' : '')+'" aria-label="'+CNAMES[i]+'"></button>').join('')+'</div>')+
+      B.fold('Flight', four(), '<div class="fgrid">'+[['s','Speed'],['g','Glide'],['t','Turn'],['f','Fade']].map(([k, l]) => '<label><span>'+l+'</span><input data-f="'+k+'" '+(k === 't' ? '' : 'type="number" inputmode="decimal" step="0.5" ')+'value="'+esc(String(d[k]))+'"></label>').join('')+'</div>', { id: 'frowflight', open: d.s === '', cls: d.s === '' ? 'none' : '' })+
+      B.textRow('brand', 'Brand', d.brand, 'Innova', { max: 40, cap: 'words' })+B.textRow('plastic', 'Plastic', d.plastic, 'Star', { max: 30, cap: 'words' })+B.textRow('weight', 'Weight in grams', d.weight ? String(d.weight) : '', '175', { num: true })+B.textRow('note', 'Note', d.note, 'Beat in, my go-to on windy days', { max: 200 }),
+    wire(rest){ rest.querySelectorAll('.swatches button').forEach(b => b.onclick = () => { d.color = b.dataset.c; rest.querySelectorAll('.swatches button').forEach(x => x.classList.toggle('on', x === b)); const row = b.closest('.fold').previousElementSibling; row.querySelector('.v').innerHTML = '<i class="cdot" style="background:'+d.color+'"></i>'+CNAMES[DCOLORS.indexOf(d.color)]; rest.querySelector('.dprev').innerHTML = prev(); setTimeout(() => B.unfold(row, false), 240); }); },
+    changed(f, F){ if ('sgtf'.includes(f)){ F.rest.querySelector('#frowflight .v').textContent = four(); F.rest.querySelector('.dprev').innerHTML = prev(); } },
+    ready: (d, F) => F.picked && d.name.trim() ? '' : 'Pick a disc, or use the name you typed',
+    save(d, btn){
+      const num = (v, lo, hi) => { const n = parseFloat(v); return isNaN(n) ? 0 : Math.max(lo, Math.min(hi, n)); };
+      const rec = { name: d.name.trim().slice(0, 40), brand: d.brand.trim().slice(0, 40), speed: num(d.s, 1, 15), glide: num(d.g, 0, 7), turn: num(d.t, -5, 2), fade: num(d.f, 0, 6),
+        plastic: d.plastic.trim().slice(0, 30), weight: Math.round(num(d.weight, 0, 200)) || null, color: d.color, note: d.note.trim().slice(0, 200) };
+      rec.kind = d.kind || kindOf(rec); if (!id){ rec.inBag = true; rec.created = Date.now(); }
+      if (store.put('discs', id, rec)) B.saved(btn, () => { B.sheet.close(); if (!id) bagView = 'bag'; B.tabs.go('bag'); if (!id) toast(rec.name+' is in the bag'); }); } });
 }
 
 B.tabs.init();
 $('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
-B.tabs.onSwitch = id => { quitPick(); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
+B.tabs.onSwitch = id => { quitPick(); DGB.small(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
 store.onChange(() => { loadFromStore(); paintLive(); const t = B.tabs.current(); if (t === 'career') renderCareer(); if (t === 'cal') renderCal(); });
 loadFromStore();
 paintLive();
-requestAnimationFrame(moveInd);
-if (document.fonts) document.fonts.ready.then(() => { moveInd(); B.tabs.pill(); });
-// On the map: when the wind is down near home today. Tap for the hour by hour.
-(function nowPill(){
-  const el = $('#windpill'), paint = () => { const day = new Date().getHours() >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY;
-    Promise.all([B.weather.forDay(HOME.lat, HOME.lon, day), B.weather.hours(HOME.lat, HOME.lon, day).catch(() => null)]).then(([w, hrs]) => {
-      if (!w.fc || !hrs) return; const [a, b] = dayHours(day), best = calmest(hrs, a, b); if (!best) return;
-      el.innerHTML = '<span class="ni w'+windLevel(best.wind)+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg></span><span><b>'+(day === TODAY ? 'Calmest ' : 'Tomorrow ')+hr12(best.h)+' to '+hr12(best.h + 2)+'</b>about '+best.wind+' mph near home</span>';
-      el.onclick = () => B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home</div></div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
+// The scoreboard: the wind near home right now, and when it's calmest. Tap for the hour by hour.
+(function boardWind(){
+  DGB.text('Checking the wind'); let open = null;
+  const paint = () => { const h = new Date().getHours(), day = h >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY, at = HOME;
+    Promise.all([B.weather.forDay(at.lat, at.lon, day), B.weather.hours(at.lat, at.lon, day).catch(() => null), B.weather.hours(at.lat, at.lon, ymd(new Date())).catch(() => null)]).then(([w, hrs, today]) => {
+      const x = (today || []).find(y => y.h === h); DGB.wind(x ? x.wind : null, x ? x.dir : null);
+      if (!w.fc || !hrs){ DGB.text('No signal for the wind'); return; }
+      const [a, b] = dayHours(day), best = calmest(hrs, a, b), span = best ? (best.h % 12 || 12)+' to '+hr12(best.h + 2) : ''; DGB.text(!best ? WIND_WORD[windLevel(w.fc.wind, w.fc.gust)]+' today' : day === TODAY ? 'Calmest '+span : 'Tomorrow, '+hr12(best.h));
+      open = () => B.sheet.open('<div class="shead"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home</div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts dk"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
     }).catch(() => {}); };
-  paint(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paint(); });
+  $('#windrow').onclick = () => open ? open() : toast('The wind needs a signal');
+  paint(); setInterval(paint, 6e5); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paint(); });
 })();
+ruler(30);
 initMap();
 loadEvents();
 if (B.news) B.news.init({ ns: 'dg:', cats: [['news', 'Tour and PDGA'], ['video', 'Watch'], ['discs', 'Discs']], onLoad: () => { if (B.tabs.current() === 'cal' && calMode === 'news') renderNews(); } });
