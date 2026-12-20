@@ -27,6 +27,7 @@ Dad. He plays near home (Bellaggio, Lake Worth), plays with friends, enters tour
 - Dad doesn't keep score in UDisc, so there is no import to build.
 - Second design push (Brooks asked Dec 20): more striking and cutting edge, less generic, premium motion everywhere, better icons, and the mini games in 2.5D or 3D. The UI stays utilitarian: no look or motion may slow a task or hurt reading in the sun.
 - Add and edit forms must be smarter, clean and minimal. No walls of chips: the place type is one row, filled in from the name picked.
+- Mark: a correctly shaped basket (wide band, chains falling in to the pole, straight-sided cage slightly wider than the band) with an orange disc in the chains. Wordmark drawn for the app, the disc is the crossbar of the A.
 
 Choices Claude made, open to change:
 - News sources, and News as the third button on the Events tab. Sale and shipping posts are left out.
@@ -96,7 +97,7 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - `PDGA_NUMBER`: Actions variable, not a secret, kept out of the code. Used by `scripts/fetch-results.mjs`.
 
 ## Files
-`data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `tee.js` Tee Off, `game.js` putting, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `theme.css` the look, `sw.js` offline list.
+`data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `splash.js` opening animation, `tee.js` Tee Off, `game.js` putting, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `dg:`, cache prefix `disc-golf-`. Collections: `favs`, `courses`, `rounds`, `discs`.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
 - `events.json`, `results.json` and `news.json` are made by the deploy and never committed.

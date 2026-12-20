@@ -259,12 +259,6 @@ button.badge b{font-weight:600;font-size:14px;line-height:1.2;margin-top:6px;tex
 .lnum{font-size:84px;letter-spacing:-.04em}
 .unlock2 .seal{margin:0 auto 12px} .unlock2.on .seal{animation:turn 1.1s .1s var(--spring) both}
 
-.splash{background:linear-gradient(#86A8BC,#F3D2A2 62%,#F5F1E8)}
-/* the scene fills the screen, so nothing is cut by the drawing's own edge */
-.splash svg{position:absolute;inset:0;width:100%;height:100%}
-.splash .sn{fill:#FFF0C8;animation:rise2 1.3s var(--ease) both} @keyframes rise2{from{transform:translateY(80px)}}
-.splash .wt{fill:url(#wtg)} .splash .rf{stroke:#FFF0C8;stroke-width:4;stroke-linecap:round;opacity:.8} .splash .rd{fill:none;stroke:#33503F;stroke-width:2.5;stroke-linecap:round}
-.splash h1{position:absolute;top:24%;font-size:46px;color:#22302A;letter-spacing:-.02em}
 
 /* calendar */
 .calhead h2{font-size:34px;letter-spacing:-.02em} .day{border-radius:14px} .day.today .n{background:var(--pri);color:#fff}
@@ -299,3 +293,5 @@ button.badge b{font-weight:600;font-size:14px;line-height:1.2;margin-top:6px;tex
 .nline .nk{margin-bottom:4px}
 .nline .ns{margin-top:4px}
 .nline .npic{width:92px;height:92px;border-radius:18px}
+.splash{background:#061F22}
+.splash .wm{top:75%;font:60px/1.15 Gloock,Georgia,serif;letter-spacing:-.02em;color:#F4F6EE;white-space:nowrap} .wm .l,.wm .i{display:inline-block} .wm .i{position:relative} .wm .sun{position:absolute;left:50%;top:.27em;width:.17em;height:.17em;margin-left:-.085em;border-radius:50%;background:#FF9E3D}

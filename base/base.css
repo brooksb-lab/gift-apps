@@ -289,9 +289,10 @@ body::after{content:'';position:fixed;left:0;right:0;top:0;height:calc(var(--top
 .nowpill:empty{display:none}
 
 /* opening moment: fades itself out even if nothing else on the page loads */
-.splash{position:fixed;inset:0;overflow:hidden;z-index:90;display:grid;place-items:center;pointer-events:none;animation:splash .5s 1.25s var(--ease) forwards}
+.splash{position:fixed;inset:0;overflow:hidden;z-index:96;pointer-events:none;animation:splash .5s 6s var(--ease) forwards}
+.splash.done{animation:splash .5s var(--ease) forwards}
 @keyframes splash{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
-.splash h1{margin:0;animation:arrive .7s .25s var(--ease) both}
+.splash canvas{display:block;width:100%;height:100%} .splash .wm{position:absolute;left:50%;translate:-50% 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
 
 /* search in a list */

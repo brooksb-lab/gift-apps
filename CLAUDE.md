@@ -10,4 +10,5 @@ Read `README.md` first.
 - Run `node scripts/check.mjs` before pushing. Test at phone width (375 px).
 - Never drop a user's saved data. Storage format changes need a migration in `base/store.js`.
 - Both apps draw behind the iPhone clock (`black-translucent`). The fade is `body::after` in `base/base.css`; anything pinned to the top must clear `--top`.
-- In the opening animations, keep every moving shape inside its SVG's own box. Safari cuts animated shapes at that edge.
+- The opening animations draw on a canvas: player in `base/splash.js`, scene in `<app>/splash.js`. Don't go back to animated SVG there, Safari cuts moving shapes at the SVG's edge. A tap skips, Reduce Motion shows the finished picture.
+- The mark is `<app>/icons/icon.svg`. The PNGs are made from it with `rsvg-convert`; `icon-mask.png` is the same at 80% for Android.

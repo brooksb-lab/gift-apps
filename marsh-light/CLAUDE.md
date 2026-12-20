@@ -27,6 +27,7 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 - Newsfeed (Brooks asked Dec 20): best sources with working free feeds, recent and relevant only, in this app's style. Headlines, one line, the source's own picture and a link. Never the article text, and no working around sites that block automated readers.
 - Second design push (Brooks asked Dec 20): more striking and cutting edge, less generic, premium motion everywhere, better icons, and the mini games in 2.5D or 3D. The UI stays utilitarian: no look or motion may slow a task or hurt reading in the sun.
 - Add and edit forms must be smarter, clean and minimal. No walls of chips: the place type is one row, filled in from the name picked.
+- Mark: a heron in silhouette in front of a low sun, the whole bird inside the sun's circle (Brooks's rule). Wordmark in Gloock with the sun as the dot on the i.
 
 Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
 
@@ -95,7 +96,7 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - `EBIRD_KEY`: Actions secret. Used only by `scripts/fetch-ebird.mjs` in the deploy, never in client code.
 
 ## Files
-`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `light.js` sun and skies, `launches.js`, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
+`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `splash.js` opening animation, `light.js` sun and skies, `launches.js`, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
 - `launches.json`, `ebird.json` and `news.json` are made by the deploy and never committed.
