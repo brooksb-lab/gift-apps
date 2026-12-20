@@ -51,7 +51,7 @@ B.placesDetails = async function(sugg){
 B.placeSearch = function(opts){
   const { input, list } = opts;
   if (!opts.key){ list.innerHTML = ''; return; }
-  let timer = null, seq = 0, dead = false;
+  let timer = null, seq = 0, dead = false, warned = false;
   const clear = () => { list.innerHTML = ''; };
   input.setAttribute('autocomplete', 'off');
   input.addEventListener('input', () => {
@@ -72,8 +72,12 @@ B.placeSearch = function(opts){
         });
       } catch(e){
         if (my !== seq) return;
-        clear(); dead = true;
-        if (opts.onError) opts.onError('Place search needs a signal. You can still set it on the map.');
+        clear();
+        // Google refusing the key won't fix itself, so stop asking. A dropped signal might: try again on the next letter, but say so once.
+        const refused = /PERMISSION_DENIED|API_KEY|not authorized|are blocked|has not been used|disabled/i.test(String(e && (e.message || e)) + ' ' + (e && e.code || ''));
+        if (refused) dead = true;
+        if (opts.onError && (refused || !warned)) opts.onError(refused ? 'Place search isn\'t available right now. You can still set it on the map.' : 'Place search needs a signal. You can still set it on the map.');
+        warned = true;
         console.warn('Places search:', e);
       }
     }, 280);
