@@ -25,6 +25,7 @@ const KINDS = {
   launch: { t:'Launch viewing', s:'Where to watch and shoot a SpaceX launch', g:'🚀' },
   train:  { t:'Trains', s:'A good place to catch a train going by', g:'🚆' },
   food:   { t:'Restaurant', s:'Somewhere good to eat', g:'🍴' },
+  other:  { t:'Something else', s:'Anything interesting in Florida', g:'✨' },
 };
 const KIND_ORDER = Object.keys(KINDS);
 const SEASONAL = k => !['food', 'train', 'launch'].includes(k);
@@ -87,7 +88,7 @@ let curView = 'home';
 
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, bg: '#D3E3DF',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, avoid: '.topbar>*, .mapfoot .left>*, .mapfoot .right>*', bg: '#D3E3DF',
       onTap: id => openSpot(id, false) });
     goView('home');
     renderPins();
@@ -178,7 +179,7 @@ function openSpot(id, fly){
       }
     });
 }
-// What's special about her own nests, turtle beaches, launch spots and restaurants.
+// What's special about her own nests, turtle beaches, launch spots, restaurants and the rest.
 function kindBlock(s){
   const k = kindOf(s);
   let h = '';
@@ -264,7 +265,7 @@ $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
   '<button class="btn" id="m0">'+mi('<path d="M16 7h.01M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.3-2.3L2 20"/><path d="m20 7 2 .5-2 .5M10 18v3M14 17.75V21M7 18a6 6 0 0 0 3.84-10.61"/>')+'<span>Log a sighting<small>A bird, an animal or anything else you shot</small></span></button>'+
   '<button class="btn" id="mid">'+mi('<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>')+'<span>Identify a bird<small>From a photo, then log it in one tap</small></span></button>'+
-  '<button class="btn" id="m1">'+mi('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/>')+'<span>Add a place<small>A spot, a nest, turtles, a launch view, a restaurant</small></span></button>'+
+  '<button class="btn" id="m1">'+mi('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/>')+'<span>Add a place<small>A spot, a nest, turtles, a restaurant, anything</small></span></button>'+
   '<button class="btn" id="m2">'+mi('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>')+'<span>Plan an outing<small>Pick a place and a day</small></span></button></div>',
   b => { b.querySelector('#mid').onclick = () => MLId.pickPhoto(); b.querySelector('#m0').onclick = () => MLSight.openForm({}); b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); });
 
@@ -273,6 +274,7 @@ let draft = null;
 const EXTRA = ['bird', 'site', 'status', 'addr', 'web', 'phone'];
 const FOOD_TYPES = ['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'food', 'coffee_shop', 'seafood_restaurant'];
 const TRAIN_TYPES = ['train_station', 'transit_station', 'light_rail_station', 'subway_station'];
+const OTHER_TYPES = ['museum', 'art_gallery', 'historical_landmark', 'historical_place', 'amusement_park', 'store', 'market', 'lodging'];
 const PH = {
   spot:   ['Spoonbill pond', 'What you see there', 'Spoonbills at low tide, light is best late afternoon'],
   point:  ['Gator hole past the second bridge', 'What\'s here', 'Bittern in the reeds, 20 yards left of the trail'],
@@ -281,6 +283,7 @@ const PH = {
   launch: ['Max Brewer Bridge', 'Notes', 'Arrive two hours early, 400mm on a tripod'],
   train:  ['Brightline over the Intracoastal', 'Notes', 'Northbound comes through about every hour'],
   food:   ['Benny\'s on the Beach', 'What\'s good there', 'Fish tacos, sit on the pier side'],
+  other:  ['Old sugar mill ruins', 'What\'s interesting here', 'Great in fog, park on the shoulder'],
 };
 function openPlaceForm(existing, keep){
   if (!keep){
@@ -329,6 +332,7 @@ function openPlaceForm(existing, keep){
           d.name = p.name; d.area = p.town || d.area; d.lat = p.lat; d.lon = p.lon; d.addr = p.address; d.web = p.web; d.phone = p.phone;
           if (d.kind === 'spot' && p.types.some(t => FOOD_TYPES.includes(t))) d.kind = 'food';
           else if (d.kind === 'spot' && p.types.some(t => TRAIN_TYPES.includes(t))) d.kind = 'train';
+          else if (d.kind === 'spot' && !p.types.includes('park') && p.types.some(t => OTHER_TYPES.includes(t))) d.kind = 'other';
           toast('Found it. Location set'); openPlaceForm(null, true);
         } });
       if (gm) $('#fl').onclick = () => { sync(); startPick(); };

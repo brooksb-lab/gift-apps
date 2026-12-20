@@ -24,6 +24,7 @@ Dad. He plays near home (Bellaggio, Lake Worth), plays with friends, enters tour
 - Add a course by name through Google Places.
 - Design: much more premium, less template. Premium motion and interaction throughout.
 - Newsfeed (Brooks asked Dec 20): best sources with working free feeds, recent and relevant only, in this app's style. Headlines, one line, the source's own picture and a link. Never the article text, and no working around sites that block automated readers.
+- Dad doesn't keep score in UDisc, so there is no import to build.
 
 Choices Claude made, open to change:
 - News sources, and News as the third button on the Events tab. Sale and shipping posts are left out.
@@ -36,6 +37,7 @@ Choices Claude made, open to change:
 Link: https://brooksb-lab.github.io/gift-apps/disc-golf/
 Tabs: Courses, Events, +, Career, Bag.
 - **Courses:** 44 courses, longest drive 124 minutes. Map with pin groups and a pill for the calmest two hours, searchable list by drive time, favorites, add a course by name.
+- **Your places:** restaurants, disc shops, places to stay and anything else, from + then Add a place. Shown on the map, in the list, and on the card of any course within 12 miles. They are saved in the `courses` collection with a `kind`, so backup rules didn't change. A record with a `kind` is never a course: keep it out of rounds, scoring and stats.
 - **Course card:** a drawn fairway, holes, tees, lengths, baskets, rating, wind today with gusts and the calmest two hours, Send to Tesla, directions, UDisc link.
 - **Scorecard:** start from Keep score in the + menu or a course card. Hole by hole, up to 3 friends with him, pars remembered per course, 9 or 18 at 9-hole courses, Par, Birdie and Bogey buttons, Finish asks about empty holes, birdie, ace and personal best moments. The screen stays on while it's open, and an unfinished round shows as Back to your round on the map.
 - **Events:** Florida tournaments from PDGA and Disc Golf Scene, filters by drive time, "I'm playing", countdown, map pins. Calendar and the week's wind are behind the second button.
@@ -54,8 +56,8 @@ Tested Dec 20 in Safari's engine at 375 px: a full round with a friend from + to
 ## Plan through Dec 25
 | Day | Work |
 |---|---|
-| Sun Dec 20 | Done: the design pass, newsfeed, scoring leftovers, live and offline checks, phone setup notes. |
-| Mon Dec 21, Tue Dec 22 | Overflow and polish. Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
+| Sun Dec 20 | Done: the design pass, newsfeed, audit fixes (clock area, opening animation, saved places, map names), scoring leftovers, live and offline checks, phone setup notes. |
+| Mon Dec 21, Tue Dec 22 | Overflow and polish. Check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
 | Fri Dec 25, morning | Small fixes only. Put the app on Dad's phone. |
@@ -64,15 +66,14 @@ If it runs long, the finest design touches go first.
 
 ## Open and untested
 **Never tested on a real iPhone** (needs Brooks)
+- The top of the screen from the Home Screen: white clock over a soft dark fade, no gap above the tab bar or at the bottom. iOS reads that setting when the icon is added, so remove an old icon and add it again. Removing it erases that copy's data, so turn on backup or send a file first.
 - The screen staying on during a round (needs a recent iOS), share sheet and Send to Tesla with the Tesla app, the Tesla browser, flick strength in the game, location, Home Screen install, backup sync on a phone.
 
 **Known gaps from the review, not built**
 - "You are here" dot.
 - Text size that follows the phone's setting.
 
-**Open question for Brooks:** does Dad already keep score in UDisc? If so, an import of his exported rounds is the first job after Christmas.
-
-**After Christmas:** UDisc round import, outdoor contrast mode, discs carried per round, more South Florida events as they get posted.
+**After Christmas:** outdoor contrast mode, discs carried per round, more South Florida events as they get posted.
 
 **Limits to respect**
 - PDGA player pages block automated reading. Don't work around it. His rating is a link to PDGA; event ratings come from results.

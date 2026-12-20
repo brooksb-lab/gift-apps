@@ -337,10 +337,11 @@ h2,h3{letter-spacing:.01em}
 .shopcard{border-radius:22px;box-shadow:var(--lift)}
 
 .splash{background:radial-gradient(120% 90% at 50% 20%,#4B9467,var(--pri) 45%,#173A26)}
-.splash svg{width:210px;margin-top:-70px;overflow:visible} .splash h1{position:absolute;top:calc(50% + 70px);font-size:58px;color:#fff}
+/* the drawing is far wider than the screen: Safari cuts moving shapes at its edge, so the edge stays out of sight */
+.splash svg{position:absolute;left:calc(50% - 601.5px);top:calc(50% - 173px);width:1203px;max-width:none} .splash h1{position:absolute;top:calc(50% + 70px);font-size:58px;color:#fff}
 .splash .bsk path{fill:none;stroke:#F6D04D;stroke-width:4;stroke-linecap:round;stroke-linejoin:round} .splash .ch path{stroke:#fff;stroke-width:1.8;opacity:.75}
 .splash .ch{animation:rattle .5s .62s ease-out;transform-origin:110px 22px} @keyframes rattle{20%{transform:skewX(9deg)}45%{transform:skewX(-7deg)}70%{transform:skewX(4deg)}}
-.splash .dsc{fill:var(--accent);animation:toss .68s cubic-bezier(.3,.5,.5,1) both} @keyframes toss{from{transform:translate(-230px,60px) rotate(-24deg)}}
+.splash .dsc{fill:var(--accent);transform-box:fill-box;transform-origin:center;animation:toss .68s cubic-bezier(.3,.5,.5,1) both} @keyframes toss{from{transform:translate(-300px,34px) rotate(-24deg)}}
 
 .badge{overflow:visible} .badge>i{left:22px;bottom:7px;height:4px;max-width:calc(100% - 44px);border-radius:4px;opacity:1} .badge:not(.on){padding-bottom:20px}
 #livepill{margin-bottom:8px;background:var(--pri);color:#fff} #livepill span{color:inherit}

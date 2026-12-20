@@ -21,7 +21,22 @@ function loadScript(key){
 }
 B.loadMaps = loadScript;
 
-/* opts: { el, key, styles, center:{lat,lon}, zoom, labelZoom, onTap(id), onIdle() }
+// How wide a label really is, so it can be kept clear of buttons and the screen edge.
+let pen = null; const widths = new Map();
+function labelWidth(t){
+  if (!pen){ pen = document.createElement('canvas').getContext('2d'); pen.font = '600 13px ' + getComputedStyle(document.body).getPropertyValue('--font-ui');
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => widths.clear()); }
+  if (!widths.has(t)) widths.set(t, Math.ceil(pen.measureText(t).width) + 4);
+  return widths.get(t);
+}
+// "Community of Hope" -> "Community…", for when the whole name doesn't fit anywhere.
+function shorter(t){
+  const w = t.split(' '); if (w.length < 2 || t.length <= 14) return ''; // a short name is shown whole or not at all
+  while (w.length > 1 && (w.join(' ').length > 14 || w.join(' ') === t || /^(of|the|at|and|&)$/i.test(w[w.length - 1]))) w.pop();
+  const s = w.join(' ').replace(/[,.·-]+$/, ''); return s.length > 3 ? s + '…' : '';
+}
+
+/* opts: { avoid: selector for what floats over the map; labels stay out from under it. el, key, styles, center:{lat,lon}, zoom, labelZoom, onTap(id), onIdle() }
    returns a map wrapper, or rejects if Maps can't load (no key, offline, key refused). */
 B.createMap = async function(opts){
   if (!opts.key) throw new Error('No Maps key');
@@ -62,6 +77,13 @@ B.createMap = async function(opts){
       const pr = this.getProjection(); if (!pr) return;
       const zoom = map.getZoom(), showAll = zoom >= (opts.labelZoom || 10);
       const taken = [], pts = new Map();
+      // Screen position of the layer's own coordinates, then everything a label must stay clear of.
+      const c0 = map.getCenter(), dv = c0 && pr.fromLatLngToDivPixel(c0), cv = c0 && pr.fromLatLngToContainerPixel(c0), R = opts.el.getBoundingClientRect();
+      const ox = dv ? dv.x - cv.x : 0, oy = dv ? dv.y - cv.y : 0;
+      const edge = { x0: ox + 6, x1: ox + R.width - 6, y0: oy + 4, y1: oy + R.height - 4 };
+      const bar = document.querySelector('.topbar'); if (bar) edge.y0 = oy + bar.getBoundingClientRect().top - R.top - 8; // not behind the clock
+      if (opts.avoid) document.querySelectorAll(opts.avoid).forEach(e => { const r = e.getBoundingClientRect();
+        if (r.width && r.height) taken.push({ x0: r.left - R.left + ox - 4, x1: r.right - R.left + ox + 4, y0: r.top - R.top + oy - 4, y1: r.bottom - R.top + oy + 4, id: 'ui' }); });
       this.items.forEach(d => pts.set(d.id, pr.fromLatLngToDivPixel(new g.maps.LatLng(d.lat, d.lon))));
       const order = this.items.slice().sort((a,b) => (b.id===this.sel) - (a.id===this.sel) || (b.rank||0) - (a.rank||0));
       // Pins closer than a fingertip join a group: one numbered bubble that zooms in when tapped.
@@ -99,17 +121,21 @@ B.createMap = async function(opts){
         el.style.left = p.x+'px'; el.style.top = p.y+'px';
         lbl.className = 'lbl';
         if (!d.label || !(showAll || d.id === this.sel || d.alwaysLabel)){ lbl.style.display = 'none'; return; }
-        const w = d.label.length * 7.1 + 6;
-        const cands = [
-          { x0:p.x+12, x1:p.x+12+w, y0:p.y-9, y1:p.y+9, side:'r' },
-          { x0:p.x-12-w, x1:p.x-12, y0:p.y-9, y1:p.y+9, side:'l' },
-          { x0:p.x-w/2, x1:p.x+w/2, y0:p.y+10, y1:p.y+28, side:'b' },
-          { x0:p.x-w/2, x1:p.x+w/2, y0:p.y-28, y1:p.y-10, side:'t' } ];
-        const free = b => !taken.some(t => t.id !== d.id && b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0);
+        const isSel = d.id === this.sel;
+        if (!isSel && taken.some(t => t.id === 'ui' && p.x > t.x0 && p.x < t.x1 && p.y > t.y0 && p.y < t.y1)){ lbl.style.display = 'none'; return; } // its pin is behind a button
+        const o = isSel ? (/\bkind\b/.test(d.cls) ? 23 : 16) : /\bkind\b/.test(d.cls) ? 17 : /\bhome\b/.test(d.cls) ? 14 : 12;
+        const around = t => { const w = labelWidth(t); return [
+          { x0:p.x+o, x1:p.x+o+w, y0:p.y-9, y1:p.y+9, side:'r', t },
+          { x0:p.x-o-w, x1:p.x-o, y0:p.y-9, y1:p.y+9, side:'l', t },
+          { x0:p.x-w/2, x1:p.x+w/2, y0:p.y+o-1, y1:p.y+o+15, side:'b', t },
+          { x0:p.x-w/2, x1:p.x+w/2, y0:p.y-o-15, y1:p.y-o+1, side:'t', t } ]; };
+        const sh = shorter(d.label), cands = around(d.label).concat(sh ? around(sh) : []);
+        const inside = b => b.x0 >= edge.x0 && b.x1 <= edge.x1 && b.y0 >= edge.y0 && b.y1 <= edge.y1;
+        const free = b => inside(b) && !taken.some(t => t.id !== d.id && b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0);
         let b = cands.find(free);
-        if (!b && (d.id === this.sel || d.alwaysLabel)) b = cands[0];
+        if (!b && (d.id === this.sel || d.alwaysLabel)) b = cands.find(inside) || cands[0];
         if (!b){ lbl.style.display = 'none'; return; }
-        taken.push(b); lbl.style.display = ''; lbl.classList.add(b.side);
+        taken.push(b); lbl.textContent = b.t; lbl.style.display = ''; lbl.classList.add(b.side);
       });
     }
   }
@@ -121,6 +147,8 @@ B.createMap = async function(opts){
   };
   const layer = new PinLayer(); layer.setMap(map);
   map.addListener('zoom_changed', () => layer.draw());
+  map.addListener('idle', () => layer.draw()); // after a drag, names move clear of the buttons again
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layer.draw());
   map.addListener('click', () => { if (opts.onMapTap) opts.onMapTap(); });
   if (opts.onIdle) map.addListener('idle', opts.onIdle);
 

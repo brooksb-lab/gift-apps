@@ -9,3 +9,5 @@ Read `README.md` first.
 - All apps share the origin `brooksb-lab.github.io`, so every localStorage key and cache name is prefixed per app (`ml:`, `marsh-light-`; `dg:`, `disc-golf-`).
 - Run `node scripts/check.mjs` before pushing. Test at phone width (375 px).
 - Never drop a user's saved data. Storage format changes need a migration in `base/store.js`.
+- Both apps draw behind the iPhone clock (`black-translucent`). The fade is `body::after` in `base/base.css`; anything pinned to the top must clear `--top`.
+- In the opening animations, keep every moving shape inside its SVG's own box. Safari cuts animated shapes at that edge.

@@ -8,7 +8,7 @@ B.watchDay(() => ymd(new Date()));
 
 const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs'] });
 const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
-let mine = [], rounds = [], favs = new Set(), events = [], eventsAt = null, results = [], pdgaNum = '';
+let mine = [], stops = [], rounds = [], favs = new Set(), events = [], eventsAt = null, results = [], pdgaNum = '';
 let calMode = 'events', evReach = 120, evOnMap = false;
 let favOnly = false, selId = null, picking = false, gm = null, satOn = false;
 
@@ -20,6 +20,18 @@ function cleanCourse(d){
   return { id:'u_'+d.id, doc:d.id, mine:true, name:String(d.name||'Untitled').slice(0,80), city:String(d.city||'').slice(0,80),
     note:String(d.note||'').slice(0,600), holes, lat, lon, layouts:[], amen:[],
     drive: Math.round(miles(HOME, { lat, lon }) * 1.5 + 5) };
+}
+// Anything he saves that isn't a course.
+const STOPS = {
+  food:  { t:'Restaurant', s:'Somewhere good to eat near a course', g:'🍴', ph:['Benny\'s on the Beach', 'What\'s good there', 'Good for a group after a round'] },
+  shop:  { t:'Disc shop', s:'Where to buy discs and gear', g:'🥏', ph:['Disc golf pro shop', 'Notes', 'Big used bin, open late on Fridays'] },
+  stay:  { t:'Place to stay', s:'A hotel or campground for tournament weekends', g:'🛏️', ph:['Hotel by the course', 'Notes', 'Ten minutes from the first tee'] },
+  other: { t:'Something else', s:'Anything worth remembering', g:'📍', ph:['Practice field', 'Notes', 'Open space for field work, quiet in the morning'] },
+};
+function cleanStop(d){
+  const c = cleanCourse(d); if (!c) return null;
+  return { ...c, id:'p_'+d.id, stop:true, holes:0, kind: STOPS[d.kind] ? d.kind : 'other', addr:String(d.addr||'').slice(0,160),
+    web: /^https?:\/\//.test(d.web || '') ? String(d.web).slice(0,300) : '', phone:String(d.phone||'').slice(0,30) };
 }
 // A card: par per hole, s = Dad's throws per hole. With friends, p = player names
 // (p[0] is Dad) and o = { '1': [...], '2': [...], '3': [...] } for the others' throws.
@@ -56,7 +68,10 @@ function cleanRound(d){
     ev: typeof d.ev === 'string' ? d.ev.slice(0, 80) : '', place: +d.place || null, field: +d.field || null, div: String(d.div || '').slice(0, 30) };
 }
 function loadFromStore(){
-  mine = store.all('courses').map(cleanCourse).filter(Boolean);
+  // Places that aren't courses share the collection and carry a kind, so cloud backup and older files need no change.
+  const saved = store.all('courses');
+  mine = saved.filter(d => !d.kind).map(cleanCourse).filter(Boolean);
+  stops = saved.filter(d => d.kind).map(cleanStop).filter(Boolean);
   rounds = store.all('rounds').map(cleanRound).filter(Boolean);
   favs = new Set(store.all('favs').map(r => r.id));
   renderPins();
@@ -117,7 +132,7 @@ function boxOf(list){
   const la = list.map(c => c.lat).concat(HOME.lat), lo = list.map(c => c.lon).concat(HOME.lon);
   return [[Math.min(...lo)-0.02, Math.min(...la)-0.02], [Math.max(...lo)+0.02, Math.max(...la)+0.02]];
 }
-const BOX = { near: () => boxOf(COURSES.filter(c => c.drive <= 30)), hour: () => boxOf(COURSES.filter(c => c.drive <= 60)), all: () => boxOf(allCourses()) };
+const BOX = { near: () => boxOf(COURSES.filter(c => c.drive <= 30)), hour: () => boxOf(COURSES.filter(c => c.drive <= 60)), all: () => boxOf(allCourses().concat(stops.filter(p => p.drive <= 180))) };
 const MAP_STYLE = [
   { elementType:'geometry', stylers:[{ color:'#E9EEE4' }] },
   { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3EADC' }] },
@@ -136,8 +151,8 @@ const MAP_STYLE = [
 ];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, bg: '#CFE0E6',
-      onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : openCourse(id, false) });
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, center: HOME, zoom: 10, labelZoom: 10, avoid: '.topbar>*, .mapfoot .left>*, .mapfoot .right>*', bg: '#CFE0E6',
+      onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
     goView('near');
     renderPins();
   } catch(e){
@@ -167,6 +182,7 @@ function renderPins(){
     cls: pinCls(c) + (favOnly && !isFav(c) ? ' out' : ''),
     rank: (isFav(c) ? 2 : 0) + (isShort(c) ? 0 : 1), z: isFav(c) ? 3 : c.mine ? 2 : 1,
   }));
+  stops.forEach(p => items.push({ id: p.id, lat: p.lat, lon: p.lon, label: p.name, glyph: STOPS[p.kind].g, cls: 'mine kind' + (favOnly ? ' out' : ''), rank: 1, z: 2 }));
   items.unshift({ id:'__home', lat: HOME.lat, lon: HOME.lon, label:'Home', cls:'home', static:true, z:0 });
   if (evOnMap) events.filter(e => e.lat && e.drive <= 180).forEach(e => items.push({ id: 'ev:'+e.id, lat: e.lat + 0.004, lon: e.lon + 0.004,
     label: fmtDay(e.start).replace(/^\w+, /, '')+' · '+(e.name.length > 22 ? e.name.slice(0, 21)+'…' : e.name), cls: 'event', rank: 3, z: 4 }));
@@ -288,11 +304,13 @@ function openCourse(id, fly){
     (lays ? '<div class="mlabel">Tees and length</div><div class="lays">'+lays+'</div>' : '')+
     (bits.length ? '<div class="small">'+bits.join(' · ')+'</div>' : '')+
     (c.udisc ? '<div class="small">Rated by '+(c.ratings||0).toLocaleString('en-US')+' players. <a href="https://udisc.com/courses/'+esc(c.udisc)+'" target="_blank" rel="noopener">Hole maps on UDisc</a></div>' : '')+
+    nearStops(c)+
     '<div class="acts" id="courseacts"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">Directions</a><button class="btn pri" id="planbtn">Plan a round</button></div>'+
     '<div class="acts" style="margin-top:8px"><button class="btn" id="carbtn">'+CAR+'Send to Tesla</button><button class="btn pri" id="playbtn">Keep score</button></div>'+
     (c.mine ? '<div class="acts"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>' : ''),
     b => {
       windSlot(c.lat, c.lon, TODAY, 'cwx');
+      b.querySelectorAll('[data-stop]').forEach(x => x.onclick = () => openStop(x.dataset.stop, true));
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); b.querySelector('#favbtn').classList.toggle('on', isFav(c)); };
       b.querySelector('#planbtn').onclick = () => inlineRound(c);
       b.querySelector('#carbtn').onclick = () => sendToCar(c);
@@ -303,6 +321,31 @@ function openCourse(id, fly){
         b.querySelector('#editbtn').onclick = () => openCourseForm(c);
         b.querySelector('#delbtn').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'courses', c.doc, c.short || c.name); };
       }
+    });
+}
+const stopRow = (p, dt) => '<button class="row" data-stop="'+esc(p.id)+'"><span class="mk g">'+STOPS[p.kind].g+'</span><span class="tx"><span class="t">'+esc(p.name)+'</span><br><span class="s">'+esc([STOPS[p.kind].t, p.city].filter(Boolean).join(' · '))+'</span></span><span class="dt">'+dt+'</span></button>';
+// His saved places close to a course.
+function nearStops(c){
+  const xs = stops.map(p => [miles(c, p), p]).filter(x => x[0] <= 12).sort((a, b) => a[0] - b[0]).slice(0, 4);
+  return xs.length ? '<div class="mlabel">Your places nearby</div><div class="list">'+xs.map(([m, p]) => stopRow(p, (m < 10 ? m.toFixed(1) : Math.round(m))+' mi')).join('')+'</div>' : '';
+}
+function openStop(id, fly){
+  const p = stops.find(x => x.id === id); if (!p) return;
+  selId = id; renderPins();
+  if (fly && gm) gm.flyTo(p.lat, p.lon, 14);
+  const near = allCourses().map(c => [miles(p, c), c]).sort((a, b) => a[0] - b[0])[0];
+  const acts = (p.phone ? '<a class="btn" href="tel:'+esc(p.phone.replace(/[^\d+]/g, ''))+'">Call</a>' : '')+(p.web ? '<a class="btn" href="'+esc(p.web)+'" target="_blank" rel="noopener">Website</a>' : '');
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(p.name)+'</h2><div class="meta">'+STOPS[p.kind].g+' '+STOPS[p.kind].t+' · '+driveLine(p)+'</div></div>'+X+'</div>'+
+    (p.note ? '<p class="p">'+esc(p.note)+'</p>' : '')+(p.addr ? '<div class="small">'+esc(p.addr)+'</div>' : '')+
+    (near ? '<div class="mlabel">Closest course</div><div class="list"><button class="row" data-near="'+esc(near[1].id)+'"><span class="tx"><span class="t">'+esc(near[1].name)+'</span></span><span class="dt">'+near[0].toFixed(1)+' mi</span></button></div>' : '')+
+    '<div class="acts"><a class="btn pri" href="'+directions(p)+'" target="_blank" rel="noopener">Directions</a><button class="btn" id="carbtn">'+CAR+'Send to Tesla</button></div>'+
+    (acts ? '<div class="acts" style="margin-top:8px">'+acts+'</div>' : '')+
+    '<div class="acts" style="margin-top:8px"><button class="btn" id="editbtn">Edit</button><button class="btn warn" id="delbtn">Remove</button></div>',
+    b => {
+      b.querySelector('#carbtn').onclick = () => sendToCar(p);
+      b.querySelector('#editbtn').onclick = () => openStopForm(p);
+      b.querySelector('#delbtn').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'courses', p.doc, p.name); };
+      const n = b.querySelector('[data-near]'); if (n) n.onclick = () => openCourse(n.dataset.near, true);
     });
 }
 function layoutPicker(c, sel){
@@ -342,14 +385,15 @@ function openList(){
     '<span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span><span class="dt">'+c.drive+' min</span></button>';
   const grp = (xs, title) => xs.length ? '<div class="grp">'+title+'</div><div class="list">'+xs.map(row).join('')+'</div>' : '';
   const fav = all.filter(isFav), rest = all.filter(c => !isFav(c));
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>All courses</h2><div class="meta">Closest first. Drive times are rough, without traffic.</div></div>'+X+'</div>'+
-    B.findBox('Find a course or town') + grp(fav, 'Favorites') + grp(rest.filter(c => c.mine), 'Your courses') +
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(stops.length ? 'Courses and places' : 'All courses')+'</h2><div class="meta">Closest first. Drive times are rough, without traffic.</div></div>'+X+'</div>'+
+    B.findBox(stops.length ? 'Find a course, place or town' : 'Find a course or town') + grp(fav, 'Favorites') +
+    (stops.length ? '<div class="grp">Your places</div><div class="list">'+stops.slice().sort((a, b) => a.drive - b.drive).map(p => stopRow(p, p.drive+' min')).join('')+'</div>' : '') + grp(rest.filter(c => c.mine), 'Your courses') +
     grp(rest.filter(c => !c.mine && c.drive <= 30), 'Within 30 minutes') + grp(rest.filter(c => !c.mine && c.drive > 30 && c.drive <= 60), '30 minutes to an hour') +
     grp(rest.filter(c => !c.mine && c.drive > 60), 'One to two hours') +
     '<div class="acts"><button class="btn" id="tosend">Send my favorites and rounds to Brooks</button></div>',
     b => {
       B.wireFind(b);
-      b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); openCourse(r.dataset.id, true); });
+      b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); if (r.dataset.stop) openStop(r.dataset.stop, true); else openCourse(r.dataset.id, true); });
       b.querySelector('#tosend').onclick = openData;
     });
 }
@@ -361,8 +405,9 @@ $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<button class="btn" id="m5">'+mi('<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>')+'<span>Keep score<small>Pick the course you\'re on and go</small></span></button>'+
   '<button class="btn" id="m1">'+mi('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>')+'<span>Plan a round<small>Pick a course and a day, see the wind</small></span></button>'+
   '<button class="btn" id="m4">'+mi('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>')+'<span>Add a disc<small>Put it in your bag, with its flight</small></span></button>'+
-  '<button class="btn" id="m2">'+mi('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/>')+'<span>Add a course<small>Search by name for one that isn\'t on the map yet</small></span></button></div>',
-  b => { b.querySelector('#m5').onclick = pickToScore; b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m4').onclick = () => openDiscForm(null); });
+  '<button class="btn" id="m2">'+mi('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/>')+'<span>Add a course<small>Search by name for one that isn\'t on the map yet</small></span></button>'+
+  '<button class="btn" id="m6">'+mi('<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.5 12.5V21M9.5 3v5M17 3c-2 1-3 3.5-3 6.5s1 4 3 4V21"/>')+'<span>Add a place<small>A restaurant, a disc shop, a hotel, anything</small></span></button></div>',
+  b => { b.querySelector('#m5').onclick = pickToScore; b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m6').onclick = () => openStopForm(null); b.querySelector('#m4').onclick = () => openDiscForm(null); });
 // Where he is comes first; with no location, the courses he plays most, then the closest to home.
 function pickToScore(){
   const n = {}; rounds.forEach(r => n[r.course] = (n[r.course] || 0) + 1);
@@ -417,6 +462,49 @@ function openCourseForm(existing, keep){
       };
     });
 }
+/* ---------- add / edit a place that isn't a course ---------- */
+const FOOD_TYPES = ['restaurant', 'cafe', 'bakery', 'bar', 'meal_takeaway', 'food', 'coffee_shop', 'seafood_restaurant'];
+const STAY_TYPES = ['lodging', 'hotel', 'motel', 'campground', 'rv_park'];
+function openStopForm(existing, keep){
+  if (!keep) draft = existing ? { stop: true, doc: existing.doc, kind: existing.kind, name: existing.name, city: existing.city, note: existing.note, lat: existing.lat, lon: existing.lon, addr: existing.addr, web: existing.web, phone: existing.phone }
+                              : { stop: true, kind: 'food', name: '', city: '', note: '', lat: null, lon: null, addr: '', web: '', phone: '' };
+  const d = draft, set = d.lat != null, ph = STOPS[d.kind].ph;
+  B.sheet.open('<div class="shead"><h2>'+(d.doc ? 'Edit place' : 'Add a place')+'</h2>'+X+'</div>'+
+    '<div class="field"><span>What kind of place?</span><div class="kpick" id="fk">'+Object.keys(STOPS).map(k => '<button data-k="'+k+'" class="'+(d.kind === k ? 'on' : '')+'">'+STOPS[k].g+'<b>'+STOPS[k].t+'</b></button>').join('')+'</div>'+
+      '<div class="note" style="margin:6px 0 0">'+STOPS[d.kind].s+'.</div></div>'+
+    '<label class="field"><span>Name</span><input id="fn" value="'+esc(d.name)+'" placeholder="'+esc(ph[0])+'" autocapitalize="words"></label>'+
+    (CFG.mapsKey ? '<div class="sug" id="fsug"></div>' : '')+
+    (d.addr ? '<div class="found">📍 '+esc(d.addr)+'</div>' : CFG.mapsKey && !d.doc ? '<div class="note" style="margin:-2px 0 4px">Start typing and pick it from the list to fill in the rest.</div>' : '')+
+    '<label class="field"><span>Town</span><input id="fa" value="'+esc(d.city)+'" placeholder="Delray Beach"></label>'+
+    '<label class="field"><span>'+ph[1]+'</span><textarea id="fs" placeholder="'+esc(ph[2])+'">'+esc(d.note)+'</textarea></label>'+
+    '<div class="field"><span>Where is it?'+(set ? ' Set.' : '')+'</span><div class="locrow"><button class="locbtn'+(set ? ' set' : '')+'" id="fhere">I\'m here now</button>'+
+      (gm ? '<button class="locbtn'+(set ? ' set' : '')+'" id="fl">'+(set ? 'Move on map' : 'Set on map')+'</button>' : '')+'</div></div>'+
+    '<div class="acts"><button class="btn pri" id="fsave">Save</button></div>',
+    b => {
+      const sync = () => { d.name = $('#fn').value; d.city = $('#fa').value; d.note = $('#fs').value; }, again = () => openStopForm(null, true);
+      b.querySelectorAll('#fk button').forEach(x => x.onclick = () => { sync(); d.kind = x.dataset.k; d.picked = true; again(); });
+      if ($('#fsug')) B.placeSearch({ input: $('#fn'), list: $('#fsug'), key: CFG.mapsKey, near: HOME, onError: msg => toast(msg),
+        onPick: p => { sync(); Object.assign(d, { name: p.name, city: p.town || d.city, lat: p.lat, lon: p.lon, addr: p.address, web: p.web, phone: p.phone });
+          // A new place takes its kind from what Google calls it, unless he already chose one.
+          if (!d.doc && !d.picked) d.kind = p.types.some(t => FOOD_TYPES.includes(t)) ? 'food' : p.types.some(t => STAY_TYPES.includes(t)) ? 'stay' : /\bdiscs?\b/i.test(p.name) ? 'shop' : 'other';
+          toast('Found it. Location set'); again(); } });
+      if (gm) $('#fl').onclick = () => { sync(); startPick(); };
+      $('#fhere').onclick = () => {
+        sync();
+        if (!navigator.geolocation) return toast('Location isn\'t available');
+        $('#fhere').textContent = 'Finding you…';
+        navigator.geolocation.getCurrentPosition(pos => { d.lat = +pos.coords.latitude.toFixed(5); d.lon = +pos.coords.longitude.toFixed(5); d.addr = ''; toast('Location set'); again(); },
+          () => { toast('Couldn\'t get your location'); again(); }, { enableHighAccuracy: true, timeout: 15000 });
+      };
+      $('#fsave').onclick = () => {
+        sync();
+        if (!d.name.trim()) return toast('Give it a name');
+        if (d.lat == null) return toast('Set where it is first');
+        const id = store.put('courses', d.doc, { kind: d.kind, name: d.name.trim(), city: d.city.trim(), note: d.note.trim(), holes: 0, lat: d.lat, lon: d.lon, addr: d.addr || '', web: d.web || '', phone: d.phone || '' });
+        if (id){ toast(d.doc ? 'Saved' : 'Added to the map'); draft = null; B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openStop('p_'+id, true), 450); }
+      };
+    });
+}
 function startPick(){
   B.sheet.close(); B.tabs.go('mapview');
   picking = true;
@@ -427,7 +515,7 @@ function endPick(ok){
   if (ok && gm){ const c = gm.center(); draft.lat = c.lat; draft.lon = c.lon; }
   picking = false;
   $('#pick').classList.remove('on'); $('#topbar').style.opacity = ''; $('#mapfoot').style.opacity = ''; $('#topbar').style.pointerEvents = '';
-  openCourseForm(null, true);
+  if (draft.stop) openStopForm(null, true); else openCourseForm(null, true);
 }
 // Leaving the map (another tab, or +) drops the pick without saving it.
 function quitPick(){
@@ -997,12 +1085,12 @@ function renderCareer(){
 
 /* ---------- send to Brooks / bring in a file ---------- */
 function openData(){
-  const nf = store.count('favs'), nc = store.count('courses'), nr = store.count('rounds');
-  const parts = [nf && nf+' favorite'+(nf>1?'s':''), nc && nc+' course'+(nc>1?'s':''), nr && nr+' round'+(nr>1?'s':'')].filter(Boolean);
+  const nf = store.count('favs'), np = stops.length, nc = store.count('courses') - np, nr = store.count('rounds');
+  const parts = [nf && nf+' favorite'+(nf>1?'s':''), nc && nc+' course'+(nc>1?'s':''), np && np+' place'+(np>1?'s':''), nr && nr+' round'+(nr>1?'s':'')].filter(Boolean);
   const what = parts.length > 1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>Backup</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
-    '<p class="p">This makes one file with your favorites, the courses you\'ve added and your rounds. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
+    '<p class="p">This makes one file with your favorites, the courses and places you\'ve added and your rounds. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Chains file</button></div>'+
@@ -1168,5 +1256,5 @@ if (B.news) B.news.init({ ns: 'dg:', cats: [['news', 'Tour and PDGA'], ['video',
 B.registerSW('sw.js');
 B.homeScreenTip('dg', 'Chains');
 // Debug hooks for checks. Harmless on the phone.
-window.DG = { store, cloud, initMap, openCourse, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard, renderCareer, careerStats, checkBadges } };
+window.DG = { store, cloud, initMap, openCourse, openStop, openStopForm, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard, renderCareer, careerStats, checkBadges } };
 })();

@@ -28,11 +28,12 @@ h1,h2,h3{font-family:var(--font-display);font-weight:560;margin:0;letter-spacing
 .gpin .dot{position:relative}
 @keyframes pulse{0%{transform:scale(.6);opacity:.35}100%{transform:scale(1.8);opacity:0}}
 .gpin.out{opacity:.38}
-.gpin .lbl{position:absolute;top:50%;left:34px;transform:translateY(-50%);white-space:nowrap;font:600 13px/1 var(--font-ui);color:var(--ink);pointer-events:none;
+.gpin .lbl{--lo:12px;position:absolute;top:50%;left:calc(50% + var(--lo));transform:translateY(-50%);white-space:nowrap;font:600 13px/1 var(--font-ui);color:var(--ink);pointer-events:none;
   text-shadow:0 0 3px rgba(255,253,248,1),0 0 3px rgba(255,253,248,1),0 0 6px rgba(255,253,248,.9)}
-.gpin .lbl.l{left:auto;right:34px}
-.gpin .lbl.b{left:50%;top:42px;transform:translateX(-50%)}
-.gpin .lbl.t{left:50%;top:2px;transform:translate(-50%,-100%)}
+.gpin .lbl.l{left:auto;right:calc(50% + var(--lo))}
+.gpin .lbl.b{left:50%;top:calc(50% + var(--lo));transform:translateX(-50%)}
+.gpin .lbl.t{left:50%;top:calc(50% - var(--lo));transform:translate(-50%,-100%)}
+.gpin.kind .lbl{--lo:17px} .gpin.home .lbl{--lo:14px} .gpin.sel .lbl{--lo:16px} .gpin.kind.sel .lbl{--lo:23px}
 .mapmsg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--muted)}
 .mapmsg .box{background:var(--card);border-radius:var(--r);padding:22px;max-width:320px;box-shadow:0 4px 18px rgba(30,40,30,.1)}
 .mapmsg h3{color:var(--ink);font-size:21px;margin-bottom:6px}
@@ -210,9 +211,10 @@ h1{font-family:var(--font-display)}
 .enter>*{animation:arrive .6s var(--ease) both}
 .enter>:nth-child(2){animation-delay:.04s}.enter>:nth-child(3){animation-delay:.08s}.enter>:nth-child(4){animation-delay:.12s}.enter>:nth-child(5){animation-delay:.16s}.enter>:nth-child(6){animation-delay:.2s}.enter>:nth-child(n+7){animation-delay:.24s}
 @keyframes arrive{from{opacity:0;transform:translateY(16px)}}
-/* the clock and battery stay readable over a scrolled page */
-.views::after{content:'';position:absolute;left:0;right:0;top:0;height:var(--top);background:var(--bg);opacity:.92;pointer-events:none;z-index:3}
-.views:has(#mapview:not(.off))::after{display:none}
+/* From the Home Screen the app runs up behind the clock, and iOS draws the clock in white.
+   This soft shade keeps it readable over the map, pages, cards and games. No notch, no height, no shade. */
+body::after{content:'';position:fixed;left:0;right:0;top:0;height:calc(var(--top)*1.35);pointer-events:none;z-index:95;
+  background:linear-gradient(rgba(20,30,25,.6),rgba(20,30,25,.54) 38%,rgba(20,30,25,.34) 62%,rgba(20,30,25,.11) 83%,transparent)}
 
 /* surfaces */
 .list,.grid,.mapmsg .box{box-shadow:var(--lift);border-radius:22px}
@@ -287,7 +289,7 @@ h1{font-family:var(--font-display)}
 .nowpill:empty{display:none}
 
 /* opening moment: fades itself out even if nothing else on the page loads */
-.splash{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none;animation:splash .5s 1.25s var(--ease) forwards}
+.splash{position:fixed;inset:0;overflow:hidden;z-index:90;display:grid;place-items:center;pointer-events:none;animation:splash .5s 1.25s var(--ease) forwards}
 @keyframes splash{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
 .splash h1{margin:0;animation:arrive .7s .25s var(--ease) both}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
@@ -321,3 +323,18 @@ h1{font-family:var(--font-display)}
 .nline .ns{display:none}
 .nline.nopic .ns{display:-webkit-box}
 .nline .nplay{left:6px;bottom:6px;width:26px;height:26px;padding:6px}
+
+/* kinds of saved place: picker, map pin and list marks */
+.gpin.kind.kind .dot{width:24px;height:24px;background:#fff;border:2.5px solid var(--mine)}
+.gpin.kind .dot::before{content:attr(data-g);position:absolute;inset:0;display:grid;place-items:center;font-size:13px;line-height:1}
+.gpin.cluster.kind .dot{background:var(--mine);width:28px;height:28px;border-color:#fff}
+.row .mk.g{width:22px;height:auto;border-radius:0;background:none;font-size:18px;line-height:1;text-align:center}
+.kpick{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.kpick button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:17px;text-align:left;border:1.5px solid transparent}
+.kpick button b{font-size:14px;font-weight:600;color:var(--ink)}
+.kpick button.on{background:var(--pri-tint);border-color:var(--pri)}
+.kpick.small{grid-template-columns:repeat(3,1fr)}
+.kpick.small button{justify-content:center;text-align:center}
+.kchips{margin:4px 0 6px}
+.kchips .chip{font-size:14px;padding:8px 12px}
+.kchips .chip.on{background:var(--pri);color:#fff}

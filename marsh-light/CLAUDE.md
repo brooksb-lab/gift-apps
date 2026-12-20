@@ -33,7 +33,7 @@ Link: https://brooksb-lab.github.io/gift-apps/marsh-light/
 Tabs: Map, Birds, +, Calendar, Goals.
 - **Map:** 52 built-in spots, season colors, pin groups that zoom in, searchable spot list with kind filters, and a pill with the next golden light.
 - **Spot card:** a painted sky that follows the real time of day, best months, photo tip, today's weather and rain chance, NOAA tides at 15 coastal spots, recent eBird reports with photos, iNaturalist sightings nearby, her own sightings, directions, Plan an outing, Set photo goals.
-- **Add a place:** name search, "I'm here now" or drop a pin. Kinds: wildlife spot, point in the wild, nest, sea turtles, launch viewing, trains, restaurant.
+- **Add a place:** name search, "I'm here now" or drop a pin. Kinds: wildlife spot, point in the wild, nest, sea turtles, launch viewing, trains, restaurant, something else (anything interesting in Florida).
 - **Birds tab:** Identify a bird, log a bird, an animal or something else with "I got the photo" (saves that hour's weather), life list with photos, arriving and leaving birds by month.
 - **Field news:** a photo strip on the Birds tab, See all opens the feed with Florida, Birds and Photography filters. Up to 40 stories, mostly from the last 45 days. This week's Florida story leads. Headlines stay readable offline; pictures need signal.
   - Florida: WLRN, WUSF and WGCU public radio environment desks (wildlife stories only), Everglades National Park.
@@ -55,8 +55,8 @@ Tested Dec 20 in Safari's engine at 375 px: logging all three kinds, season and 
 ## Plan through Dec 25
 | Day | Work |
 |---|---|
-| Sun Dec 20 | Done: eBird, Goals, the design pass, newsfeed, rules, live and offline checks, phone setup notes. |
-| Mon Dec 21, Tue Dec 22 | Overflow and polish. Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
+| Sun Dec 20 | Done: eBird, Goals, the design pass, newsfeed, audit fixes (clock area, opening animation, Something else, map names, Goals birds), rules, live and offline checks, phone setup notes. |
+| Mon Dec 21, Tue Dec 22 | Overflow and polish. Check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, including the Birds tab, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
 | Fri Dec 25, morning | Small fixes only. Put the app on Mom's phone. |
@@ -65,6 +65,7 @@ If it runs long, cut in this order: photos inside badges, live train schedules, 
 
 ## Open and untested
 **Never tested on a real iPhone** (needs Brooks)
+- The top of the screen from the Home Screen: white clock over a soft dark fade, no gap above the tab bar or at the bottom. iOS reads that setting when the icon is added, so remove an old icon and add it again. Removing it erases that copy's data, so turn on backup or send a file first.
 - Camera and photo picker, pinch, location, share sheet, Home Screen install, backup sync on a phone.
 
 **Known gaps from the review, not built**

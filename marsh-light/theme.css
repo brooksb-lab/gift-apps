@@ -101,19 +101,6 @@
 
 /* ---------- place kinds and launches ---------- */
 :root{ --launch:#7A5BA6 }
-.gpin.kind .dot{width:24px;height:24px;background:#fff;border:2.5px solid var(--mine)}
-.gpin.kind .dot::before{content:attr(data-g);position:absolute;inset:0;display:grid;place-items:center;font-size:13px;line-height:1}
-.gpin.cluster.kind .dot{background:var(--mine);width:28px;height:28px;border-color:#fff}
-.row .mk.g{width:22px;height:auto;border-radius:0;background:none;font-size:18px;line-height:1;text-align:center}
-.kpick{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.kpick button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;border-radius:12px;background:var(--bg);font-size:17px;text-align:left;border:1.5px solid transparent}
-.kpick button b{font-size:14px;font-weight:600;color:var(--ink)}
-.kpick button.on{background:var(--pri-tint);border-color:var(--pri)}
-.kpick.small{grid-template-columns:repeat(3,1fr)}
-.kpick.small button{justify-content:center;text-align:center}
-.kchips{margin:4px 0 6px}
-.kchips .chip{font-size:14px;padding:8px 12px}
-.kchips .chip.on{background:var(--pri);color:#fff}
 
 /* ---------- identify a bird ---------- */
 .idcta{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:14px 18px;margin-bottom:8px;border-radius:20px;background:var(--pri);color:#fff;text-align:left;transition:transform .2s var(--ease)}
@@ -214,7 +201,7 @@
 @keyframes snap{40%{transform:scale(1.35) rotate(-8deg)}}
 
 /* ==================== goals ==================== */
-.season{position:relative;border-radius:28px;overflow:hidden;min-height:260px;padding:20px 20px 74px;background:linear-gradient(var(--s1),var(--s2) 72%);box-shadow:var(--lift);color:#22302A}
+.season{position:relative;border-radius:28px;overflow:hidden;min-height:260px;padding:20px 20px 82px;background:linear-gradient(var(--s1),var(--s2) 72%);box-shadow:var(--lift);color:#22302A}
 .season.winter{--s1:#86A8BC;--s2:#F3D2A2;--sun:#FFF0C8;--far:#A99D86;--wet:#E7CCA0;--rd:#33503F}
 .season.spring{--s1:#9CCBC4;--s2:#F2E8BE;--sun:#FFF6D2;--far:#94B58C;--wet:#CFE0C6;--rd:#35604A}
 .season.summer{--s1:#6FA6BE;--s2:#F5C391;--sun:#FFE6A6;--far:#7FA586;--wet:#DDBE98;--rd:#28503C}
@@ -223,7 +210,8 @@
 .scn .sun{fill:var(--sun);animation:sunup 1.6s var(--ease) both} .scn .hill{fill:var(--far)} .scn .wtr{fill:var(--wet)} .scn .reed ellipse{fill:var(--rd)}
 .scn .reed{animation:sway 6s ease-in-out infinite alternate;transform-origin:50% 100%}
 .scn .fly path{fill:none;stroke:#3d4a44;stroke-width:1.7;stroke-linecap:round} .scn .fly{animation:flyby 26s linear infinite}
-@keyframes flyby{from{transform:translateX(-140px)}to{transform:translate(400px,-16px)}}
+/* they cross the open sky between the words and the hills */
+@keyframes flyby{from{transform:translate(-140px,25px)}to{transform:translate(400px,23px)}}
 .stx{position:relative}
 .season .k{font-weight:600;font-size:15px}
 .season .num{display:flex;align-items:flex-end;gap:10px;margin:2px 0 12px} .season .num b{font:640 72px/.9 var(--font-display);letter-spacing:-.04em} .season .num span{font-weight:500;line-height:1.2;padding-bottom:6px}
@@ -272,9 +260,10 @@ button.badge b{font-weight:600;font-size:14px;line-height:1.2;margin-top:6px;tex
 .unlock2 .seal{margin:0 auto 12px} .unlock2.on .seal{animation:turn 1.1s .1s var(--spring) both}
 
 .splash{background:linear-gradient(#86A8BC,#F3D2A2 62%,#F5F1E8)}
-.splash svg{position:absolute;left:0;right:0;bottom:24%;width:100%}
+/* the scene fills the screen, so nothing is cut by the drawing's own edge */
+.splash svg{position:absolute;inset:0;width:100%;height:100%}
 .splash .sn{fill:#FFF0C8;animation:rise2 1.3s var(--ease) both} @keyframes rise2{from{transform:translateY(80px)}}
-.splash .wt{fill:#E7CCA0} .splash .rf{stroke:#FFF0C8;stroke-width:4;stroke-linecap:round;opacity:.8} .splash .rd{fill:none;stroke:#33503F;stroke-width:2.5;stroke-linecap:round}
+.splash .wt{fill:url(#wtg)} .splash .rf{stroke:#FFF0C8;stroke-width:4;stroke-linecap:round;opacity:.8} .splash .rd{fill:none;stroke:#33503F;stroke-width:2.5;stroke-linecap:round}
 .splash h1{position:absolute;top:24%;font-size:46px;color:#22302A;letter-spacing:-.02em}
 
 /* calendar */
