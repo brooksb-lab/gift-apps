@@ -70,3 +70,4 @@ Open the live link in Safari, Share, Add to Home Screen. Do it before adding any
 
 ## Brand preview
 `brand-preview/` is a page for Brooks to judge the proposed marks and opening animations on a phone: https://brooksb-lab.github.io/gift-apps/brand-preview/. It is separate from both apps. After the marks are in the apps, ask Brooks about removing it.
+`brand-preview/ui/` is the same idea for the UI chrome of both apps: working mockups with sample data that play themselves. https://brooksb-lab.github.io/gift-apps/brand-preview/ui/
