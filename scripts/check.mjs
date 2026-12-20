@@ -21,6 +21,13 @@ for (const e of EVENTS){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(e.start) || (e.end && e.end < e.start)) bad('dates ' + e.id);
   if ((e.end || e.start) > '2027-05-31') bad('event past May 2027 ' + e.id);
 }
+// Every season target needs a photo and a name that matches the bird or animal list, or it can never be ticked off.
+const w = {}; w.window = w; vm.createContext(w);
+for (const f of ['birds', 'animals']) vm.runInContext(readFileSync('marsh-light/' + f + '.js', 'utf8') + (f === 'birds' ? ';window.B_=typeof BIRDS==="undefined"?window.BIRDS:BIRDS' : ';window.A_=typeof ANIMALS==="undefined"?window.ANIMALS:ANIMALS'), w);
+const known = new Set([...w.B_, ...w.A_].map(x => Array.isArray(x) ? x[0] : x.name));
+const seasons = [...readFileSync('marsh-light/goals.js', 'utf8').matchAll(/^    x: \[(.+)\] \},$/gm)].map(m => [...m[1].matchAll(/'([^']+)'/g)].map(n => n[1]));
+if (seasons.length !== 4) bad('expected 4 seasons, got ' + seasons.length);
+for (const s of seasons){ if (s.length !== 12 || new Set(s).size !== 12) bad('a season needs 12 different targets'); for (const n of s) if (!known.has(n)) bad('season target not in the lists: ' + n); }
 console.log(`marsh-light: ${SPOTS.length} spots, ${EVENTS.length} events, last ${EVENTS.map(e => e.end || e.start).sort().pop()}`);
 
 const dg = {}; vm.createContext(dg);

@@ -10,3 +10,4 @@ node_modules/
 *.pem
 .claude/
 marsh-light/ebird.json
+disc-golf/results.json

@@ -83,6 +83,20 @@ B.watchDay = ymdNow => {
 /* ---------- bottom sheet ---------- */
 const X = '<button class="x" data-close aria-label="Close"><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"/></svg></button>';
 B.X = X;
+// Search box over a sheet's list: hides rows that don't match, and group titles left with nothing under them.
+B.findBox = ph => '<input class="find" id="find" type="search" placeholder="'+ph+'" autocomplete="off" autocorrect="off" aria-label="'+ph+'">';
+B.wireFind = root => {
+  const inp = root.querySelector('#find'); if (!inp) return;
+  const none = document.createElement('div'); none.className = 'nofind'; none.textContent = 'Nothing by that name'; none.hidden = true; inp.after(none);
+  inp.oninput = () => {
+    const words = inp.value.toLowerCase().split(/\s+/).filter(Boolean); let hits = 0;
+    root.querySelectorAll('.list').forEach(l => {
+      let n = 0; l.querySelectorAll('.row').forEach(r => { const t = r.textContent.toLowerCase(), ok = words.every(w => t.includes(w)); r.style.display = ok ? '' : 'none'; if (ok) n++; });
+      hits += n; l.style.display = n ? '' : 'none'; const g = l.previousElementSibling; if (g && g.classList.contains('grp')) g.style.display = n ? '' : 'none';
+    });
+    none.hidden = hits > 0;
+  };
+};
 B.sheet = {
   onClose: null,
   init(){
@@ -90,21 +104,22 @@ B.sheet = {
     scrim.onclick = () => B.sheet.close();
     document.addEventListener('keydown', e => { if (e.key === 'Escape') B.sheet.close(); });
     sbody.addEventListener('click', e => { if (e.target.closest('[data-close]')) B.sheet.close(); });
-    let y0 = null, dy = 0;
-    sheet.addEventListener('touchstart', e => { if (sbody.scrollTop > 0 || e.target.closest('input,textarea,select')) return; y0 = e.touches[0].clientY; dy = 0; sheet.style.transition = 'none'; }, {passive:true});
-    sheet.addEventListener('touchmove', e => { if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); sheet.style.transform = 'translateY('+dy+'px)'; }, {passive:true});
-    sheet.addEventListener('touchend', () => { if (y0 == null) return; sheet.style.transition = ''; if (dy > 110) B.sheet.close(); else sheet.style.transform = ''; y0 = null; });
+    let y0 = null, dy = 0, last = 0, lastT = 0, v = 0;
+    sheet.addEventListener('touchstart', e => { if (sbody.scrollTop > 0 || e.target.closest('input,textarea,select')) return; y0 = last = e.touches[0].clientY; lastT = e.timeStamp; v = dy = 0; sheet.style.transition = 'none'; }, {passive:true});
+    sheet.addEventListener('touchmove', e => { if (y0 == null) return; const y = e.touches[0].clientY, dt = e.timeStamp - lastT; if (dt > 0) v = (y - last) / dt; last = y; lastT = e.timeStamp; dy = Math.max(0, y - y0); B.$('#scrim').style.opacity = dy ? Math.max(0, 1 - dy / sheet.offsetHeight) : ''; sheet.style.transform = 'translateY('+dy+'px)'; }, {passive:true});
+    sheet.addEventListener('touchend', () => { if (y0 == null) return; sheet.style.transition = ''; B.$('#scrim').style.opacity = ''; if (dy > 110 || (dy > 24 && v > .5)) B.sheet.close(); else sheet.style.transform = ''; y0 = null; });
   },
   open(html, after){
-    const sheet = B.$('#sheet'), sbody = B.$('#sbody');
+    const sheet = B.$('#sheet'), sbody = B.$('#sbody'), fresh = !sheet.classList.contains('on');
     sbody.innerHTML = html; sbody.scrollTop = 0; sheet.style.transform = '';
-    sheet.classList.add('on'); B.$('#scrim').classList.add('on');
+    sheet.classList.add('on'); B.$('#scrim').classList.add('on'); document.body.classList.add('sheeton');
     if (after) after(sbody);
+    if (fresh) B.enter(sbody);
   },
   isOpen(){ return B.$('#sheet').classList.contains('on'); },
   close(){
     const sheet = B.$('#sheet');
-    sheet.classList.remove('on'); B.$('#scrim').classList.remove('on'); sheet.style.transform = '';
+    sheet.classList.remove('on'); B.$('#scrim').classList.remove('on'); document.body.classList.remove('sheeton'); sheet.style.transform = '';
     const f = B.sheet.onClose; if (f) f();
   },
 };
@@ -117,14 +132,42 @@ B.confirmTap = (btn, label, fn) => {
   };
 };
 
+/* ---------- motion ---------- */
+B.calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A page or sheet arriving: its parts rise in one after another, numbers count up. Only on arrival, never on a redraw.
+B.enter = el => {
+  if (B.calm()) return;
+  el.classList.remove('enter'); el.offsetWidth; el.classList.add('enter');
+  clearTimeout(el._en); el._en = setTimeout(() => el.classList.remove('enter'), 1500);
+  B.countUp(el);
+};
+B.countUp = el => el.querySelectorAll('[data-count]').forEach(n => {
+  const to = +n.dataset.count; if (!to || B.calm()) return; const t0 = performance.now();
+  const tick = t => { const k = Math.min(1, Math.max(0, (t - t0) / 900)); n.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))).toLocaleString(); if (k < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+});
+
 /* ---------- tabs ---------- */
 B.tabs = {
   onSwitch: null,
-  init(){ B.$$('.tab[data-tab]').forEach(t => t.onclick = () => { B.sheet.close(); B.tabs.go(t.dataset.tab); }); },
+  init(){
+    B.$$('.tab[data-tab]').forEach(t => t.onclick = () => { B.sheet.close(); B.tabs.go(t.dataset.tab); });
+    const nav = B.$('.tabs'); if (nav){ const p = document.createElement('i'); p.className = 'tabpill'; nav.prepend(p); }
+    requestAnimationFrame(B.tabs.pill); window.addEventListener('resize', B.tabs.pill);
+  },
+  pill(){ // the soft shape behind the current tab, gliding from one to the next
+    const t = B.$('.tab.on'), p = B.$('.tabpill'); if (!t || !p) return;
+    p.style.transform = 'translateX(' + (t.offsetLeft + t.offsetWidth / 2 - 30) + 'px)'; p.classList.add('on');
+  },
   go(id){
+    const same = B.tabs.current() === id, order = B.$$('.tab[data-tab]').map(t => t.dataset.tab);
+    const v = document.getElementById(id);
+    if (!same && v){ v.style.setProperty('--from', (order.indexOf(id) > order.indexOf(B.tabs.current()) ? 1 : -1) * 26 + 'px'); v.style.transition = 'none'; v.offsetWidth; v.style.transition = ''; }
     B.$$('.view').forEach(v => v.classList.toggle('off', v.id !== id));
     B.$$('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === id));
+    B.tabs.pill();
     if (B.tabs.onSwitch) B.tabs.onSwitch(id);
+    if (!same && v) B.enter(v);
   },
   current(){ const v = B.$$('.view').find(v => !v.classList.contains('off')); return v && v.id; },
 };

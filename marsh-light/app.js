@@ -6,7 +6,7 @@ const CFG = window.APP_CONFIG || {};
 const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
 B.watchDay(() => ymd(new Date()));
 
-const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings'] });
+const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings', 'goals'] });
 const cloud = B.cloud.setup(store, { app: 'marsh-light', ns: 'ml' });
 let places = [], plans = [];
 let seasonOn = false, selId = null, picking = false, gm = null, satOn = false;
@@ -144,6 +144,7 @@ function weatherSlot(lat, lon, date, id){
 }
 
 /* ---------- spot card ---------- */
+const groundOf = s => s.tide || kindOf(s) === 'turtle' || /beach|island|shore|coast|key\b|jetty|pier|lagoon|cape may/i.test(s.name) ? 'beach' : /cypress|swamp|hammock|state park|forest|dickinson|riverbend|mountain|corkscrew|scrub/i.test(s.name) ? 'woods' : 'marsh';
 function upcomingFor(id){ return EVENTS.filter(e => e.spot === id && (e.end || e.start) >= TODAY); }
 function openSpot(id, fly){
   const s = spotById(id); if (!s) return;
@@ -154,8 +155,8 @@ function openSpot(id, fly){
   const ev = upcomingFor(id).map(e => '<div class="tip"><b>'+esc(e.name)+'</b><br>'+fmtRange(e)+'</div>').join('');
   const myPlans = plans.filter(p => p.spot === id && p.date >= TODAY).sort((a,b) => a.date.localeCompare(b.date))
     .map(p => '<button class="tip" style="display:block;width:100%;text-align:left" data-plan="'+esc(p.doc)+'"><b>You\'re going</b> '+fmtDay(p.date)+(p.note?'<br>'+esc(p.note):'')+'</button>').join('');
-  B.sheet.open(
-    '<div class="shead"><div style="flex:1"><h2>'+esc(s.name)+'</h2><div class="meta">'+(kind !== 'spot' ? KINDS[kind].g+' '+KINDS[kind].t+' · ' : '')+distLine(s)+(good?'<span class="badge">GOOD NOW</span>':'')+'</div></div>'+X+'</div>'+
+  B.sheet.open((kind !== 'food' && kind !== 'train' ? MLLight.band(s, groundOf(s)) : '')+
+    '<div class="shead"><div style="flex:1"><h2>'+esc(s.name)+'</h2><div class="meta">'+(kind !== 'spot' ? KINDS[kind].g+' '+KINDS[kind].t+' · ' : '')+distLine(s)+'</div>'+(good?'<span class="badge">Good now</span>':'')+'</div>'+X+'</div>'+
     (s.see ? '<p class="p">'+esc(s.see)+'</p>' : '')+
     kindBlock(s)+
     (s.tip ? '<div class="tip"><b>Photo tip.</b> '+esc(s.tip)+'</div>' : '')+
@@ -247,24 +248,25 @@ function openList(){
   };
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(listKind ? 'Your '+KINDS[listKind].t.toLowerCase() : 'All places')+'</h2><div class="meta">'+(seasonOn && !listKind?'Showing what\'s good in '+MF[CUR_M-1]:'Closest first')+'</div></div>'+X+'</div>'+
     (kinds.length ? '<div class="chips kchips"><button class="chip'+(listKind?'':' on')+'" data-k="">All</button>'+kinds.map(k => '<button class="chip'+(listKind===k?' on':'')+'" data-k="'+k+'">'+KINDS[k].g+' '+KINDS[k].t+'</button>').join('')+'</div>' : '')+
-    grp('home','Near home') + grp('fl','Florida') + grp('us','Around the country') +
+    B.findBox('Find a place') + grp('home','Near home') + grp('fl','Florida') + grp('us','Around the country') +
     '<div class="acts"><button class="btn" id="tosend">Send my places to Brooks</button></div>',
     b => {
       b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); openSpot(r.dataset.id, true); });
+      B.wireFind(b);
       b.querySelectorAll('.kchips .chip').forEach(c => c.onclick = () => { listKind = c.dataset.k; openList(); });
       b.querySelector('#tosend').onclick = openData;
     });
 }
 
 /* ---------- add menu ---------- */
+const mi = d => '<span class="mi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg></span>';
 $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
-  '<button class="btn" id="m0"><span>Log a sighting<small>A bird you saw, saved with the weather</small></span></button>'+
-  '<button class="btn" id="mid"><span>Identify a bird<small>From a photo, then log it in one tap</small></span></button>'+
-  '<button class="btn" id="m1"><span>Add a place<small>Search by name: a spot, a nest, turtles, a launch view, trains, a restaurant</small></span></button>'+
-  '<button class="btn" id="m2"><span>Plan an outing<small>Pick a place and a day</small></span></button>'+
-  '<button class="btn" id="m3"><span>Send to Brooks<small>Everything you\'ve added, in one file</small></span></button></div>',
-  b => { b.querySelector('#mid').onclick = () => MLId.pickPhoto(); b.querySelector('#m0').onclick = () => MLSight.openForm({}); b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); b.querySelector('#m3').onclick = openData; });
+  '<button class="btn" id="m0">'+mi('<path d="M16 7h.01M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.3-2.3L2 20"/><path d="m20 7 2 .5-2 .5M10 18v3M14 17.75V21M7 18a6 6 0 0 0 3.84-10.61"/>')+'<span>Log a sighting<small>A bird, an animal or anything else you shot</small></span></button>'+
+  '<button class="btn" id="mid">'+mi('<path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>')+'<span>Identify a bird<small>From a photo, then log it in one tap</small></span></button>'+
+  '<button class="btn" id="m1">'+mi('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/>')+'<span>Add a place<small>A spot, a nest, turtles, a launch view, a restaurant</small></span></button>'+
+  '<button class="btn" id="m2">'+mi('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>')+'<span>Plan an outing<small>Pick a place and a day</small></span></button></div>',
+  b => { b.querySelector('#mid').onclick = () => MLId.pickPhoto(); b.querySelector('#m0').onclick = () => MLSight.openForm({}); b.querySelector('#m1').onclick = () => openPlaceForm(null); b.querySelector('#m2').onclick = () => openPlanForm(); });
 
 /* ---------- add / edit a place ---------- */
 let draft = null;
@@ -460,7 +462,7 @@ function renderCal(){
   below += '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="calsend" style="color:var(--pri);font-weight:600">Send to Brooks</button></div>';
 
   const c = $('#cal');
-  c.innerHTML = '<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
+  c.innerHTML = (y === NOW.getFullYear() && m === NOW.getMonth() ? MLLight.card(HOME) : '')+'<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
     '<button class="round" id="cp" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3 5 8l5 5"/></svg></button>'+
     '<button class="round" id="cn" aria-label="Next month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button></div></div>'+
     '<div class="grid">'+cells+'</div>'+below;
@@ -507,8 +509,8 @@ function openPlan(doc){
 
 /* ---------- send to Brooks / bring in a file ---------- */
 function openData(){
-  const np = store.count('places'), no = store.count('plans'), ns = store.count('sightings');
-  const parts = [np ? np+' place'+(np>1?'s':'') : '', no ? no+' outing'+(no>1?'s':'') : '', ns ? ns+' sighting'+(ns>1?'s':'') : ''].filter(Boolean);
+  const np = store.count('places'), no = store.count('plans'), ns = store.count('sightings'), ng = store.count('goals');
+  const parts = [np ? np+' place'+(np>1?'s':'') : '', no ? no+' outing'+(no>1?'s':'') : '', ns ? ns+' sighting'+(ns>1?'s':'') : '', ng ? ng+' goal'+(ng>1?'s':'') : ''].filter(Boolean);
   const what = parts.length > 1 ? parts.slice(0, -1).join(', ')+' and '+parts[parts.length-1] : parts.join('');
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(cloud.code ? 'Backup' : 'Send to Brooks')+'</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
@@ -540,12 +542,14 @@ MLSight.init({ store, allSpots, spotById, openSpot, HOME, selected: () => selId 
 if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, note) => openPlanForm(date, spot, note),
   onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); } });
 B.tabs.init();
-$('#tabdata').onclick = () => openData();
+MLGoals.init({ store, allSpots, spotById, openSpot, openData, HOME, plans: () => plans, places: () => places });
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
-B.tabs.onSwitch = id => { quitPick(); if (id === 'cal') renderCal(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
+B.tabs.onSwitch = id => { quitPick(); if (id === 'cal') renderCal(); if (id === 'goals') MLGoals.render(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
 store.onChange(loadFromStore);
 loadFromStore();
 requestAnimationFrame(moveInd);
+if (document.fonts) document.fonts.ready.then(() => { moveInd(); B.tabs.pill(); });
+MLLight.pill($('#lightpill'), HOME);
 initMap();
 B.registerSW('sw.js');
 B.homeScreenTip('ml', 'Marsh Light');

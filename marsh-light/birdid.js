@@ -140,7 +140,7 @@ async function open(f){
 
   function results(top){
     const el = $('#idres'); if (!el) return;
-    const log = (n, sci) => window.MLSight.openForm({ species: n || '', sci: sci || '', date: meta.date, time: meta.time, lat: meta.lat, lon: meta.lon, fromPhoto: !!meta.date });
+    const log = (n, sci) => window.MLSight.openForm({ species: n || '', sci: sci || '', date: meta.date, time: meta.time, lat: meta.lat, lon: meta.lon, fromPhoto: !!meta.date, shot: true });
     el.innerHTML = top.map((t, i) => { const c = COUNTY.get(t.sci);
       return '<div class="idrow' + (i ? '' : ' first') + '">' + (c && c[5] ? '<img src="' + esc(c[5].replace('/medium.', '/square.')) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span class="noimg"></span>') +
         '<span class="tx"><b>' + esc(t.n) + '</b><small>' + sure(t.p) + (c ? '' : ' · not usually around here') + '</small><i><u style="width:' + Math.round(t.p * 100) + '%"></u></i></span>' +

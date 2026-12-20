@@ -9,7 +9,7 @@ const rad = Math.PI/180;
 function sunUTC(date, lat, lon){
   const [y,m,d] = date.split('-').map(Number);
   const jd = Date.UTC(y, m-1, d, 12)/864e5 + 2440587.5;
-  const n = Math.ceil(jd - 2451545.0 + 0.0008);
+  const n = Math.round(jd - 2451545.0);
   const Js = n - lon/360;
   const M = (357.5291 + 0.98560028*Js) % 360;
   const C = 1.9148*Math.sin(M*rad) + 0.02*Math.sin(2*M*rad) + 0.0003*Math.sin(3*M*rad);
@@ -60,6 +60,8 @@ async function timezone(lat, lon){
 }
 
 B.weather = {
+  // Sunrise and sunset for any day and place, as times in ms. Null where the sun doesn't rise or set.
+  sun: sunUTC,
   async forDay(lat, lon, date){
     const out = { date, sun: null, fc: null, tooFar: false, past: false, offline: false };
     const days = Math.round((B.parse(date) - B.parse(B.today()))/864e5);

@@ -192,3 +192,107 @@ details.more[open] summary::after{content:' ⌄'}
 .sug .sugwait{padding:6px 2px 10px;color:var(--muted);font-size:14px}
 .found{margin:-2px 0 6px;font-size:14px;color:var(--pri)}
 a.row{color:inherit;text-decoration:none}
+
+/* ==================== finish: materials and motion, shared by both apps ==================== */
+:root{
+  --spring:cubic-bezier(.3,1.35,.45,1);
+  --lift:0 1px 1px rgba(30,40,30,.04),0 2px 6px rgba(30,40,30,.04),0 12px 28px -12px rgba(30,40,30,.16);
+  --float:0 1px 2px rgba(30,40,30,.08),0 8px 24px -6px rgba(30,40,30,.24);
+}
+body{-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,.code,.p{-webkit-user-select:text;user-select:text}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1{font-family:var(--font-display)}
+
+/* pages slide the way you're heading */
+.view{transition:opacity .28s var(--ease),transform .5s var(--ease)}
+.view.page.off{transform:translateX(var(--from,0));visibility:hidden;transition:opacity .18s,transform .3s var(--ease),visibility 0s .3s}
+.enter>*{animation:arrive .6s var(--ease) both}
+.enter>:nth-child(2){animation-delay:.04s}.enter>:nth-child(3){animation-delay:.08s}.enter>:nth-child(4){animation-delay:.12s}.enter>:nth-child(5){animation-delay:.16s}.enter>:nth-child(6){animation-delay:.2s}.enter>:nth-child(n+7){animation-delay:.24s}
+@keyframes arrive{from{opacity:0;transform:translateY(16px)}}
+/* the clock and battery stay readable over a scrolled page */
+.views::after{content:'';position:absolute;left:0;right:0;top:0;height:var(--top);background:var(--bg);opacity:.92;pointer-events:none;z-index:3}
+.views:has(#mapview:not(.off))::after{display:none}
+
+/* surfaces */
+.list,.grid,.mapmsg .box{box-shadow:var(--lift);border-radius:22px}
+.row{transition:background .2s}
+.row:active{background:var(--bg)}
+.round{box-shadow:var(--lift);width:44px;height:44px}
+.chipbtn,.seg,.legend{box-shadow:var(--float)}
+.chipbtn{transition:transform .25s var(--spring),background .3s,color .3s}
+.chipbtn:active{transform:scale(.94)}
+.mapfoot .chipbtn{min-height:44px}
+.btn{min-height:50px;border-radius:16px;transition:transform .3s var(--spring),background .2s,box-shadow .2s}
+.btn:active{transform:scale(.965);transition-duration:.1s}
+.btn.pri{background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 88%,#fff),var(--pri));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 18px -8px color-mix(in srgb,var(--pri) 80%,#000)}
+.page .sec .btn:not(.pri){background:var(--card);box-shadow:var(--lift);width:100%}
+.page .acts .btn:not(.pri){width:auto}
+.empty{line-height:1.5}
+.sec{margin-top:30px}
+.sec h3{font-size:22px;display:flex;align-items:baseline;justify-content:space-between}
+.sec h3 .cnt{font:600 14px var(--font-ui);color:var(--muted)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:2px 2px 16px}
+.phead h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em}
+
+/* sideways strips run off the edge of the screen, so it's clear there's more */
+.strip{display:flex;gap:10px;overflow-x:auto;margin:0 -16px;padding:2px 16px 14px;scroll-snap-type:x proximity;scroll-padding-left:16px;scrollbar-width:none;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{display:none}
+.strip>*{flex:none;scroll-snap-align:start}
+.sbody .strip{margin:0 -20px;padding-left:20px;padding-right:20px;scroll-padding-left:20px}
+
+/* tab bar */
+.tabs{background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.tabpill{position:absolute;left:0;top:7px;width:60px;height:32px;border-radius:99px;background:var(--pri-tint);opacity:0;transition:transform .55s var(--spring),opacity .3s;pointer-events:none}
+.tabpill.on{opacity:1}
+.tab{position:relative;gap:5px;font-size:12px}
+.tab svg{transition:transform .4s var(--spring)}
+.tab:active svg{transform:scale(.84)}
+.tab.on svg{transform:scale(1.04)}
+.tabs .plus{background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 84%,#fff),var(--pri));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 20px -8px color-mix(in srgb,var(--pri) 75%,#000);position:relative}
+.tabs .plus svg{transition:transform .5s var(--spring)}
+.sheeton .tabs .plus:active svg{transform:rotate(90deg)}
+
+/* sheet */
+.sheet{border-radius:28px 28px 0 0;box-shadow:0 -1px 0 rgba(255,255,255,.5) inset,0 -20px 60px -10px rgba(20,30,24,.3);transition:transform .55s var(--ease),visibility 0s linear .55s}
+.sheet.on{transition:transform .6s cubic-bezier(.16,1,.3,1),visibility 0s}
+.scrim{background:rgba(18,26,21,.38)}
+.views{transition:transform .6s var(--ease),border-radius .6s}
+.shead h2{font-size:28px;letter-spacing:-.015em}
+.x{transition:transform .25s var(--spring)} .x:active{transform:scale(.88)}
+.tip{border-radius:18px}
+.acts.stick{position:sticky;bottom:-24px;margin:18px -20px -24px;padding:12px 20px 18px;background:linear-gradient(transparent,var(--card) 26%)}
+
+/* + menu */
+.menu .btn{width:100%;gap:14px;padding:12px 14px;border-radius:20px;font-size:18px;min-height:72px;line-height:1.25}
+.menu .btn small{margin-top:2px;line-height:1.35}
+.menu .mi{flex:none;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--card);color:var(--pri);box-shadow:var(--lift)}
+.enter.sbody .menu>*{animation:arrive .6s var(--ease) both}
+.enter .menu>:nth-child(1){animation-delay:.06s!important}.enter .menu>:nth-child(2){animation-delay:.11s!important}.enter .menu>:nth-child(3){animation-delay:.16s!important}.enter .menu>:nth-child(4){animation-delay:.21s!important}
+
+/* forms */
+.field input,.field textarea,.field select{border-radius:14px;border-color:transparent;transition:border-color .2s,box-shadow .2s,background .2s;min-height:50px}
+.field input:focus,.field textarea:focus,.field select:focus{background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--pri) 14%,transparent)}
+.field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2366736B' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;text-overflow:ellipsis}
+
+/* pins drop in, the map shimmers while it loads */
+.gpin .dot{animation:pin .5s var(--spring) backwards}
+@keyframes pin{from{opacity:0;transform:scale(.2)}}
+#map:empty{background:linear-gradient(100deg,var(--water) 40%,color-mix(in srgb,var(--water) 60%,#fff) 50%,var(--water) 60%) 0 0/250% 100%;animation:shim 1.8s linear infinite}
+@keyframes shim{from{background-position:120% 0}to{background-position:-60% 0}}
+.nowpill{display:flex;align-items:center;gap:8px;max-width:100%;background:rgba(255,253,248,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:16px;padding:8px 14px 8px 8px;min-height:50px;box-shadow:var(--float);text-align:left;font-size:13px;line-height:1.25;color:var(--muted);margin-bottom:8px;transition:transform .25s var(--spring),opacity .5s}
+.nowpill:active{transform:scale(.96)}
+.nowpill b{display:block;color:var(--ink);font-size:15px}
+.nowpill .ni{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;overflow:hidden}
+.nowpill:empty{display:none}
+
+/* opening moment: fades itself out even if nothing else on the page loads */
+.splash{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none;animation:splash .5s 1.25s var(--ease) forwards}
+@keyframes splash{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
+.splash h1{margin:0;animation:arrive .7s .25s var(--ease) both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* search in a list */
+.find{display:block;width:100%;border:0;outline:0;background:var(--bg);border-radius:16px;padding:13px 16px;font:inherit;font-size:17px;color:var(--ink);margin:12px 0 4px}
+.find::placeholder{color:var(--muted)}
+.nofind{color:var(--muted);text-align:center;padding:24px 0}

@@ -254,6 +254,17 @@ B.sheet.onClose = () => { if (selId){ selId = null; renderPins(); } };
 const X = B.X;
 
 /* ---------- course card ---------- */
+// A fairway drawn for each course: same shape every time, longer courses bend more. The disc flies it when the card opens.
+function fairway(c){
+  let h = 7; for (const x of c.id) h = (h * 33 + x.charCodeAt(0)) >>> 0;
+  const r = (n, m) => ((h >>> n) % 100) / 100 * m, main = (c.layouts || []).slice().sort((a, b) => b.ft - a.ft)[0], ft = main ? main.ft : 0;
+  const s = (h & 1 ? 1 : -1), y0 = 78 - r(3, 14), y1 = 34 + r(5, 24), b1 = s * (22 + r(7, 22)), b2 = -s * (10 + r(9, 26));
+  const d = 'M34 '+y0.toFixed(0)+'C120 '+(y0 + b1).toFixed(0)+' 210 '+(y1 + b2).toFixed(0)+' 306 '+y1.toFixed(0);
+  let trees = ''; for (let i = 0; i < 16; i++){ const x = 16 + ((h >>> (i % 13)) * (i + 3) * 37) % 330, up = i % 2, y = up ? 8 + (i * 17 + (h >>> 4)) % 14 : 100 + (i * 13 + (h >>> 6)) % 12; trees += '<circle cx="'+x+'" cy="'+y+'" r="'+(7 + (i * 5 + h) % 8)+'"/>'; }
+  return '<div class="fair"><svg viewBox="0 0 350 112" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="tr">'+trees+'</g><path class="rough" d="'+d+'"/><path class="cut" d="'+d+'"/><path class="line" d="'+d+'"/>'+
+    '<rect class="tee" x="20" y="'+(y0 - 6).toFixed(0)+'" width="16" height="12" rx="2"/><g class="bsk" transform="translate(306 '+y1.toFixed(0)+')"><path d="M0 9V-17M-7-17H7M-6-16-4-7M6-16 4-7M-2-16-1-7M2-16 1-7M-8-6H8L6-1H-6z"/></g>'+
+    '<g class="dsc" style="offset-path:path(\''+d+'\')"><ellipse rx="7" ry="4.5"/><ellipse rx="3.5" ry="2"/></g></svg>'+(ft ? '<span class="ftg">'+fmtFt(ft)+'<small>'+esc(main.n)+'</small></span>' : '')+'</div>';
+}
 function openCourse(id, fly){
   const c = courseById(id); if (!c) return;
   selId = id; renderPins();
@@ -269,7 +280,7 @@ function openCourse(id, fly){
     '<button class="tip" style="display:block;width:100%;text-align:left" data-ev="'+esc(e.id)+'"><b>Tournament</b> '+evRange(e)+'<br>'+esc(e.name)+'</button>').join('');
   B.sheet.open(
     '<div class="shead"><button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite">★</button><div style="flex:1"><h2>'+esc(c.name)+'</h2><div class="meta">'+driveLine(c)+'</div></div>'+X+'</div>'+
-    '<div class="facts"><div><b>'+(c.holes || '?')+'</b><span>holes</span></div><div><b>'+c.drive+'</b><span>min away</span></div>'+
+    fairway(c)+'<div class="facts"><div><b>'+(c.holes || '?')+'</b><span>holes</span></div><div><b>'+c.drive+'</b><span>min away</span></div>'+
       (c.rating ? '<div><b>'+c.rating.toFixed(1)+'</b><span>player rating</span></div>' : '<div><b>'+played+'</b><span>rounds played</span></div>')+'</div>'+
     (c.note ? '<p class="p">'+esc(c.note)+'</p>' : '')+
     myRounds+ evHere +
@@ -332,24 +343,37 @@ function openList(){
   const grp = (xs, title) => xs.length ? '<div class="grp">'+title+'</div><div class="list">'+xs.map(row).join('')+'</div>' : '';
   const fav = all.filter(isFav), rest = all.filter(c => !isFav(c));
   B.sheet.open('<div class="shead"><div style="flex:1"><h2>All courses</h2><div class="meta">Closest first. Drive times are rough, without traffic.</div></div>'+X+'</div>'+
-    grp(fav, 'Favorites') + grp(rest.filter(c => c.mine), 'Your courses') +
+    B.findBox('Find a course or town') + grp(fav, 'Favorites') + grp(rest.filter(c => c.mine), 'Your courses') +
     grp(rest.filter(c => !c.mine && c.drive <= 30), 'Within 30 minutes') + grp(rest.filter(c => !c.mine && c.drive > 30 && c.drive <= 60), '30 minutes to an hour') +
     grp(rest.filter(c => !c.mine && c.drive > 60), 'One to two hours') +
     '<div class="acts"><button class="btn" id="tosend">Send my favorites and rounds to Brooks</button></div>',
     b => {
+      B.wireFind(b);
       b.querySelectorAll('.row').forEach(r => r.onclick = () => { B.tabs.go('mapview'); openCourse(r.dataset.id, true); });
       b.querySelector('#tosend').onclick = openData;
     });
 }
 
 /* ---------- add menu ---------- */
+const mi = d => '<span class="mi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg></span>';
 $('#plus').onclick = () => quitPick() || B.sheet.open(
   '<div class="shead"><h2>Add</h2>'+X+'</div><div class="menu">'+
-  '<button class="btn" id="m1"><span>Plan a round<small>Pick a course and a day, see the wind</small></span></button>'+
-  '<button class="btn" id="m4"><span>Add a disc<small>Put it in your bag, with its flight</small></span></button>'+
-  '<button class="btn" id="m2"><span>Add a course<small>Search by name for one that isn\'t on the map yet</small></span></button>'+
-  '<button class="btn" id="m3"><span>Send to Brooks<small>Your favorites, courses and rounds, in one file</small></span></button></div>',
-  b => { b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m3').onclick = openData; b.querySelector('#m4').onclick = () => openDiscForm(null); });
+  '<button class="btn" id="m5">'+mi('<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>')+'<span>Keep score<small>Pick the course you\'re on and go</small></span></button>'+
+  '<button class="btn" id="m1">'+mi('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/>')+'<span>Plan a round<small>Pick a course and a day, see the wind</small></span></button>'+
+  '<button class="btn" id="m4">'+mi('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/>')+'<span>Add a disc<small>Put it in your bag, with its flight</small></span></button>'+
+  '<button class="btn" id="m2">'+mi('<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><path d="M12 7.5v5M9.5 10h5"/>')+'<span>Add a course<small>Search by name for one that isn\'t on the map yet</small></span></button></div>',
+  b => { b.querySelector('#m5').onclick = pickToScore; b.querySelector('#m1').onclick = () => openRoundForm(); b.querySelector('#m2').onclick = () => openCourseForm(null); b.querySelector('#m4').onclick = () => openDiscForm(null); });
+// Where he is comes first; with no location, the courses he plays most, then the closest to home.
+function pickToScore(){
+  const n = {}; rounds.forEach(r => n[r.course] = (n[r.course] || 0) + 1);
+  const show = (xs, note) => { const el = document.getElementById('pscore'); if (!el) return;
+    el.innerHTML = '<div class="meta" style="margin:0 0 10px">'+note+'</div><div class="list">'+xs.slice(0, 12).map(c => '<button class="row" data-id="'+esc(c.id)+'"><span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span></button>').join('')+'</div>';
+    el.querySelectorAll('.row').forEach(r => r.onclick = () => startScore(courseById(r.dataset.id))); };
+  B.sheet.open('<div class="shead"><h2>Which course?</h2>'+X+'</div><div id="pscore"></div>');
+  show(allCourses().slice().sort((a, b) => (isFav(b) - isFav(a)) || (n[b.id] || 0) - (n[a.id] || 0) || a.drive - b.drive), 'Favorites and most played first');
+  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { const at = { lat: p.coords.latitude, lon: p.coords.longitude };
+    show(allCourses().slice().sort((a, b) => B.miles(at, a) - B.miles(at, b)), 'Closest to you first'); }, () => {}, { timeout: 8000, maximumAge: 120000 });
+}
 
 /* ---------- add / edit a course ---------- */
 let draft = null;
@@ -679,6 +703,21 @@ async function beginCard(c, r, n, names){
   openCard(id);
   if (!r || !r.wx){ const wx = await snapWeather(c); if (wx) store.put('rounds', id, { wx }); }
 }
+// Keep the screen on while a scorecard is open. Phones that can't do it just carry on.
+let lock = null;
+async function stayAwake(){
+  const on = () => B.sheet.isOpen() && !!$('#sc');
+  if (lock || !navigator.wakeLock || !on()) return;
+  try { const l = lock = await navigator.wakeLock.request('screen'); const t = setInterval(() => { if (!on()) l.release(); }, 4000); l.addEventListener('release', () => { clearInterval(t); lock = null; }); } catch(e){ lock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stayAwake(); });
+// Today's unfinished card, one tap away on the map.
+function paintLive(){
+  const el = $('#livepill'), r = rounds.find(x => x.card && !x.done && x.date === TODAY); el.style.display = r ? '' : 'none'; if (!r) return;
+  const c = courseById(r.course), i = r.card.s.findIndex(x => !x), t = cardTotals(r.card);
+  el.innerHTML = '<span class="ni w2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18M6 4h11l-2.5 4L17 12H6"/></svg></span><span><b>Back to your round</b>'+esc(c ? c.short || c.name : r.courseName)+(i < 0 ? ', ready to finish' : ', hole '+(i + 1))+(t.played ? ', '+(t.rel ? relText(t.rel) : 'even') : '')+'</span>';
+  el.onclick = () => openCard(r.doc);
+}
 let cardHole = 0;
 function openCard(doc, hole){
   const r = rounds.find(x => x.doc === doc) || cleanRound(Object.assign({ id: doc }, store.get('rounds', doc) || {}));
@@ -738,7 +777,7 @@ function openCard(doc, hole){
     $('#scoq').onclick = () => set(p + 1);
     wire(i);
   };
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ' · '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div></div>'+X+'</div><div id="sc"></div>', draw);
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ' · '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div></div>'+X+'</div><div id="sc"></div>', () => { draw(); stayAwake(); });
 }
 function finishCard(doc, c, fill){
   const rec = store.get('rounds', doc); if (!rec) return;
@@ -928,7 +967,7 @@ function renderCareer(){
     '<div class="sec"><h3>Tournaments</h3>'+(s.tours.length ? '<div class="list">'+s.tours.map(t =>
       '<button class="row tour" '+(t.doc ? 'data-tr="'+esc(t.doc)+'"' : 'data-url="'+esc(t.url || '')+'"')+'><span class="plc'+(t.place && t.place <= 3 ? ' p'+t.place : '')+'">'+(t.place ? ord(t.place) : '–')+'</span>'+
       '<span class="tx"><span class="t">'+esc(t.name)+'</span><br><span class="s">'+[t.field ? 'of '+t.field : '', t.div, t.score, t.rating ? 'rated '+t.rating : ''].filter(Boolean).map(esc).join(' · ')+'</span></span><span class="dt">'+fmtDay(t.date)+'</span></button>').join('')+'</div>'
-      : '<div class="empty">Tap <b>I\'m playing</b> on a tournament. After it, results under his PDGA number come in on their own, or log them by hand.</div>')+
+      : '<div class="empty">Tap <b>I\'m playing</b> on a tournament. After it, results under your PDGA number come in on their own, or log them by hand.</div>')+
       '<div class="acts"><button class="btn" id="findev">Find a tournament</button>'+(pdgaNum ? '<a class="btn" href="https://www.pdga.com/player/'+esc(pdgaNum)+'" target="_blank" rel="noopener">PDGA profile</a>' : '')+'</div></div>'+
     '<div class="sec"><h3>Badges <span class="cnt">'+got.size+' of '+BADGES.length+'</span></h3><div class="badges">'+BADGES.map(b => { const [c, g] = b[4](s), on = got.has(b[0]);
       return '<button class="badge'+(on ? ' on' : '')+'" data-b="'+b[0]+'"><span class="medal'+(on ? ' on' : '')+'">'+icon(b[3])+'</span><b>'+esc(b[1])+'</b>'+(on ? '<small>Earned</small>' : '<small>'+Math.min(c, g)+' / '+g+'</small><i style="width:'+Math.round(Math.min(c, g) / g * 100)+'%"></i>')+'</button>'; }).join('')+'</div></div>'+
@@ -946,10 +985,6 @@ function renderCareer(){
   el.querySelectorAll('[data-url]').forEach(b => b.onclick = () => { if (b.dataset.url) window.open(b.dataset.url, '_blank', 'noopener'); });
   el.querySelectorAll('.badge').forEach(b => b.onclick = () => { const x = BADGES.find(y => y[0] === b.dataset.b), [c, g] = x[4](s);
     toast(x[1]+': '+x[2]+(c >= g ? '. Earned!' : '. '+Math.min(c, g)+' of '+g+' so far.')); });
-  // Numbers count up when the page opens.
-  el.querySelectorAll('[data-count]').forEach(n => { const to = +n.dataset.count; if (!to) return; const t0 = performance.now();
-    const tick = t => { const k = Math.min(1, (t - t0) / 900), v = Math.round(to * (1 - Math.pow(1 - k, 3))); n.textContent = v.toLocaleString(); if (k < 1) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick); });
 }
 
 /* ---------- send to Brooks / bring in a file ---------- */
@@ -1104,9 +1139,21 @@ B.tabs.init();
 $('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
 B.tabs.onSwitch = id => { quitPick(); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
-store.onChange(() => { loadFromStore(); const t = B.tabs.current(); if (t === 'career') renderCareer(); if (t === 'cal') renderCal(); });
+store.onChange(() => { loadFromStore(); paintLive(); const t = B.tabs.current(); if (t === 'career') renderCareer(); if (t === 'cal') renderCal(); });
 loadFromStore();
+paintLive();
 requestAnimationFrame(moveInd);
+if (document.fonts) document.fonts.ready.then(() => { moveInd(); B.tabs.pill(); });
+// On the map: when the wind is down near home today. Tap for the hour by hour.
+(function nowPill(){
+  const el = $('#windpill'), paint = () => { const day = new Date().getHours() >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY;
+    Promise.all([B.weather.forDay(HOME.lat, HOME.lon, day), B.weather.hours(HOME.lat, HOME.lon, day).catch(() => null)]).then(([w, hrs]) => {
+      if (!w.fc || !hrs) return; const [a, b] = dayHours(day), best = calmest(hrs, a, b); if (!best) return;
+      el.innerHTML = '<span class="ni w'+windLevel(best.wind)+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3"/></svg></span><span><b>'+(day === TODAY ? 'Calmest ' : 'Tomorrow ')+hr12(best.h)+' to '+hr12(best.h + 2)+'</b>about '+best.wind+' mph near home</span>';
+      el.onclick = () => B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home</div></div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
+    }).catch(() => {}); };
+  paint(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paint(); });
+})();
 initMap();
 loadEvents();
 B.registerSW('sw.js');

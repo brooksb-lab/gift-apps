@@ -1,6 +1,6 @@
 /* Chains: open fairway, morning sky, orange disc. */
 :root{
-  --bg:#EEF1EA; --card:#FFFFFF; --ink:#1C2620; --muted:#66736B; --line:#DDE3D8; --water:#CFE0E6; --border:#C9D2C3;
+  --bg:#EEF1EA; --card:#FFFFFF; --ink:#1C2620; --muted:#56635B; --line:#DDE3D8; --water:#CFE0E6; --border:#C9D2C3;
   --pri:#2F6B45; --pri-tint:#E8F1EA; --accent:#E8682A; --accentsoft:#FBE3D5; --accent-ink:#A9461A; --warn:#C0492F;
   --short:#8FA86A; --mine:#2E5E8E;
   --font-ui: Barlow, system-ui, sans-serif; --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
@@ -296,3 +296,52 @@ h2,h3{letter-spacing:.01em}
 .pb{font:700 20px var(--font-display);color:var(--pri)}
 @media (prefers-reduced-motion: reduce){.evcard,.lvtx .bar i,.ucard .medal{animation:none}}
 .page .acts .btn:not(.pri){background:var(--card);box-shadow:0 1px 2px rgba(30,40,30,.06)}
+
+/* ==================== course card: the fairway ==================== */
+.fair{position:relative;margin:14px 0 10px;height:124px;border-radius:22px;overflow:hidden;background:linear-gradient(165deg,#3E8258,var(--pri) 50%,#204B30)}
+.fair svg{display:block;width:100%;height:100%}
+.fair path{fill:none;stroke-linecap:round} .fair .rough{stroke:#5E9C62;stroke-width:46;opacity:.35} .fair .cut{stroke:#86B96F;stroke-width:30;opacity:.55}
+.fair .line{stroke:#fff;stroke-width:2;stroke-dasharray:1 7;opacity:.75}
+.fair .tr circle{fill:#1C4229;opacity:.75} .fair .tee{fill:#E9EDE4}
+.fair .bsk path{stroke:#F6D04D;stroke-width:1.8;stroke-linejoin:round}
+.fair .dsc{offset-rotate:0deg;animation:fly 1.7s .35s cubic-bezier(.25,.6,.3,1) both} .fair .dsc ellipse:first-child{fill:var(--accent)} .fair .dsc ellipse+ellipse{fill:#FFB48D}
+@keyframes fly{from{offset-distance:0%}to{offset-distance:100%}}
+.ftg{position:absolute;right:14px;bottom:10px;text-align:right;text-shadow:0 1px 8px rgba(16,40,24,.5);color:#fff;font:700 24px/1 var(--font-display)} .ftg small{display:block;font:600 12px var(--font-ui);opacity:.85;margin-top:3px}
+.facts{gap:0;background:var(--bg);border-radius:18px;margin:0 0 6px} .facts div{background:none;padding:12px 8px;position:relative} .facts div+div::before{content:'';position:absolute;left:0;top:14px;bottom:14px;width:1px;background:var(--border)}
+.facts b{font-size:28px} .facts span{font-size:13px}
+
+/* wind */
+.wind{border-radius:22px;padding:16px} .wind-arrow{width:54px;height:54px;box-shadow:var(--lift)} .wind-arrow svg{animation:gust 3.2s ease-in-out infinite}
+@keyframes gust{50%{translate:0 2px}}
+.wind-big{font-size:38px} .wind-word{text-transform:none;letter-spacing:0;font-size:14px;border-radius:99px;padding:6px 12px}
+.hours i{border-radius:6px;animation:barup .7s var(--ease) backwards;transform-origin:bottom} @keyframes barup{from{transform:scaleY(0)}}
+.hours div.best i{outline:0;background:var(--pri)} .hours div.best span{color:var(--pri);font-weight:700} .hours span{font-size:11px}
+.ni.w0{background:var(--pri-tint);color:var(--pri)} .ni.w1{background:#F3F0D8;color:#7A6A12} .ni.w2{background:var(--accentsoft);color:var(--accent-ink)} .ni.w3{background:#F6D9D2;color:var(--warn)}
+.left{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.nowpill{background:rgba(255,255,255,.94)}
+
+/* lists, bag, career */
+.phead h1{font-size:40px;letter-spacing:-.01em} .calhead h2{font-size:36px} .sec h3{font-size:25px} .shead h2{font-size:31px}
+.lay{border-radius:14px;padding:12px 14px} .lay .lv{text-transform:none;letter-spacing:0;border-radius:99px;padding:4px 10px}
+.drow{padding:14px;gap:14px} .drow .t{font-size:19px} .drow .s{font-size:14px} .ddot{box-shadow:inset 0 0 0 5px rgba(255,255,255,.3),inset 0 0 0 1px rgba(0,0,0,.14),inset 0 -6px 10px rgba(0,0,0,.12),0 6px 12px -4px rgba(0,0,0,.3)}
+.drow .nums{gap:5px;margin-left:8px} .nums b{font-size:13px;min-width:26px}
+.drow:active{background:var(--bg)}
+.dhero{border-radius:24px;background:linear-gradient(170deg,#E3EBDD,var(--bg))}
+.evcard,.badge,.stats div{box-shadow:var(--lift)} .evcard{border-radius:24px}
+.stats b{font-size:26px} .stats span{text-transform:none;letter-spacing:0;font-size:12px}
+.badge{border-radius:22px;padding:16px 6px 14px} .badge b{font-size:14px} .badge small{font-size:12px}
+.medal{width:56px;height:56px} .lvcard{border-radius:30px;padding:22px 20px} .lvtx>b{font-size:27px} .lvn b{font-size:44px} .lvn{left:20px}
+.lvn span,.uk,.evhero .k{text-transform:none;letter-spacing:0;font-size:13px}
+.ring .fg{animation:ring 1.3s .15s var(--ease) backwards} @keyframes ring{from{stroke-dashoffset:289}}
+.pageseg button{min-height:44px} .reach button{min-height:44px}
+.shopcard{border-radius:22px;box-shadow:var(--lift)}
+
+.splash{background:radial-gradient(120% 90% at 50% 20%,#4B9467,var(--pri) 45%,#173A26)}
+.splash svg{width:210px;margin-top:-70px;overflow:visible} .splash h1{position:absolute;top:calc(50% + 70px);font-size:58px;color:#fff}
+.splash .bsk path{fill:none;stroke:#F6D04D;stroke-width:4;stroke-linecap:round;stroke-linejoin:round} .splash .ch path{stroke:#fff;stroke-width:1.8;opacity:.75}
+.splash .ch{animation:rattle .5s .62s ease-out;transform-origin:110px 22px} @keyframes rattle{20%{transform:skewX(9deg)}45%{transform:skewX(-7deg)}70%{transform:skewX(4deg)}}
+.splash .dsc{fill:var(--accent);animation:toss .68s cubic-bezier(.3,.5,.5,1) both} @keyframes toss{from{transform:translate(-230px,60px) rotate(-24deg)}}
+
+.badge{overflow:visible} .badge>i{left:22px;bottom:7px;height:4px;max-width:calc(100% - 44px);border-radius:4px;opacity:1} .badge:not(.on){padding-bottom:20px}
+#livepill{margin-bottom:8px;background:var(--pri);color:#fff} #livepill span{color:inherit}
+#livepill b{color:#fff} #livepill .ni{background:rgba(255,255,255,.18);color:#fff}
