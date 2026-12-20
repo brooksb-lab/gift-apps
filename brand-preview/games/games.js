@@ -36,7 +36,7 @@ const putt = (() => {
   const FT = 3.28084, START = 3.05; // 10 ft
   let dist, streak, best = +localStorage.getItem('gp:putt') || 0, disc, shake = 0, wind = { mph: 0, dir: 0, live: false }, state, settle = 0, camZ = 0;
   fetch('https://api.open-meteo.com/v1/forecast?latitude=26.6&longitude=-80.1&current=wind_speed_10m,wind_direction_10m&wind_speed_unit=mph')
-    .then(r => r.json()).then(j => { wind = { mph: Math.round(j.current.wind_speed_10m), dir: j.current.wind_direction_10m, live: true }; paintHud(); }).catch(() => {});
+    .then(r => r.json()).then(j => { wind = { mph: Math.round(j.current.wind_speed_10m), dir: j.current.wind_direction_10m, live: true }; if (game === putt) paintHud(); }).catch(() => {});
   // wind blows toward dir+180. You face north (+z), east is +x.
   const wv = () => { const a = (wind.dir + 180) * Math.PI / 180, m = wind.mph * .447; return { x: Math.sin(a) * m, z: Math.cos(a) * m }; };
   const arrow = () => { const w = wv(); const a = Math.atan2(w.x, w.z) * 180 / Math.PI; return '<svg width="16" height="16" viewBox="0 0 16 16" style="transform:rotate(' + a + 'deg);vertical-align:-2px"><path d="M8 1l5 9H9.5v5h-3v-5H3z" fill="#FFC93D"/></svg>'; };
@@ -316,6 +316,7 @@ function pick(name){
   end.classList.remove('on'); game = GAMES[name]; game.start(); history.replaceState(null, '', '#' + name);
 }
 document.querySelectorAll('.pick button').forEach(b => b.onclick = () => pick(b.dataset.g));
+if (window.self !== window.top) document.querySelector('.pick').style.display = 'none';
 function loop(n){ const dt = last ? Math.min(.05, (n - last) / 1000) : .016; last = n; if (game){ c.clearRect(0, 0, W, H); game.frame(dt, n / 1000); } requestAnimationFrame(loop); }
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { pick(location.hash === '#marsh' ? 'marsh' : 'chains'); requestAnimationFrame(loop); });
 window.GP = { putt, marsh, cam, P };

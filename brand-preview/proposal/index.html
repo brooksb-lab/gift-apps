@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#F5F3EC">
+<title>Proposal: premium build, chat edits, 3D games</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Figtree:wght@400;500;600;700&family=Gloock&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="p.css?2">
+</head><body>
+<header class="top">
+  <p class="kicker">Proposal for Brooks · Dec 20, 2026 · nothing here is built into the apps yet</p>
+  <h1>Marsh Light and Chains,<br>made to feel native</h1>
+  <p class="lede">One build covering three things: a quieter, more premium look in the newest iOS style, a chat your parents can use to fix their own entries (with your undo), and the two mini games in 3D. Everything below is a working demo. Tap, drag and scroll in the phones.</p>
+  <nav class="toc"><a href="#look">1 · The look</a><a href="#chat">2 · Chat edits</a><a href="#games">3 · 3D games</a><a href="#decide">What I need from you</a></nav>
+</header>
+
+<section id="look">
+  <div class="sh"><span class="n">1</span><div><h2>The look</h2><p>Why it read as cheap: heavy dark bars, loud gradients, too many weights and colors fighting. The fix is the iOS 26 way and Claude's way at once: warm paper, one accent per app, glass that floats over content instead of slabs that cover it, a serif for names and a clean sans for everything else, and motion that only follows your finger.</p></div></div>
+  <div class="pick" role="tablist" id="apppick"><i></i><button role="tab" aria-selected="true" data-a="marsh">Marsh Light</button><button role="tab" aria-selected="false" data-a="chains">Chains</button></div>
+  <div class="stage">
+    <div class="phone" id="ph"></div>
+    <div class="notes" id="notes"></div>
+  </div>
+  <h3 class="sub">One system per app</h3>
+  <div class="sys" id="sys"></div>
+</section>
+
+<section id="chat">
+  <div class="sh"><span class="n">2</span><div><h2>Chat edits, with your undo</h2><p>A small "Ask" button on any card. Mom or Dad says what's wrong in plain words. Claude proposes the change as a before and after, nothing is saved until they tap Change it, every change is logged, and you can roll any of it back from your phone.</p></div></div>
+  <div class="stage">
+    <div class="phone" id="chatph"></div>
+    <div class="notes">
+      <ol class="steps">
+        <li><b>They ask.</b> From a place card: "Take the wood storks off Green Cay and add spoonbills, they're back."</li>
+        <li><b>Claude proposes.</b> It can only fill in a fixed form: which entry, which field, the new value. It can't delete, can't touch backup settings, can't run anything.</li>
+        <li><b>They confirm.</b> The card shows exactly what changes, struck through and added. Change it or Not that.</li>
+        <li><b>It's logged.</b> Every change keeps the before and after, who asked and their words.</li>
+        <li><b>You roll back.</b> Your Changes list shows every edit on their phone. Undo one, or put everything back to any earlier time.</li>
+      </ol>
+      <button class="replay" id="replay">Play it again</button>
+    </div>
+  </div>
+  <h3 class="sub">What it needs</h3>
+  <div class="arch" id="arch">
+    <div class="box"><b>The app</b><small>on their iPhone, GitHub Pages</small></div><i class="ar">→</i>
+    <div class="box hot"><b>A tiny relay</b><small>Cloudflare Worker, free plan. Holds the key.</small></div><i class="ar">→</i>
+    <div class="box"><b>Claude</b><small>Anthropic API</small></div>
+  </div>
+  <table class="spec">
+    <tr><th>Model</th><td><b>Claude Sonnet 5.5</b> (<code>claude-sonnet-5-5</code>), $2 in / $10 out per million tokens. It reads casual phrasing well and fills the edit form reliably. Haiku 5.5 is the cheaper fallback at $0.10 / $0.50.</td></tr>
+    <tr><th>Running cost</th><td>One edit is about 4,000 tokens in and 300 out: under 2 cents on Sonnet, about 0.06 cents on Haiku. Even 300 edits a month is under $5 on Sonnet. Set a $10 monthly limit in the Anthropic console so it can never run away.</td></tr>
+    <tr><th>Where the key lives</th><td>Only in the relay, as a Cloudflare secret named <code>ANTHROPIC_API_KEY</code>. Never in the repo (it's public), never in the app, never in chat. The copy you keep is in 1Password.</td></tr>
+    <tr><th>Why a relay</th><td>The apps are static pages, so anything in them is readable by anyone. The relay is about 80 lines: it checks the request comes from the apps and carries their family code, limits each phone to 30 asks a day, sends only the entries being edited, and passes the answer back.</td></tr>
+    <tr><th>What Claude may change</th><td>Marsh Light: a place's name, type, area, what you see there, best months, nest details; a sighting's bird, count, place, date and note; an outing's day and note. Chains: a course's pars and notes, a place's details, a disc's name, color and flight numbers, a round's scores. Built-in spots get an override, the original stays underneath.</td></tr>
+    <tr><th>History and rollback</th><td>A new <code>edits</code> list, saved on the phone and in the existing cloud backup: time, who, their words, and each field's before and after. Undo restores the before (it warns if the entry changed since). "Put everything back to" replays undos newest first. Needs one line added to the Firestore rules.</td></tr>
+    <tr><th>Your controls</th><td>A Changes screen behind the backup code: see, undo, or roll back to a time. A switch to turn chat off for either app. Changes from the chat also show in the backup round trip, so your phone sees them too.</td></tr>
+    <tr><th>Build time</th><td>About a day for both apps: relay, edit form, chat sheet, log, undo, Changes screen, tests.</td></tr>
+  </table>
+</section>
+
+<section id="games">
+  <div class="sh"><span class="n">3</span><div><h2>The games in 3D</h2><p>Both are playable here. Real perspective drawn by the app itself, no library to download, so they open instantly and work offline. The current games stay until these pass on your iPhone.</p></div></div>
+  <div class="games">
+    <figure><div class="phone game"><iframe src="../games/#chains" title="Chains putting in 3D" loading="lazy"></iframe></div>
+      <figcaption><h3>Chains · Putt, then Tee Off</h3><p>You stand behind the disc and look down the fairway. Flick to throw; how hard sets the distance, the angle sets the line. Today's wind near home pushes it. Chains shake on a make and every make moves you back 3 ft.</p>
+      <p><b>To add:</b> Tee Off's nine holes in the same view, with his own discs' flight numbers bending the line (turn, fade), a camera that follows the disc, and the hole from his favorite course as hole 1.</p></figcaption></figure>
+    <figure><div class="phone game"><iframe src="../games/#marsh" title="Golden Hour in 3D" loading="lazy"></iframe></div>
+      <figcaption><h3>Marsh Light · Golden Hour</h3><p>A marsh at sunset with depth: reeds near and far, herons with reflections, the sun's path on the water. Pull back the camera, see the arc, let go. Whatever the frame passes through is a photo. Reeds block, misses flush skittish birds, two in one shot is a combo.</p>
+      <p><b>To add:</b> all eight levels named for her spots, the sky set to the real hour, the bird list from that spot, and her real life list unlocking birds.</p></figcaption></figure>
+  </div>
+</section>
+
+<section id="decide">
+  <div class="sh"><span class="n">✓</span><div><h2>What I need from you</h2></div></div>
+  <ol class="need">
+    <li><b>The look:</b> yes, or what to change. Building it into both apps takes about a day.</li>
+    <li><b>Chat edits:</b> yes or no. If yes, three things that need you: create an Anthropic API key and save it in 1Password, sign in to Cloudflare once so I can set up the relay, and I deploy the Firestore rule change. You never paste the key to me.</li>
+    <li><b>Model:</b> Sonnet 5.5 (better at plain-spoken asks, under $5 a month) or Haiku 5.5 (pennies).</li>
+    <li><b>3D games:</b> keep going on these two, or change the feel.</li>
+  </ol>
+  <p class="fine">If time gets short before Christmas, I'd cut in this order: Tee Off in 3D, chat edits for Chains, the Changes screen (you'd roll back from a file instead).</p>
+</section>
+<script src="../heron.js?2"></script>
+<script src="p.js?1"></script>
+</body></html>
