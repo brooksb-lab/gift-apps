@@ -67,3 +67,6 @@ Open the live link in Safari, Share, Add to Home Screen. Do it before adding any
 
 ## Bird ID (Marsh Light)
 `marsh-light/birdid.js` identifies birds on the phone, with no key and no server. `marsh-light/birdid/` holds Google's iNaturalist bird model (google-coral/test_data, Apache 2.0) and the TensorFlow Lite web engine (@tensorflow/tfjs-tflite 0.0.1-alpha.10, Apache 2.0). Guesses are weighed by `birds.js`. If `birds.js` is refreshed, rerun `scripts/make-bird-labels.mjs`. If any file in `birdid/` changes, bump `marsh-light-birdid-1` in both `birdid.js` and `sw.js`, or phones keep the old copy.
+
+## Brand preview
+`brand-preview/` is a page for Brooks to judge the proposed marks and opening animations on a phone: https://brooksb-lab.github.io/gift-apps/brand-preview/. It is separate from both apps. After the marks are in the apps, ask Brooks about removing it.

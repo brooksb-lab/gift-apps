@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#EFEFEA">
+<title>Brand preview</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#EFEFEA;color:#17231D;font:500 17px/1.45 Barlow,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:520px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom))}
+h1{font-size:17px;font-weight:600;margin:0}header p{margin:2px 0 0;color:#55615A}
+section{margin-top:44px}
+.stage{position:relative;width:100%;aspect-ratio:390/760;border-radius:36px;overflow:hidden;background:#07231A}
+#marsh .stage{background:#061F22}
+.stage canvas{display:block;width:100%;height:100%}
+.stage .wm{position:absolute;left:0;right:0;display:flex;justify-content:center;color:#F4F6EE}
+#chains .wm,.full.k-chains .wm{top:79%}#marsh .wm,.full.k-marsh .wm{top:75%}
+.stage.full{position:fixed;inset:0;width:100%;height:100dvh;aspect-ratio:auto;border-radius:0;z-index:9}
+.cw{display:block;width:62%;max-width:290px;overflow:visible}
+.mw{font:60px/1.15 Gloock,Georgia,serif;letter-spacing:-.02em;white-space:nowrap}
+.mw .l,.mw .sun{display:inline-block}.mw .i{position:relative;display:inline-block}
+.mw .sun{position:absolute;left:50%;top:.27em;width:.17em;height:.17em;margin-left:-.085em;border-radius:50%;background:#FF9E3D}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button{font:600 17px Barlow,system-ui,sans-serif;min-height:50px;border:0;border-radius:14px;background:#17231D;color:#fff}
+button.alt{background:#DEDFD7;color:#17231D}
+h2{font-size:15px;font-weight:600;color:#55615A;margin:32px 0 12px}
+.icons{display:flex;align-items:flex-end;gap:18px}.icons img{display:block;border-radius:22.5%;box-shadow:0 6px 18px #0002}
+.word{padding:34px 20px;border-radius:20px;display:flex;justify-content:center;margin-top:10px}
+.word .mw{font-size:54px}.sw{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sw div{border-radius:14px;height:88px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;font-size:14px;line-height:1.25;font-weight:600}
+.sw small{font-size:13px;font-weight:500}
+</style></head><body><main>
+<header><h1>Brand preview</h1><p>Proposed marks for both apps. The live apps haven't changed.</p></header>
+<section id="chains"></section><section id="marsh"></section></main>
+<script src="heron.js"></script><script src="brand.js"></script>
+<script>
+const CW = ink => '<svg class="cw" viewBox="0 0 580 150" role="img" aria-label="Chains" fill="none" stroke="'+ink+'" stroke-width="30" stroke-linejoin="round"><clipPath id="cp'+ink.slice(1)+'"><rect x="-5" y="-5" width="590" height="160"/></clipPath><g clip-path="url(#cp'+ink.slice(1)+')">'+
+ ['M85 45V33Q85 15 67 15H33Q15 15 15 33V117Q15 135 33 135H67Q85 135 85 117V105','M125 0V150M195 0V150M125 75H195','M238 150V33Q238 15 256 15H287Q305 15 305 33V150','M345 0V150','M385 150V0M385 22L455 128M455 150V0','M565 45V33Q565 15 547 15H513Q495 15 495 33V55Q495 73 513 75L547 77Q565 79 565 97V117Q565 135 547 135H513Q495 135 495 117V105'].map(d=>'<path class="l" d="'+d+'"/>').join('')+
+ '</g><g class="dk"><ellipse cx="271" cy="88" rx="40" ry="13" fill="#FF6A21" stroke="none" transform="rotate(-12 271 88)"/></g></svg>';
+const MW = ink => '<div class="mw" role="img" aria-label="Marsh Light" style="color:'+ink+'">'+[...'Marsh'].map(x=>'<span class="l">'+x+'</span>').join('')+' <span class="l">L</span><span class="i"><span class="l">ı</span><i class="sun"></i></span>'+[...'ght'].map(x=>'<span class="l">'+x+'</span>').join('')+'</div>';
+const APPS = { chains:{ n:'Chains', w:CW, ink:'#0F3F2C', bg:'#0F3F2C', page:'#FFFFFF', c:[['#07231A','Night pine'],['#0F3F2C','Pine'],['#1F6A48','Fairway'],['#FF6A21','Disc'],['#FFC93D','Band'],['#F4F6EE','Chalk']] },
+ marsh:{ n:'Marsh Light', w:MW, ink:'#0E3A3A', bg:'#0E3A3A', page:'#FFFDF8', c:[['#072624','Deep water'],['#0E3A3A','Marsh'],['#1B6058','Reed'],['#EE5A36','Ember'],['#FF9E3D','Low sun'],['#FFD873','First light']] } };
+const light = h => { const n = parseInt(h.slice(1),16); return ((n>>16)*.3+((n>>8)&255)*.59+(n&255)*.11) > 120; };
+for (const k in APPS){ const a = APPS[k], el = document.getElementById(k);
+ el.innerHTML = '<div class="stage k-'+k+'"><canvas aria-label="'+a.n+' opening animation"></canvas><div class="wm">'+a.w('#F4F6EE')+'</div></div><div class="btns"><button class="re">Replay</button><button class="alt fs">Full screen</button></div>'+
+ '<h2>Icon, large down to the smallest size</h2><div class="icons">'+[150,64,40,29].map(s=>'<img src="'+k+'.svg" width="'+s+'" height="'+s+'" alt="">').join('')+'</div>'+
+ '<h2>Wordmark</h2><div class="word" style="background:'+a.page+'">'+a.w(a.ink)+'</div><div class="word" style="background:'+a.bg+'">'+a.w('#F4F6EF')+'</div>'+
+ '<h2>Colors</h2><div class="sw">'+a.c.map(x=>'<div style="background:'+x[0]+';color:'+(light(x[0])?'#17231D':'#fff')+'">'+x[1]+'<small>'+x[0]+'</small></div>').join('')+'</div>';
+ const st = el.querySelector('.stage'), play = () => Brand.play(st, k);
+ el.querySelector('.re').onclick = () => { st.scrollIntoView({ block:'center', behavior:'instant' }); play(); };
+ el.querySelector('.fs').onclick = () => { st.classList.add('full'); document.body.style.overflow = 'hidden'; play(); };
+ st.onclick = () => { if (st.classList.contains('full')){ st.classList.remove('full'); document.body.style.overflow = ''; } play(); };
+ document.fonts.load('60px Gloock', 'Marsh Light').finally(() => { let was = false; new IntersectionObserver(es => { const on = es[0].intersectionRatio > .45; if (on && !was) play(); was = on; }, { threshold:[0,.45] }).observe(st); });
+}
+</script></body></html>
