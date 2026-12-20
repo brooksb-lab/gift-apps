@@ -25,6 +25,8 @@ Dad. He plays near home (Bellaggio, Lake Worth), plays with friends, enters tour
 - Design: much more premium, less template. Premium motion and interaction throughout.
 - Newsfeed (Brooks asked Dec 20): best sources with working free feeds, recent and relevant only, in this app's style. Headlines, one line, the source's own picture and a link. Never the article text, and no working around sites that block automated readers.
 - Dad doesn't keep score in UDisc, so there is no import to build.
+- Second design push (Brooks asked Dec 20): more striking and cutting edge, less generic, premium motion everywhere, better icons, and the mini games in 2.5D or 3D. The UI stays utilitarian: no look or motion may slow a task or hurt reading in the sun.
+- Add and edit forms must be smarter, clean and minimal. No walls of chips: the place type is one row, filled in from the name picked.
 
 Choices Claude made, open to change:
 - News sources, and News as the third button on the Events tab. Sale and shipping posts are left out.
@@ -57,7 +59,8 @@ Tested Dec 20 in Safari's engine at 375 px: a full round with a friend from + to
 | Day | Work |
 |---|---|
 | Sun Dec 20 | Done: the design pass, newsfeed, audit fixes (clock area, opening animation, saved places, map names), scoring leftovers, live and offline checks, phone setup notes. |
-| Mon Dec 21, Tue Dec 22 | Overflow and polish. Check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
+| Next, in this order (proposed Dec 20, waiting on Brooks's go) | 1. New mark, icon and wordmark with a correctly shaped basket, and the opening throw rebuilt around them. 2. One custom icon set, the bolder look across every screen, and smarter add and edit forms. 3. One motion system across every screen. 4. Tee Off and putting in 3D: same nine holes, his discs, flight numbers and real wind. The current game stays until the 3D one passes on a real iPhone. |
+| Mon Dec 21, Tue Dec 22 | Finish the list above by Monday night. Reinstall the Home Screen icon once, after the new icon is live, then check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone, game speed included. Tuesday is for what that finds. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
 | Fri Dec 25, morning | Small fixes only. Put the app on Dad's phone. |

@@ -25,6 +25,8 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 - Design: much more premium, less template. Premium motion and interaction throughout.
 - The photo mark ("I got the photo") stands in for real photos in badges. Photo storage needs Firebase's paid plan.
 - Newsfeed (Brooks asked Dec 20): best sources with working free feeds, recent and relevant only, in this app's style. Headlines, one line, the source's own picture and a link. Never the article text, and no working around sites that block automated readers.
+- Second design push (Brooks asked Dec 20): more striking and cutting edge, less generic, premium motion everywhere, better icons, and the mini games in 2.5D or 3D. The UI stays utilitarian: no look or motion may slow a task or hurt reading in the sun.
+- Add and edit forms must be smarter, clean and minimal. No walls of chips: the place type is one row, filled in from the name picked.
 
 Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
 
@@ -56,7 +58,8 @@ Tested Dec 20 in Safari's engine at 375 px: logging all three kinds, season and 
 | Day | Work |
 |---|---|
 | Sun Dec 20 | Done: eBird, Goals, the design pass, newsfeed, audit fixes (clock area, opening animation, Something else, map names, Goals birds), rules, live and offline checks, phone setup notes. |
-| Mon Dec 21, Tue Dec 22 | Overflow and polish. Check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
+| Next, in this order (proposed Dec 20, waiting on Brooks's go) | 1. New mark, icon and wordmark, with the opening scene rebuilt around them. 2. One custom icon set, the bolder look across every screen, and smarter add and edit forms. 3. One motion system across every screen. 4. Golden Hour in 3D: same pull-back-the-camera shot, levels and stars. The current game stays until the 3D one passes on a real iPhone. |
+| Mon Dec 21, Tue Dec 22 | Finish the list above by Monday night. Reinstall the Home Screen icon once, after the new icon is live, then check the clock area from the Home Screen first (below). Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone, game speed included. Tuesday is for what that finds. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, including the Birds tab, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
 | Fri Dec 25, morning | Small fixes only. Put the app on Mom's phone. |
