@@ -992,7 +992,7 @@ function openData(){
   const nf = store.count('favs'), nc = store.count('courses'), nr = store.count('rounds');
   const parts = [nf && nf+' favorite'+(nf>1?'s':''), nc && nc+' course'+(nc>1?'s':''), nr && nr+' round'+(nr>1?'s':'')].filter(Boolean);
   const what = parts.length > 1 ? parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1] : parts[0];
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(cloud.code ? 'Backup' : 'Send to Brooks')+'</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Backup</h2><div class="meta">'+(what ? 'You have '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
     '<p class="p">This makes one file with your favorites, the courses you\'ve added and your rounds. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+

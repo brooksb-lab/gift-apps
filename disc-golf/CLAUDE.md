@@ -30,27 +30,24 @@ Choices Claude made, open to change:
 - Career levels, titles, XP and the 18 badges.
 - Tee Off, nine holes with his own discs' flight numbers in live wind. Brooks left Dad's game open ("should be something idk what").
 
-## Live now (commit e507454)
+## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/disc-golf/
 Tabs: Courses, Events, +, Career, Bag.
-- **Courses:** 44 courses, longest drive 124 minutes. Map with pin groups, list by drive time, favorites, add a course by name.
-- **Course card:** holes, tees, lengths, baskets, rating, wind today with gusts and the calmest two hours, Send to Tesla, directions, UDisc link.
-- **Scorecard:** hole by hole, up to 3 friends with him, pars remembered per course, 9 or 18 at 9-hole courses, Par, Birdie and Bogey buttons, Finish asks about empty holes, birdie, ace and personal best moments.
+- **Courses:** 44 courses, longest drive 124 minutes. Map with pin groups and a pill for the calmest two hours, searchable list by drive time, favorites, add a course by name.
+- **Course card:** a drawn fairway, holes, tees, lengths, baskets, rating, wind today with gusts and the calmest two hours, Send to Tesla, directions, UDisc link.
+- **Scorecard:** start from Keep score in the + menu or a course card. Hole by hole, up to 3 friends with him, pars remembered per course, 9 or 18 at 9-hole courses, Par, Birdie and Bogey buttons, Finish asks about empty holes, birdie, ace and personal best moments. The screen stays on while it's open, and an unfinished round shows as Back to your round on the map.
 - **Events:** Florida tournaments from PDGA and Disc Golf Scene, filters by drive time, "I'm playing", countdown, map pins. Calendar and the week's wind are behind the second button.
 - **Career:** level and XP, stats, 18 badges, tournament results found by his PDGA number or logged by hand, best per course, record against friends. Cloud button opens Backup.
 - **Bag:** discs by type, flight numbers and drawn flight paths, in the bag or on the shelf, Lost it, Infinite Discs links.
 - **Tee Off** game with putting practice, from Play on the map.
 - Daily refresh about 5 am Florida time: tournaments and his results.
 
-## Built on Brooks's Mac, not live or committed yet (Dec 20)
-If the + menu in your checkout has no "Keep score", this work has not been pushed. Don't rebuild it: ask Brooks, or work on the Mac.
-- **Design pass:** a drawn fairway on each course card, wind pill on the map, new + menu with Keep score, splash, new motion in `base/`. First screenshots look right. Interaction is still to be tested.
-- It ships together with Marsh Light's Goals work, because both use the same `base/` changes. The new Firestore rules must be deployed first: `firebase deploy --only firestore:rules --project parentos-517905`.
+Tested Dec 20 in Safari's engine at 375 px: a full round with a friend from + to Finish, the way back to an open round, course search, every tab, offline restart, reduced motion, the live map and events.
 
 ## Plan through Dec 25
 | Day | Work |
 |---|---|
-| Sun Dec 20 | Finish and test the design pass, push, check live, test offline. Write phone setup notes. |
+| Sun Dec 20 | Done: the design pass, scoring leftovers, live and offline checks, phone setup notes. |
 | Mon Dec 21, Tue Dec 22 | Overflow and polish. Brooks tests about 20 minutes on a real iPhone. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
@@ -59,18 +56,11 @@ If the + menu in your checkout has no "Keep score", this work has not been pushe
 If it runs long, the finest design touches go first.
 
 ## Open and untested
-**Test before calling it done**
-- Every screen and gesture after the design pass, at 375 px.
-- The map fix for opening on the whole world, on the live site.
-- Offline restart with the new build.
-
 **Never tested on a real iPhone** (needs Brooks)
-- Share sheet and Send to Tesla with the Tesla app, the Tesla browser, flick strength in the game, location, Home Screen install, backup sync on a phone.
+- The screen staying on during a round (needs a recent iOS), share sheet and Send to Tesla with the Tesla app, the Tesla browser, flick strength in the game, location, Home Screen install, backup sync on a phone.
 
 **Known gaps from the review, not built**
-- Keep the screen awake while scoring.
-- A "round in progress" chip to get back to a round.
-- "You are here" dot, and a search box in the course list.
+- "You are here" dot.
 - Text size that follows the phone's setting.
 
 **Open question for Brooks:** does Dad already keep score in UDisc? If so, an import of his exported rounds is the first job after Christmas.

@@ -27,30 +27,29 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 
 Choices Claude made, open to change: iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
 
-## Live now (commit e507454)
+## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/marsh-light/
-- **Map:** 52 built-in spots, season colors, pin groups that zoom in, spot list with kind filters.
-- **Spot card:** best months, photo tip, today's weather and rain chance, NOAA tides at 15 coastal spots, recent eBird reports, iNaturalist sightings nearby, her own sightings, directions, Plan an outing.
+Tabs: Map, Birds, +, Calendar, Goals.
+- **Map:** 52 built-in spots, season colors, pin groups that zoom in, searchable spot list with kind filters, and a pill with the next golden light.
+- **Spot card:** a painted sky that follows the real time of day, best months, photo tip, today's weather and rain chance, NOAA tides at 15 coastal spots, recent eBird reports with photos, iNaturalist sightings nearby, her own sightings, directions, Plan an outing, Set photo goals.
 - **Add a place:** name search, "I'm here now" or drop a pin. Kinds: wildlife spot, point in the wild, nest, sea turtles, launch viewing, trains, restaurant.
-- **Birds tab:** Identify a bird, log a sighting (saves that hour's weather), life list, arriving and leaving birds by month.
+- **Birds tab:** Identify a bird, log a bird, an animal or something else with "I got the photo" (saves that hour's weather), life list with photos, arriving and leaving birds by month.
 - **Bird ID:** offline after one visit to the Birds tab with signal (about 7 MB). In a test on 200 local photos the first guess was right 153 times, and the bird was in the top three 171 times. Birds only.
-- **Calendar:** outings (add, edit, remove), festivals through May 2027, 16-day forecast, Cape launches.
+- **Goals** (`goals.js`): four seasons with 12 targets each, three weekly challenges, trip lists, 32 badges. The cloud button there opens Backup: private code, file export and import, build version.
+- **Calendar:** first light and golden hour card, outings, festivals through May 2027, 16-day forecast, Cape launches.
 - **Golden Hour** game, from Play on the map.
-- **Backup tab:** cloud backup by private code, file export and import, build version.
 - Daily refresh about 5 am Florida time: eBird and launches.
 
-## Built on Brooks's Mac, not live or committed yet (Dec 20)
-If `goals.js` is missing from your checkout, this work has not been pushed. Don't rebuild it: ask Brooks, or work on the Mac.
-- **Goals tab** (`goals.js`): four seasons with 12 targets each, three weekly challenges, trip lists, 32 badges, badge moments. Cloud button there opens Backup.
-- **Sightings** gain Bird / Animal / Something else and "I got the photo". 53 animals in `animals.js`. Old sightings have neither field and must keep working: no `kind` means bird, no `shot` means no photo.
-- **Light** (`light.js`): first light and golden hour card on the calendar, a pill on the map, a sky band on spot cards.
-- **Design pass:** new motion, photo cards, bird photos with open licences, new + menu, splash. First screenshots look right. Interaction is still to be tested.
-- `firestore.rules` adds the `goals` collection. **Deploy the rules before this goes live**, or cloud backup fails: `firebase deploy --only firestore:rules --project parentos-517905`.
+Old sightings have no `kind` or `shot` and must keep working: no `kind` means bird, no `shot` means no photo.
+
+Firestore refuses any collection or overlong field that `../firestore.rules` doesn't list, and that breaks backup. Change the rules and deploy them before shipping a new collection: `firebase deploy --only firestore:rules --project parentos-517905`.
+
+Tested Dec 20 in Safari's engine at 375 px: logging all three kinds, season and badge progress, badge moments, trip create, edit, reload, remove and undo, old data, export and import, a backup round trip to a second device, offline restart, reduced motion, the live map and eBird cards.
 
 ## Plan through Dec 25
 | Day | Work |
 |---|---|
-| Sun Dec 20 | Finish and test Goals and the design pass, deploy rules, push, check live, test offline. Write phone setup notes. |
+| Sun Dec 20 | Done: eBird, Goals, the design pass, rules, live and offline checks, phone setup notes. |
 | Mon Dec 21, Tue Dec 22 | Overflow and polish. Brooks tests about 20 minutes on a real iPhone. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, including the Birds tab, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
@@ -59,17 +58,11 @@ If `goals.js` is missing from your checkout, this work has not been pushed. Don'
 If it runs long, cut in this order: photos inside badges, live train schedules, eBird outside Florida.
 
 ## Open and untested
-**Test before calling it done**
-- Goals end to end: log a bird, an animal and something else; photo mark; season, week and trip progress; badge moments; create, edit and remove a trip; old data; export and import.
-- `scripts/check.mjs` should fail if a season target isn't in `birds.js` or `animals.js`. Not written yet.
-- The map fix for opening on the whole world, and the eBird cards, on the live site.
-- Offline restart with the new build.
-
 **Never tested on a real iPhone** (needs Brooks)
 - Camera and photo picker, pinch, location, share sheet, Home Screen install, backup sync on a phone.
 
 **Known gaps from the review, not built**
-- "You are here" dot, Near me sort and a search box in the spot list.
+- "You are here" dot and a Near me sort.
 - "Best bet this week" card.
 - Apple Maps choice for directions. It opens Google Maps today.
 - Text size that follows the phone's setting.
@@ -82,7 +75,7 @@ If it runs long, cut in this order: photos inside badges, live train schedules, 
 ## Christmas setup on her phone
 1. Open the link in Safari, Share, Add to Home Screen. Do this before adding anything: Safari and the Home Screen app keep separate storage.
 2. Open it from the Home Screen with signal. Open the Birds tab once so Bird ID downloads.
-3. Open Backup, turn it on, and save the code in 1Password. Never put a code in the repo.
+3. Goals, cloud button, turn on backup, and save the code in 1Password. Never put a code in the repo.
 4. On Brooks's phone use a clean copy with no test data, then type her code inside the app. Joining uploads whatever is already on that device.
 
 ## Keys and secrets (names only)
@@ -92,8 +85,8 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - `EBIRD_KEY`: Actions secret. Used only by `scripts/fetch-ebird.mjs` in the deploy, never in client code.
 
 ## Files
-`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `launches.js`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
-- Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, and `goals` (new).
+`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `light.js` sun and skies, `launches.js`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
+- Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
 - `launches.json` and `ebird.json` are made by the deploy and never committed.
 

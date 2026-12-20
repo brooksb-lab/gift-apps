@@ -296,3 +296,7 @@ h1{font-family:var(--font-display)}
 .find{display:block;width:100%;border:0;outline:0;background:var(--bg);border-radius:16px;padding:13px 16px;font:inherit;font-size:17px;color:var(--ink);margin:12px 0 4px}
 .find::placeholder{color:var(--muted)}
 .nofind{color:var(--muted);text-align:center;padding:24px 0}
+
+/* leave room for the Google mark along the bottom of the map */
+.mapfoot{bottom:28px}
+.sbody .p+.acts{margin-top:12px}

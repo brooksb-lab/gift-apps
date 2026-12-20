@@ -21,7 +21,7 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 ## Saving and sending
 - Everything Mom adds is saved on her phone (localStorage, asked to persist). Home Screen apps keep their own storage, separate from Safari, so she should add the app to the Home Screen before adding places.
 - Deletes are kept as markers so imports and sync never bring a removed item back. Newest edit wins.
-- "Send to Brooks" (+ menu, list, calendar) makes one `.json` file through the iPhone share sheet.
+- "Send to Brooks" (cloud button on Goals or Career, and the list) makes one `.json` file through the iPhone share sheet.
 - "Bring in a Marsh Light file" on any copy merges a file in. Brooks uses this on his copy.
 - Cloud backup (`base/cloud.js`): Firebase Firestore in the ParentOS Google Cloud project (`parentos-517905`, database `(default)` in nam5, web app `gift-apps`). No accounts. Turning on backup makes a private code like `heron-maple-cove-4729`; data lives at `spaces/<app>-<code>/<collection>/<id>`. Any device with the code (a link with `?k=CODE`, or typed once) sees and edits the same data, so a new phone, the car and Brooks's phone all match. What's on the phone uploads first, then changes sync both ways, newest edit wins.
 - Rules are in `firestore.rules` (deploy: `firebase deploy --only firestore:rules`). Nothing can list spaces, so the code is the key. The Firebase web config reaches the site only through the `FIREBASE_CONFIG` Actions secret; with no config the backup section stays hidden.
@@ -35,6 +35,11 @@ A saved place has a `kind`: wildlife spot (default, and every place saved before
 
 ## Cape launches
 `scripts/fetch-launches.mjs` reads upcoming launches from Cape Canaveral and Kennedy (The Space Devs Launch Library 2, free, no key) in every deploy and writes `marsh-light/launches.json` (not committed). If the API can't be reached, it keeps the live list. Launches show on the Marsh Light calendar, on her launch-viewing places, and in a card with public viewing spots and "Plan to watch".
+
+## Marsh Light goals and eBird
+- Goals (`marsh-light/goals.js`): 12 photo targets per season, three weekly challenges, trip lists and 32 badges, all worked out from her sightings. A sighting has a `kind` (bird, animal, other; none means bird) and `shot` when she got the photo. `check.mjs` fails if a season target isn't in `birds.js` or `animals.js`.
+- eBird: `scripts/fetch-ebird.mjs` uses the `EBIRD_KEY` Actions secret in every deploy to write `marsh-light/ebird.json` (not committed): hotspots near her spots and what was reported there lately. The key never reaches the site. If eBird can't be reached, it keeps the live list.
+- `scripts/make-animals.mjs` and `scripts/fill-photos.mjs` are run by hand to rebuild the animal list and find openly licensed photos.
 
 ## Chains courses
 44 courses within about two hours' drive of home (Bellaggio, Lake Worth), from UDisc listings in Dec 2026: holes, tee sets and lengths, baskets, restrooms, rating, and a link to UDisc hole maps. Drive times are rough estimates from road miles, without traffic. Courses within an hour have a written note; the farther ones show facts only. Left out: Keiser University, Beachside Rehab and Riverview Nine (not open to the public), Virginia Key (listed as unavailable), and everything past about two hours (Melbourne, Sebring, Key Largo, Fort Myers, Punta Gorda). To add one, add an entry to `disc-golf/data.js`; `check.mjs` fails on a drive time over 130 minutes.
@@ -56,7 +61,7 @@ Then open http://localhost:8080/marsh-light/ or http://localhost:8080/disc-golf/
 Push to `main`. The Pages workflow checks the data, writes `config.js` from the secret, and publishes `index.html`, `base/` and the app folders.
 
 ## Install on a phone
-Open the live link in Safari, Share, Add to Home Screen.
+Open the live link in Safari, Share, Add to Home Screen. Do it before adding anything: Safari and the Home Screen app keep separate storage. Then open it from the Home Screen with signal (in Marsh Light, visit the Birds tab once), tap the cloud button on Goals or Career, and turn on backup. Save the code in 1Password.
 
 ## Bird ID (Marsh Light)
 `marsh-light/birdid.js` identifies birds on the phone, with no key and no server. `marsh-light/birdid/` holds Google's iNaturalist bird model (google-coral/test_data, Apache 2.0) and the TensorFlow Lite web engine (@tensorflow/tfjs-tflite 0.0.1-alpha.10, Apache 2.0). Guesses are weighed by `birds.js`. If `birds.js` is refreshed, rerun `scripts/make-bird-labels.mjs`. If any file in `birdid/` changes, bump `marsh-light-birdid-1` in both `birdid.js` and `sw.js`, or phones keep the old copy.

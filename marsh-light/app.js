@@ -512,7 +512,7 @@ function openData(){
   const np = store.count('places'), no = store.count('plans'), ns = store.count('sightings'), ng = store.count('goals');
   const parts = [np ? np+' place'+(np>1?'s':'') : '', no ? no+' outing'+(no>1?'s':'') : '', ns ? ns+' sighting'+(ns>1?'s':'') : '', ng ? ng+' goal'+(ng>1?'s':'') : ''].filter(Boolean);
   const what = parts.length > 1 ? parts.slice(0, -1).join(', ')+' and '+parts[parts.length-1] : parts.join('');
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>'+(cloud.code ? 'Backup' : 'Send to Brooks')+'</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Backup</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div></div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
     '<p class="p">This makes one file with every place, outing and sighting you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
