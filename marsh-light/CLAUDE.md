@@ -27,7 +27,7 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 - Newsfeed (Brooks asked Dec 20): best sources with working free feeds, recent and relevant only, in this app's style. Headlines, one line, the source's own picture and a link. Never the article text, and no working around sites that block automated readers.
 - Second design push (Brooks asked Dec 20): more striking and cutting edge, less generic, premium motion everywhere, better icons, and the mini games in 2.5D or 3D. The UI stays utilitarian: no look or motion may slow a task or hurt reading in the sun.
 - Add and edit forms must be smarter, clean and minimal. No walls of chips: the place type is one row, filled in from the name picked.
-- Mark: a heron in silhouette in front of a low sun, the whole bird inside the sun's circle (Brooks's rule). Wordmark in Gloock with the sun as the dot on the i.
+- Mark: a heron in silhouette in front of a low sun, the whole bird inside the sun's circle (Brooks's rule). Wordmark in Apple's New York (`ui-serif`, Source Serif 4 as the web fallback) with the sun as the dot on the i. Brooks dropped Gloock Dec 20: too hard to read. All serif text uses the same stack, weight 600.
 
 Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
 
