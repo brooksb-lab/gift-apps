@@ -506,9 +506,9 @@ function weekHTML(){
     '<span class="s">'+WIND_WORD[windLevel(d.wind, d.gust)]+', gusts '+d.gust+' · rain '+d.pop+'% · '+d.hi+'°</span></span><span class="dt">'+d.wind+' mph</span></button>').join('')+
     '</div><div class="note" style="margin-top:6px">Daytime wind near home. Tap a day to plan a round.</div></div>';
 }
-const segHTML = () => '<div class="phead"><div><h1>'+(calMode === 'events' ? 'Tournaments' : 'Calendar')+'</h1><div class="meta">'+
-  (calMode === 'events' ? 'Every Florida event, soonest first' : 'Your rounds, and the wind for the week')+'</div></div></div>'+
-  '<div class="seg pageseg"><button class="'+(calMode==='events'?'on':'')+'" data-m="events">Tournaments</button><button class="'+(calMode==='cal'?'on':'')+'" data-m="cal">Calendar</button></div>';
+const segHTML = () => '<div class="phead"><div><h1>'+(calMode === 'events' ? 'Tournaments' : calMode === 'news' ? 'News' : 'Calendar')+'</h1><div class="meta">'+
+  (calMode === 'events' ? 'Every Florida event, soonest first' : calMode === 'news' ? 'The tour, the PDGA, video and discs' : 'Your rounds, and the wind for the week')+'</div></div></div>'+
+  '<div class="seg pageseg"><button class="'+(calMode==='events'?'on':'')+'" data-m="events">Tournaments</button><button class="'+(calMode==='cal'?'on':'')+'" data-m="cal">Calendar</button><button class="'+(calMode==='news'?'on':'')+'" data-m="news">News</button></div>';
 const wireSeg = c => c.querySelectorAll('.pageseg button').forEach(b => b.onclick = () => { calMode = b.dataset.m; renderCal(); c.scrollTop = 0; });
 const playing = () => rounds.filter(r => r.ev);
 const isPlaying = e => playing().some(r => r.ev === e.id);
@@ -520,6 +520,13 @@ function evCard(e){
   return '<button class="evcard'+(go ? ' going' : '')+'" data-ev="'+esc(e.id)+'"><span class="dtile"><b>'+d.getDate()+'</b><span>'+B.MS[d.getMonth()]+'</span><i>'+d.toLocaleDateString('en-US',{weekday:'short'})+'</i></span>'+
     '<span class="tx"><span class="t">'+esc(e.name)+'</span><span class="s">'+esc(e.venue || e.city)+(e.venue ? ', '+esc(e.city) : '')+'</span>'+
     '<span class="tags">'+bits.map(b => '<em>'+esc(b)+'</em>').join('')+'<em class="dr">'+driveText(e.drive)+'</em>'+(e.players ? '<em>'+e.players+' signed up</em>' : '')+(go ? '<em class="go">You\'re playing</em>' : '')+'</span></span></button>';
+}
+let newsCat = 'all';
+function renderNews(){
+  const c = $('#cal');
+  c.innerHTML = segHTML() + B.news.feed(newsCat);
+  wireSeg(c);
+  B.news.wire(c, k => { newsCat = k; renderNews(); });
 }
 function renderEvents(){
   const c = $('#cal');
@@ -545,6 +552,7 @@ function renderEvents(){
 }
 function renderCal(){
   if (calMode === 'events') return renderEvents();
+  if (calMode === 'news') return renderNews();
   const y = calMonth.getFullYear(), m = calMonth.getMonth();
   const first = new Date(y, m, 1).getDay(), days = new Date(y, m+1, 0).getDate();
   const mStart = ymd(new Date(y,m,1)), mEnd = ymd(new Date(y,m,days));
@@ -1156,6 +1164,7 @@ if (document.fonts) document.fonts.ready.then(() => { moveInd(); B.tabs.pill(); 
 })();
 initMap();
 loadEvents();
+if (B.news) B.news.init({ ns: 'dg:', cats: [['news', 'Tour and PDGA'], ['video', 'Watch'], ['discs', 'Discs']], onLoad: () => { if (B.tabs.current() === 'cal' && calMode === 'news') renderNews(); } });
 B.registerSW('sw.js');
 B.homeScreenTip('dg', 'Chains');
 // Debug hooks for checks. Harmless on the phone.

@@ -300,3 +300,24 @@ h1{font-family:var(--font-display)}
 /* leave room for the Google mark along the bottom of the map */
 .mapfoot{bottom:28px}
 .sbody .p+.acts{margin-top:12px}
+
+/* News: structure only. Type, corners and picture shapes are set per app. */
+.ncard{display:block;color:inherit;text-decoration:none;transition:transform .3s var(--ease);min-width:0}
+.ncard:active{transform:scale(.97)}
+.npic{display:block;position:relative;overflow:hidden;background:var(--pri-tint)}
+.npic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.nplay{position:absolute;left:10px;bottom:10px;width:34px;height:34px;padding:8px;border-radius:50%;background:rgba(0,0,0,.62);color:#fff}
+.nt{display:block;min-width:0}
+.nk{display:block;font-size:13px;font-weight:600;color:var(--muted);line-height:1.3}
+.ncard b{display:block;overflow-wrap:anywhere}
+.ns{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--muted);font-size:15px;line-height:1.4}
+.nfil{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px}
+.nfil::-webkit-scrollbar{display:none}
+.nfil button{flex:none;min-height:44px;padding:0 16px;font-weight:600;font-size:15px;transition:background .3s,color .3s}
+.nline{display:flex;gap:14px;align-items:flex-start}
+.nline .nt{flex:1}
+.nline .npic{flex:none;order:2}
+.nline.nopic .npic,.nlead.nopic .npic{display:none}
+.nline .ns{display:none}
+.nline.nopic .ns{display:-webkit-box}
+.nline .nplay{left:6px;bottom:6px;width:26px;height:26px;padding:6px}

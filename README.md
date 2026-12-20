@@ -8,7 +8,7 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 | Chains | Dad: disc golf courses near home, wind for the day he plays | `disc-golf/` | https://brooksb-lab.github.io/gift-apps/disc-golf/ |
 
 ## Layout
-- `base/`: shared code. `core.js` (sheet, tabs, toast, dates, share/import files), `store.js` (saved on the phone, export/import, cloud sync hook), `gmap.js` (Google Maps with HTML pins), `weather.js` (forecast + sunrise/sunset), `sw-core.js` (offline), `base.css` (layout, themed by CSS variables).
+- `base/`: shared code. `core.js` (sheet, tabs, toast, dates, share/import files), `store.js` (saved on the phone, export/import, cloud sync hook), `gmap.js` (Google Maps with HTML pins), `weather.js` (forecast + sunrise/sunset), `news.js` (news list), `sw-core.js` (offline), `base.css` (layout, themed by CSS variables).
 - `<app>/`: `index.html`, `theme.css` (colors and fonts), `data.js`, `app.js`, `sw.js`, `manifest.webmanifest`, `icons/`.
 - `scripts/check.mjs`: data checks, run on every deploy. `scripts/write-config.mjs`: writes `config.js` with the Maps key. `scripts/dev.sh`: local preview.
 
@@ -34,6 +34,8 @@ The name field in Marsh Light's "Add a place" and Chains' "Add a course" searche
 A saved place has a `kind`: wildlife spot (default, and every place saved before kinds), point in the wild, nest (whose, where: tree, platform, abandoned building, ground; active or empty), sea turtles (months preset March to October), launch viewing, trains, restaurant. Kinds show as emoji pins and filter chips in the list. Old places need no migration: no `kind` reads as a wildlife spot.
 
 ## Cape launches
+`scripts/fetch-news.mjs <app>` reads public RSS and Atom feeds in every deploy and writes `<app>/news.json` (not committed). Sources, filters and limits are at the top of the script. A source that can't be reached keeps its stories from the live list. No keys.
+
 `scripts/fetch-launches.mjs` reads upcoming launches from Cape Canaveral and Kennedy (The Space Devs Launch Library 2, free, no key) in every deploy and writes `marsh-light/launches.json` (not committed). If the API can't be reached, it keeps the live list. Launches show on the Marsh Light calendar, on her launch-viewing places, and in a card with public viewing spots and "Plan to watch".
 
 ## Marsh Light goals and eBird

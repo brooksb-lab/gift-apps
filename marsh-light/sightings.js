@@ -72,6 +72,15 @@ const LEVEL = b => b.recs == null ? '' : b.recs >= 700 ? 'Common' : b.recs >= 20
 const bcard = (n, have, sub) => { const b = infoOf(n); return '<button class="bcard' + (have ? ' have' : '') + '" data-sp="' + esc(n) + '">' + pic(b && b.photo) + '<span class="bn">' + esc(n) + '</span>' + (sub ? '<span class="bs">' + sub + '</span>' : '') + '</button>'; };
 const strip = cards => '<div class="strip">' + cards.join('') + '</div>';
 
+/* ---------- news ---------- */
+const newsStrip = () => B.news && B.news.all().length ? '<div class="sec"><h3>Field news<button class="nmore" id="nall">See all</button></h3>' + strip(B.news.mix(8).map(x => B.news.card(x, 'tile'))) + '</div>' : '';
+function openNews(cat){
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Field news</h2><div class="meta">Birds, wild Florida and photography</div></div>' + B.X + '</div><div id="nfeed"></div>', b => {
+    const el = b.querySelector('#nfeed'), show = c => { el.innerHTML = B.news.feed(c); B.news.wire(el, show); };
+    show(cat);
+  });
+}
+
 /* ---------- Birds page ---------- */
 let query = '';
 function render(){
@@ -91,6 +100,7 @@ function render(){
       '<div class="bstat"><b>' + sights.length + '</b> sightings<br><b>' + shots + '</b> photographed<br><b>' + yr + '</b> in ' + year + '</div></div>' +
     '<button class="idcta" id="bid"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span><b>Identify a bird</b><small>From a photo, even with no signal</small></span></button>' +
     '<button class="btn blog" id="blog">Log a sighting</button>' +
+    newsStrip() +
     '<div class="sec"><h3>' + MF[CUR_M] + ' around home</h3>' +
       (lookFor.length ? '<div class="grp">Here now, not on your list yet</div>' + strip(lookFor.map(chip)) : '') +
       (arriving.length ? '<div class="grp">Arriving</div>' + strip(arriving.map(chip)) : '') +
@@ -105,6 +115,7 @@ function render(){
     '</div>' +
     [[animals, 'Other animals'], [others, 'Everything else']].map(([xs, t]) => xs.length ? '<div class="sec"><h3>' + t + '<span class="cnt">' + xs.length + '</span></h3><div class="list">' + xs.map(e =>
       '<button class="row lrow" data-sp="' + esc(e.species) + '">' + pic((infoOf(e.species) || {}).photo, 'square') + '<span class="tx"><span class="t">' + esc(e.species) + '</span>' + (e.shot ? camIcon : '') + '<br><span class="s">' + fmtDay(e.last.date) + ' · ' + esc(placeName(e.last)) + '</span></span><span class="dt">' + (e.n > 1 ? e.n + 'x' : '') + '</span></button>').join('') + '</div></div>' : '').join('');
+  const nall = el.querySelector('#nall'); if (nall) nall.onclick = () => openNews('all');
   el.querySelector('#blog').onclick = () => openForm({});
   el.querySelector('#bid').onclick = () => window.MLId.pickPhoto();
   el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => openSpecies(b.dataset.sp));

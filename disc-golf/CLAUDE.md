@@ -23,8 +23,10 @@ Dad. He plays near home (Bellaggio, Lake Worth), plays with friends, enters tour
 - A themed mini game.
 - Add a course by name through Google Places.
 - Design: much more premium, less template. Premium motion and interaction throughout.
+- Newsfeed (Brooks asked Dec 20): best sources with working free feeds, recent and relevant only, in this app's style. Headlines, one line, the source's own picture and a link. Never the article text, and no working around sites that block automated readers.
 
 Choices Claude made, open to change:
+- News sources, and News as the third button on the Events tab. Sale and shipping posts are left out.
 - The name Chains. It is easy to change.
 - No copying of UDisc pages: no public feed and their terms don't allow it. Pars are learned from what Dad enters at each course. Course cards link to UDisc.
 - Career levels, titles, XP and the 18 badges.
@@ -37,18 +39,23 @@ Tabs: Courses, Events, +, Career, Bag.
 - **Course card:** a drawn fairway, holes, tees, lengths, baskets, rating, wind today with gusts and the calmest two hours, Send to Tesla, directions, UDisc link.
 - **Scorecard:** start from Keep score in the + menu or a course card. Hole by hole, up to 3 friends with him, pars remembered per course, 9 or 18 at 9-hole courses, Par, Birdie and Bogey buttons, Finish asks about empty holes, birdie, ace and personal best moments. The screen stays on while it's open, and an unfinished round shows as Back to your round on the map.
 - **Events:** Florida tournaments from PDGA and Disc Golf Scene, filters by drive time, "I'm playing", countdown, map pins. Calendar and the week's wind are behind the second button.
+- **News:** third button on the Events tab, with Tour and PDGA, Watch and Discs filters. Up to 40 stories, from the last 45 to 60 days. This week's tour story leads. Headlines stay readable offline; pictures need signal.
+  - Tour and PDGA: PDGA, Disc Golf Pro Tour.
+  - Watch: JomezPro, Disc Golf Pro Tour and Gatekeeper Media on YouTube (no Shorts by name).
+  - Discs: Innova, Dynamic Discs, Infinite Discs.
+  - No usable feed on Dec 20: Ultiworld Disc Golf (blocks automated readers), UDisc, Discraft, Latitude 64, Disc Golf United.
 - **Career:** level and XP, stats, 18 badges, tournament results found by his PDGA number or logged by hand, best per course, record against friends. Cloud button opens Backup.
 - **Bag:** discs by type, flight numbers and drawn flight paths, in the bag or on the shelf, Lost it, Infinite Discs links.
 - **Tee Off** game with putting practice, from Play on the map.
-- Daily refresh about 5 am Florida time: tournaments and his results.
+- Daily refresh about 5 am Florida time: tournaments, his results and news.
 
 Tested Dec 20 in Safari's engine at 375 px: a full round with a friend from + to Finish, the way back to an open round, course search, every tab, offline restart, reduced motion, the live map and events.
 
 ## Plan through Dec 25
 | Day | Work |
 |---|---|
-| Sun Dec 20 | Done: the design pass, scoring leftovers, live and offline checks, phone setup notes. |
-| Mon Dec 21, Tue Dec 22 | Overflow and polish. Brooks tests about 20 minutes on a real iPhone. |
+| Sun Dec 20 | Done: the design pass, newsfeed, scoring leftovers, live and offline checks, phone setup notes. |
+| Mon Dec 21, Tue Dec 22 | Overflow and polish. Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
 | Fri Dec 25, morning | Small fixes only. Put the app on Dad's phone. |
@@ -85,10 +92,10 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - `PDGA_NUMBER`: Actions variable, not a secret, kept out of the code. Used by `scripts/fetch-results.mjs`.
 
 ## Files
-`data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `tee.js` Tee Off, `game.js` putting, `theme.css` the look, `sw.js` offline list.
+`data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `tee.js` Tee Off, `game.js` putting, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `dg:`, cache prefix `disc-golf-`. Collections: `favs`, `courses`, `rounds`, `discs`.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
-- `events.json` and `results.json` are made by the deploy and never committed.
+- `events.json`, `results.json` and `news.json` are made by the deploy and never committed.
 
 ## Review and plan docs
 - Review, Dec 17, both apps, 24 bugs and a change list: https://claude.ai/artifact/PjmSRsGWmJEwCnKDwvX3C4. It is a Claude Doc, private to Brooks; read it with the Claude Docs connector. Most of it is done. What's left is above, and its schedule is out of date.

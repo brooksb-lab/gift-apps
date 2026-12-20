@@ -24,8 +24,9 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 - Add a place by name through Google Places, then show bird data for it.
 - Design: much more premium, less template. Premium motion and interaction throughout.
 - The photo mark ("I got the photo") stands in for real photos in badges. Photo storage needs Firebase's paid plan.
+- Newsfeed (Brooks asked Dec 20): best sources with working free feeds, recent and relevant only, in this app's style. Headlines, one line, the source's own picture and a link. Never the article text, and no working around sites that block automated readers.
 
-Choices Claude made, open to change: iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
+Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
 
 ## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/marsh-light/
@@ -34,11 +35,16 @@ Tabs: Map, Birds, +, Calendar, Goals.
 - **Spot card:** a painted sky that follows the real time of day, best months, photo tip, today's weather and rain chance, NOAA tides at 15 coastal spots, recent eBird reports with photos, iNaturalist sightings nearby, her own sightings, directions, Plan an outing, Set photo goals.
 - **Add a place:** name search, "I'm here now" or drop a pin. Kinds: wildlife spot, point in the wild, nest, sea turtles, launch viewing, trains, restaurant.
 - **Birds tab:** Identify a bird, log a bird, an animal or something else with "I got the photo" (saves that hour's weather), life list with photos, arriving and leaving birds by month.
+- **Field news:** a photo strip on the Birds tab, See all opens the feed with Florida, Birds and Photography filters. Up to 40 stories, mostly from the last 45 days. This week's Florida story leads. Headlines stay readable offline; pictures need signal.
+  - Florida: WLRN, WUSF and WGCU public radio environment desks (wildlife stories only), Everglades National Park.
+  - Birds: Audubon (national and Florida, not other states), BirdWatching, American Birding Association (has the weekly Rare Bird Alert).
+  - Photography: PetaPixel, Photography Life, Fstoppers, DPReview (wildlife and long lens stories only).
+  - No usable feed on Dec 20: All About Birds (Cornell), Audubon Florida, FWC, Tropical Audubon, Audubon Everglades (nothing since 2022), ABC Birds.
 - **Bird ID:** offline after one visit to the Birds tab with signal (about 7 MB). In a test on 200 local photos the first guess was right 153 times, and the bird was in the top three 171 times. Birds only.
 - **Goals** (`goals.js`): four seasons with 12 targets each, three weekly challenges, trip lists, 32 badges. The cloud button there opens Backup: private code, file export and import, build version.
 - **Calendar:** first light and golden hour card, outings, festivals through May 2027, 16-day forecast, Cape launches.
 - **Golden Hour** game, from Play on the map.
-- Daily refresh about 5 am Florida time: eBird and launches.
+- Daily refresh about 5 am Florida time: eBird, launches and news.
 
 Old sightings have no `kind` or `shot` and must keep working: no `kind` means bird, no `shot` means no photo.
 
@@ -49,8 +55,8 @@ Tested Dec 20 in Safari's engine at 375 px: logging all three kinds, season and 
 ## Plan through Dec 25
 | Day | Work |
 |---|---|
-| Sun Dec 20 | Done: eBird, Goals, the design pass, rules, live and offline checks, phone setup notes. |
-| Mon Dec 21, Tue Dec 22 | Overflow and polish. Brooks tests about 20 minutes on a real iPhone. |
+| Sun Dec 20 | Done: eBird, Goals, the design pass, newsfeed, rules, live and offline checks, phone setup notes. |
+| Mon Dec 21, Tue Dec 22 | Overflow and polish. Read the news each morning after the 5 am refresh and drop any source or word that brings in the wrong stories. Brooks tests about 20 minutes on a real iPhone. |
 | Wed Dec 23 | Brooks travels and the Mac goes too, so work can continue. Before leaving: open the app with signal, including the Birds tab, then try airplane mode. |
 | Thu Dec 24 | Fix what the phone test found. Full test again. |
 | Fri Dec 25, morning | Small fixes only. Put the app on Mom's phone. |
@@ -85,10 +91,10 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - `EBIRD_KEY`: Actions secret. Used only by `scripts/fetch-ebird.mjs` in the deploy, never in client code.
 
 ## Files
-`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `light.js` sun and skies, `launches.js`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
+`data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `light.js` sun and skies, `launches.js`, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
-- `launches.json` and `ebird.json` are made by the deploy and never committed.
+- `launches.json`, `ebird.json` and `news.json` are made by the deploy and never committed.
 
 ## Review and plan docs
 - Review, Dec 17, both apps, 24 bugs and a change list: https://claude.ai/artifact/PjmSRsGWmJEwCnKDwvX3C4. It is a Claude Doc, private to Brooks; read it with the Claude Docs connector. Most of it is done. What's left is above, and its schedule is out of date.
