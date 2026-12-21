@@ -108,3 +108,6 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - The plan has no separate doc. The table above is the plan.
 - Original v1 prototype: https://claude.ai/artifact/WKRCURC6ZbjQpbzujGfA51
 - Prototype folder on the Mac: `~/Desktop/Files/Practice/Lab/Personal/Digital/Prototypes/Christmas Gifts/Marsh Light`
+
+## Liquid Glass (Dec 20)
+Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no displacement in backdrop-filter), so `base/dock.css` builds it from light: rims, inner edge glow, a sheen that follows the tab lens, a clearer saturated blur. Press and slide on the tab bar: the lens lifts and follows the finger (`scrub()` in `base/dock.js`). The menu swells out of the + corner. No tilt tracking: on iPhone it needs a motion-permission prompt.

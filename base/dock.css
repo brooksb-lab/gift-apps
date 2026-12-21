@@ -120,3 +120,22 @@
 :root #sheethead .shead{padding-bottom:8px}
 :root #sheethead{transition:box-shadow .2s}
 :root #sheet.scrolled:not(.withhero) #sheethead{box-shadow:0 1px 0 var(--line)}
+
+/* ---------- Liquid Glass (Dec 20) ----------
+   Safari can't bend what's behind (no displacement in backdrop-filter), so the lens is built from light:
+   a bright rim where light enters (top left), a softer one where it leaves, a glow just inside the edge,
+   a sheen that follows the tab lens, and a clearer, saturated blur. Colors per app come from --glass. */
+:root{--lg-rim:#fffffff2;--lg-rim2:#ffffff8c;--lg-glow:#ffffff3d;--lg-sheen:#ffffff6b;--lg-wash:#ffffff26;--lg-shade:#0000001f}
+@media (prefers-color-scheme: dark){:root{--lg-rim:#ffffff73;--lg-rim2:#ffffff2e;--lg-glow:#ffffff14;--lg-sheen:#ffffff21;--lg-wash:#ffffff0d;--lg-shade:#00000059}}
+:root #dock .tabs::before{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 14px 32px -12px #0005,0 2px 6px #0000001f}
+:root #dock:not([data-on=tabs]){background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass-solid,var(--glass));-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 18px 40px -14px #0005,0 2px 6px #0000001f}
+:root .mbtn{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 8px 22px -8px #0005}
+:root .mbtn.on{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--plus)}
+:root #dock .plus{background:radial-gradient(60px 36px at 35% -6px,#ffffff80,transparent 70%),var(--plus);box-shadow:inset 1px 1.5px 0 -.5px #ffffffd9,inset -1px -1.5px 0 -.5px #ffffff59,inset 0 0 14px #ffffff2e,0 12px 24px -8px var(--plus),0 2px 6px #00000026}
+/* the lens: a clear drop with its own rim. Pressed, it lifts and swells like Apple's. */
+:root #dock .tabs .lens{background:radial-gradient(80% 60% at 50% 0,var(--lg-wash),transparent),var(--lens);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 10px var(--lg-glow),0 2px 10px #0000001a;transition:box-shadow .3s,background .3s}
+:root #dock .tabs .lens.lift{background:radial-gradient(80% 60% at 50% 0,var(--lg-sheen),transparent),var(--lens);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 14px var(--lg-glow),0 10px 26px -6px #0000004d;top:-3px;bottom:-3px;border-radius:34px}
+/* + to menu: the bar swells up out of the corner the + sits in */
+:root #dock .pane[data-p=menu]:not(.on){transform:scale(.82) translateY(10px);transform-origin:100% 100%}
+:root #dock .pane[data-p=menu].on{transform-origin:100% 100%;transition:opacity .22s .05s,transform .55s var(--sp)}
+@media (prefers-reduced-motion: reduce){:root #dock .pane[data-p=menu]:not(.on){transform:none}}

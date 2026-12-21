@@ -109,3 +109,6 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 - Prototype folder on the Mac: `~/Desktop/Files/Practice/Lab/Personal/Digital/Prototypes/Christmas Gifts/Disc Golf`
 
 - **Native look (Dec 20, v26 Marsh / v31 Chains):** Brooks approved the proposal page (`brand-preview/proposal/`). Paper palette, a floating glass tab capsule with a sliding lens and icons that fill when on, the + as its own circle, glass map buttons and header line. Light and dark follow the phone (`prefers-color-scheme`): tokens in the theme.css `native look` block, dark map styles via `darkStyles` in `B.createMap`, `B.dark()`/`B.onDark()` in `base/dock.js`. Chat editing and the 3D games are paused by Brooks; don't build them unless he asks again.
+
+## Liquid Glass (Dec 20)
+Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no displacement in backdrop-filter), so `base/dock.css` builds it from light: rims, inner edge glow, a sheen that follows the tab lens, a clearer saturated blur. Press and slide on the tab bar: the lens lifts and follows the finger (`scrub()` in `base/dock.js`). The menu swells out of the + corner. No tilt tracking: on iPhone it needs a motion-permission prompt.

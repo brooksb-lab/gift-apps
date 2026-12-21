@@ -107,7 +107,7 @@ if (window.visualViewport){
 }
 
 /* ---------- tabs ---------- */
-B.tabs.init = () => { $$('.tab[data-tab]').forEach(t => t.onclick = () => { B.sheet.close(); B.tabs.go(t.dataset.tab); }); B.dock.show('tabs'); B.tabs.pill(true); if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true)); };
+B.tabs.init = () => { scrub(); $$('.tab[data-tab]').forEach(t => t.onclick = () => { B.sheet.close(); B.tabs.go(t.dataset.tab); }); B.dock.show('tabs'); B.tabs.pill(true); if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true)); };
 // The app draws its own mark for the current tab: onMark(x, now) gets its middle.
 B.tabs.onMark = null;
 // Light or dark follows the phone's setting. onDark(fn) runs fn(isDark) whenever it changes.
@@ -120,7 +120,22 @@ function lens(t, now){
   const bar = t.parentNode; let L = bar.querySelector('.lens'); if (!L){ L = document.createElement('i'); L.className = 'lens'; L.setAttribute('aria-hidden', 'true'); bar.prepend(L); }
   const to = t.offsetLeft + 4, w = t.offsetWidth - 8; if (w <= 0) return; L.style.width = w + 'px'; if (ls) ls.stop();
   if (lx == null || now || B.calm()){ lx = to; L.style.transform = 'translateX(' + to + 'px)'; return; }
-  ls = B.spring(lx, to, v => { lx = v; L.style.transform = 'translateX(' + v + 'px) scaleX(' + (1 + Math.min(.2, Math.abs(to - v) / 320)) + ')'; }, { k: 300, c: 26 });
+  // While it travels it stretches like a drop, and the light on the bar follows it.
+  ls = B.spring(lx, to, v => { lx = v; const st = Math.min(.2, Math.abs(to - v) / 320); L.style.transform = 'translateX(' + v + 'px) scale(' + (1 + st) + ',' + (1 + st * .3) + ')'; bar.style.setProperty('--lx', (v + w / 2) + 'px'); }, { k: 300, c: 26 });
+  bar.style.setProperty('--lx', (to + w / 2) + 'px');
+}
+// Press the bar and slide: the lens lifts and follows your finger, and the tab under it opens when you let go.
+function scrub(){
+  const bar = $('#dock .tabs'); if (!bar || bar.dataset.scrub) return; bar.dataset.scrub = 1;
+  let p = null, eat = false;
+  const at = x => [...bar.querySelectorAll('.tab[data-tab]')].find(t => { const r = t.getBoundingClientRect(); return x >= r.left && x < r.right; });
+  bar.addEventListener('pointerdown', e => { if (!e.target.closest('.tab')) return; p = { x: e.clientX, m: false }; const L = bar.querySelector('.lens'); if (L) L.classList.add('lift'); });
+  bar.addEventListener('pointermove', e => { if (!p) return; if (!p.m && Math.abs(e.clientX - p.x) < 10) return; p.m = true; const t = at(e.clientX); if (t) lens(t); });
+  const end = e => { if (!p) return; const L = bar.querySelector('.lens'); if (L) L.classList.remove('lift');
+    if (p.m && e.type === 'pointerup'){ const t = at(e.clientX); eat = true; setTimeout(() => eat = false, 60); if (t && !t.classList.contains('on')) t.click(); else B.tabs.pill(); }
+    else if (p.m) B.tabs.pill(); p = null; };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('click', e => { if (eat && e.isTrusted){ e.stopPropagation(); e.preventDefault(); } }, true);
 }
 B.tabs.pill = now => { const t = $('.tab.on'); if (t) lens(t, now === true); if (t && B.tabs.onMark) B.tabs.onMark(t.offsetLeft + t.offsetWidth / 2, now === true); $$('.tab').forEach(x => x.setAttribute('aria-current', x === t ? 'page' : 'false')); };
 

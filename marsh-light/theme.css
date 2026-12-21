@@ -441,3 +441,8 @@ body{background:var(--bg)}
 #cal .day .cwx{font-size:11px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
 #cal .day .cwx svg{width:9px;height:9px}
 @media (prefers-color-scheme: dark){.day .cwx.wet{color:#8DB8E8}}
+
+/* Liquid Glass (Dec 20): the sky pill gets the same rim and edge light as the bar */
+:root .skyb{box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 14px 30px -14px #0007}
+:root .skyb::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(170deg,#ffffff2e,transparent 38%)}
+:root .pick .bar{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 10px 26px -12px #0005}
