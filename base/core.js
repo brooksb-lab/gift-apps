@@ -206,11 +206,12 @@ B.registerSW = path => {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') swap(); });
   setInterval(swap, 30000);
 };
+B.isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 B.isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 // In Safari on an iPhone, a one-time card that shows how to put the app on the Home Screen.
 // The Home Screen app keeps its own saved data, apart from the Safari tab, so it says to use that one.
 B.homeScreenTip = (ns, name) => {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ios = B.isIOS();
   let seen = false; try { seen = !!localStorage.getItem(ns + ':a2hs'); } catch(e){}
   if (!ios || B.isStandalone() || seen) return;
   setTimeout(() => {

@@ -464,9 +464,11 @@ function openData(){
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
-    '<div class="note">'+(cloud.code ? 'Backed up online, and saved on this phone too.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>'+(cloud.code ? '</details>' : '')+B.cloud.versionLine(),
+    '<div class="note">'+(cloud.code ? 'Backed up online, and saved on this phone too.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>'+(cloud.code ? '</details>' : '')+B.intro.rows()+B.cloud.versionLine(),
     () => {
       const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());
+      $('#hwtour').onclick = () => { B.sheet.close(); startTour(); };
+      $('#hwsetup').onclick = () => { B.sheet.close(); setTimeout(runSetup, 350); };
       $('#dsend').onclick = () => {
         const text = JSON.stringify(store.exportData(), null, 1);
         B.shareFile('Marsh Light '+TODAY+'.json', text, 'Marsh Light places').then(ok => { if (ok) toast('Ready to send'); });
@@ -481,6 +483,32 @@ function openData(){
         } catch(e){ toast('That file didn\'t work: '+e.message); }
       };
     });
+}
+
+
+/* ---------- first open: setup, then a tour of the screen. Replays from Backup. ---------- */
+const IA = B.intro.ART;
+function runSetup(){
+  B.intro.setup({ ns: 'ml', onDone: how => { if (how === 'tour') startTour(); }, pages: [
+    { art: '<img src="icons/icon.svg" alt="">', title: 'Welcome to Marsh Light', text: 'Made for you by Brooks. Where the birds are, when the light is good, and a home for everything you see.', pri: { t: 'Get started' } },
+    { art: IA.here, title: 'Use where you are', text: 'When you add a place or a sighting out in the field, Marsh Light can fill in where you\'re standing. Your iPhone asks once. It stays on this phone.',
+      pri: { t: 'Allow location', run: api => B.intro.askLocation(api, 'Thanks. Location is on.', 'No problem. You can always type a place instead.') }, sec: { t: 'Not now' } },
+    B.intro.backupPage(cloud, IA.cloud),
+    { art: IA.spark, title: 'You\'re all set', body: B.intro.list([['drag', 'Drag the sky', 'See the light at any hour of the day'], ['plus', 'Tap +', 'Add a place, an outing or a sighting'], ['camera', 'Birds', 'Name a bird from a photo']]),
+      pri: { t: 'Show me around', run: api => api.done('tour') }, sec: { t: 'I\'ll look around myself', run: api => api.done('done') } }
+  ] });
+}
+function startTour(){
+  quitPick(); B.tabs.go('mapview');
+  setTimeout(() => B.intro.tour({ stops: [
+    { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky to see the light at any time today. Tap it for sunrise, golden hour and the whole day.', pad: 4 },
+    { el: '#listbtn', title: 'Every place', text: 'All your spots, closest first, with what\'s good this month.' },
+    { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, or satellite.' },
+    { el: '[data-tab=birds]', title: 'Birds', text: 'What you\'ve seen, and bird ID: take a photo and it names the bird.', round: 28 },
+    { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', round: 40 },
+    { el: '[data-tab=cal]', title: 'Calendar', text: 'Plan a day out around the weather and the light.', round: 28 },
+    { el: '[data-tab=goals]', title: 'Goals', text: 'Your goals and badges. The cloud button at the top of Goals is Backup, and this tour is in there too.', round: 28 }
+  ] }), 450);
 }
 
 /* ---------- start ---------- */
@@ -499,6 +527,7 @@ MLS.start(HOME); B.skyTap = () => MLLight.open(HOME);
 initMap();
 B.registerSW('sw.js');
 B.homeScreenTip('ml', 'Marsh Light');
+B.intro.first({ ns: 'ml', hasData: () => ['places', 'plans', 'sightings', 'goals'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
 window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
 })();

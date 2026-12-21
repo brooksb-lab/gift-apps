@@ -978,9 +978,11 @@ function openData(){
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Chains file</button></div>'+
-    '<div class="note">'+(cloud.code ? 'Backed up online, and saved on this phone too.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>'+(cloud.code ? '</details>' : '')+B.cloud.versionLine(),
+    '<div class="note">'+(cloud.code ? 'Backed up online, and saved on this phone too.' : 'Everything is saved on this phone.')+' Bringing in a file adds anything new and skips what\'s already here.</div>'+(cloud.code ? '</details>' : '')+B.intro.rows()+B.cloud.versionLine(),
     () => {
       const cb = $('#cloudbox'); B.cloud.render(cb, cloud, () => openData());
+      $('#hwtour').onclick = () => { B.sheet.close(); startTour(); };
+      $('#hwsetup').onclick = () => { B.sheet.close(); setTimeout(runSetup, 350); };
       $('#dsend').onclick = () => {
         const text = JSON.stringify(store.exportData(), null, 1);
         B.shareFile('Chains '+TODAY+'.json', text, 'Chains disc golf').then(ok => { if (ok) toast('Ready to send'); });
@@ -1113,12 +1115,46 @@ paintLive();
   $('#windrow').onclick = () => open ? open() : toast('The wind needs a signal');
   paint(); setInterval(paint, 6e5); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paint(); });
 })();
+
+/* ---------- first open: setup, then a tour of the screen. Replays from Backup. ---------- */
+const IA = B.intro.ART;
+function runSetup(){
+  const near = COURSES.slice().sort((a, b) => a.drive - b.drive).slice(0, 8);
+  B.intro.setup({ ns: 'dg', onDone: how => { if (how === 'tour') startTour(); }, pages: [
+    { art: '<img src="icons/icon.svg" alt="">', title: 'Welcome to Chains', text: 'Made for you by Brooks. Courses near home, the wind before you go, your scorecard and your bag.', pri: { t: 'Get started' } },
+    { art: IA.star, tall: true, title: 'Your courses', text: 'Star the ones you play. They come first in the list and when you start a round.',
+      body: '<div class="ichips">'+near.map(c => '<button class="chip'+(isFav(c) ? ' on' : '')+'" data-c="'+esc(c.id)+'" aria-pressed="'+isFav(c)+'">'+esc(c.short || c.name)+'<small>'+c.drive+' min</small></button>').join('')+'</div>',
+      mount: el => el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = near.find(x => x.id === b.dataset.c);
+        if (isFav(c)) store.remove('favs', c.id); else store.put('favs', c.id, { name: c.name });
+        const on = isFav(c); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }),
+      pri: { t: 'Next' } },
+    { art: IA.here, title: 'Closest courses first', text: 'Chains can sort courses by where you\'re standing, and fill in the spot when you add one. Your iPhone asks once. It stays on this phone.',
+      pri: { t: 'Allow location', run: api => B.intro.askLocation(api, 'Thanks. Location is on.', 'No problem. Courses sort from home instead.') }, sec: { t: 'Not now' } },
+    B.intro.backupPage(cloud, IA.cloud),
+    { art: IA.spark, title: 'You\'re all set', body: B.intro.list([['wind', 'Check the wind', 'The board up top shows it before you drive'], ['plus', 'Tap +', 'Start a round, add a course or a disc'], ['trophy', 'Career', 'Every round adds up to levels and badges']]),
+      pri: { t: 'Show me around', run: api => api.done('tour') }, sec: { t: 'I\'ll look around myself', run: api => api.done('done') } }
+  ] });
+}
+function startTour(){
+  quitPick(); B.tabs.go('mapview');
+  setTimeout(() => B.intro.tour({ stops: [
+    { el: '#board', title: 'The board', text: 'Wind and weather for today, and how far you\'re willing to drive. Drag the ruler to show closer or farther courses.', pad: 4 },
+    { el: '#listbtn', title: 'All courses', text: 'Your favorites first, then the closest.' },
+    { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, and more.' },
+    { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', round: 28 },
+    { el: '#plus', title: 'Start a round', text: 'Keep score hole by hole, or add a course, a place or a disc.', round: 40 },
+    { el: '[data-tab=career]', title: 'Career', text: 'Levels, badges and tournament results. The cloud button at the top of Career is Backup, and this tour is in there too.', round: 28 },
+    { el: '[data-tab=bag]', title: 'Bag', text: 'Every disc you carry, with its flight drawn out.', round: 28 }
+  ] }), 450);
+}
+
 ruler(30);
 initMap();
 loadEvents();
 if (B.news) B.news.init({ ns: 'dg:', cats: [['news', 'Tour and PDGA'], ['video', 'Watch'], ['discs', 'Discs']], onLoad: () => { if (B.tabs.current() === 'cal' && calMode === 'news') renderNews(); } });
 B.registerSW('sw.js');
 B.homeScreenTip('dg', 'Chains');
+B.intro.first({ ns: 'dg', hasData: () => ['favs', 'courses', 'rounds', 'discs'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
 window.DG = { store, cloud, initMap, openCourse, openStop, openStopForm, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard, renderCareer, careerStats, checkBadges } };
 })();

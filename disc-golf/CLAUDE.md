@@ -112,3 +112,10 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 
 ## Liquid Glass (Dec 20)
 Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no displacement in backdrop-filter), so `base/dock.css` builds it from light: rims, inner edge glow, a sheen that follows the tab lens, a clearer saturated blur. Press and slide on the tab bar: the lens lifts and follows the finger (`scrub()` in `base/dock.js`). The menu swells out of the + corner. No tilt tracking: on iPhone it needs a motion-permission prompt.
+
+## First open: setup and tour (Dec 20)
+- `base/intro.js` draws both; the pages and tour stops live in `runSetup()` and `startTour()` in `app.js`. Styles are at the end of `base/dock.css`.
+- Setup runs once, in the Home Screen app only (a Safari tab on an iPhone gets the Home Screen tip instead, since the two keep separate data). It's skipped, and marked seen, if there's already saved data. The flag is `dg:intro`.
+- Setup never resets anything. The backup page only turns backup on when tapped.
+- Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
+- If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
