@@ -114,5 +114,9 @@
 :root .gpin .lbl{text-shadow:0 0 3px var(--bg),0 0 3px var(--bg),0 0 6px var(--bg)}
 :root .btn.pri,:root #dock .btn.pri{background:var(--plus);color:var(--plus-ink);box-shadow:0 8px 18px -10px var(--plus)}
 :root .seg button.on,:root .kchips .chip.on{color:var(--on-pri,#fff)}
-:root #chrome::after{background:linear-gradient(color-mix(in srgb,var(--bg) 0%,transparent),var(--bg) 60%)!important}
-:root .sheeton #chrome::after{background:linear-gradient(color-mix(in srgb,var(--sheet) 0%,transparent),var(--sheet) 60%)!important}
+:root #chrome::after{height:calc(var(--foot) + 34px);background:linear-gradient(color-mix(in srgb,var(--bg) 0%,transparent),color-mix(in srgb,var(--bg) 85%,transparent) 45%,var(--bg) 62%)!important}
+:root .sheeton #chrome::after{opacity:1;z-index:22;background:linear-gradient(color-mix(in srgb,var(--sheet) 0%,transparent),color-mix(in srgb,var(--sheet) 85%,transparent) 45%,var(--sheet) 62%)!important}
+/* detail pass (Dec 20) */
+:root #sheethead .shead{padding-bottom:8px}
+:root #sheethead{transition:box-shadow .2s}
+:root #sheet.scrolled:not(.withhero) #sheethead{box-shadow:0 1px 0 var(--line)}

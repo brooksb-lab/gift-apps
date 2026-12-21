@@ -288,14 +288,14 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
   --bg:#F3F4EE; --card:#FAFAF6; --sheet:#FAFAF6; --ink:#15201A; --muted:#5F6963; --line:#DDE1D6; --line2:#0000002b; --border:#C9CFC2; --water:#C3DAE2;
   --sel:#E6E9E0; --pri:#1F5A3D; --pri-tint:#DDE8DA; --accent:#E2622B; --accentsoft:#FCE0D2; --accent-ink:#A63C0B; --warn:#B23A1E;
   --hot:#E2622B; --plus:#E2622B; --plus-ink:#fff; --seltx:#1F5A3D; --night:#173F2C;
-  --glass:#F8F9F4b8; --glass-hi:#ffffffcc; --glass-edge:#ffffff80; --lens:#ffffffb3; --glass-solid:#F8F9F4ec;
+  --glass:#F8F9F4b8; --glass-hi:#ffffffcc; --glass-edge:#ffffff80; --lens:#ffffffb3; --glass-solid:#F8F9F4f5;
   --board:calc(max(var(--top),10px) + 66px);
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#0E1411; --card:#161D19; --sheet:#18201B; --ink:#E9ECE4; --muted:#98A39C; --line:#26302A; --line2:#ffffff2e; --border:#36423B; --water:#0E2329;
   --sel:#212B25; --pri:#2A7550; --pri-tint:#1B2A21; --accent:#F2733A; --accentsoft:#3A2316; --accent-ink:#FF9A66; --warn:#F07052;
   --hot:#F2733A; --plus:#EA6A32; --plus-ink:#fff; --seltx:#8FD4AA; --night:#25362C; --short:#86B06F; --mine:#6E9ED0;
-  --glass:#19211Cb8; --glass-hi:#ffffff1f; --glass-edge:#ffffff17; --lens:#ffffff1c; --glass-solid:#19211Cee;
+  --glass:#19211Cb8; --glass-hi:#ffffff1f; --glass-edge:#ffffff17; --lens:#ffffff1c; --glass-solid:#19211Cf6;
 }
   .rowb .ic,.lay .lf{color:var(--seltx)}
   .wh i{background:#34443A}
@@ -320,3 +320,6 @@ body{background:var(--bg)}
 .day.today .n{background:var(--pri)}
 .list,.grid,.rows,.crew,.lays,.evcard,.nline,.shopcard{border-top-width:1px;border-top-color:var(--line)}
 .wind-arrow{background:var(--pri)}
+
+/* detail pass (Dec 20): an unused flap reads as off, not as a blank tile */
+.fd[data-c=" "]{opacity:.4}

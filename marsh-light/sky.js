@@ -82,13 +82,15 @@ function light(h){
   if (sky){ sky.setAttribute('aria-valuenow', hr.toFixed(2)); sky.setAttribute('aria-valuetext', phase(hr) + ', ' + clock(toMs(hr))); }
   words(); if (onLight) onLight(hr, g);
   const q = cv && B.canvas(cv); if (!q) return;
-  const { c, w, h: H } = q, hz = H - 44, yOf = x => hz - 12 - Math.sin(Math.PI * cl((x - 26) / (w - 52), 0, 1)) * Math.min(58, hz - 70);
+  const { c, w, h: H } = q, sm = H < 100, hz = sm ? H : H - 44, yOf = sm ? () => H - 12 : x => hz - 12 - Math.sin(Math.PI * cl((x - 26) / (w - 52), 0, 1)) * Math.min(58, hz - 70);
   const gr = c.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, s[0]); gr.addColorStop(1, s[1]); c.fillStyle = gr; c.fillRect(0, 0, w, H);
-  const x = xOf(hr, w), y = yOf(x), gl = c.createRadialGradient(x, y, 4, x, y, 110); gl.addColorStop(0, 'rgba(255,216,115,.75)'); gl.addColorStop(1, 'rgba(255,216,115,0)'); c.fillStyle = gl; c.fillRect(0, 0, w, H);
+  const x = xOf(hr, w), y = yOf(x), gl = c.createRadialGradient(x, y, 4, x, y, sm ? 70 : 110); gl.addColorStop(0, 'rgba(255,216,115,.75)'); gl.addColorStop(1, 'rgba(255,216,115,0)'); c.fillStyle = gl; c.fillRect(0, 0, w, H);
   c.lineCap = 'round';
   const arc = (a, b, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= 30; i++){ const X = lerp(xOf(a, w), xOf(b, w), i / 30); i ? c.lineTo(X, yOf(X)) : c.moveTo(X, yOf(X)); } c.stroke(); };
-  arc(6.2, 18.2, 'rgba(255,255,255,.45)', 2); arc(RISE, RISE + 1, '#FFD873', 6); arc(SET - 1, SET, '#FFD873', 6);
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 15, 0, T); c.fill(); c.fillStyle = g ? '#FF9E3D' : '#FFD873'; c.beginPath(); c.arc(x, y, 11.5, 0, T); c.fill();
+  // In the slim pill the sun runs a flat track under the words, so it never crosses them.
+  const k = sm ? .42 : 1;
+  arc(6.2, 18.2, 'rgba(255,255,255,.45)', sm ? 1.5 : 2); arc(RISE, RISE + 1, '#FFD873', 6 * k + (sm ? 1 : 0)); arc(SET - 1, SET, '#FFD873', 6 * k + (sm ? 1 : 0));
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 15 * k + (sm ? 1 : 0), 0, T); c.fill(); c.fillStyle = g ? '#FF9E3D' : '#FFD873'; c.beginPath(); c.arc(x, y, 11.5 * k + (sm ? 1 : 0), 0, T); c.fill();
 }
 const nowH = () => toH(Date.now());
 let vs = null; const glide = h => { if (vs) vs.stop(); vs = B.spring(hr * 100, h * 100, v => light(v / 100), { k: 60, c: 15 }); };

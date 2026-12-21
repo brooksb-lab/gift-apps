@@ -339,3 +339,8 @@ body::after{content:'';position:fixed;left:0;right:0;top:0;height:calc(var(--top
 .kchips{margin:4px 0 6px}
 .kchips .chip{font-size:14px;padding:8px 12px}
 .kchips .chip.on{background:var(--pri);color:#fff}
+
+/* detail pass (Dec 20): headings break evenly, paragraphs avoid one-word last lines, numbers line up */
+h1,h2,h3,.shead h2{text-wrap:balance}
+p,.note,.meta{text-wrap:pretty}
+.dt,.tc,time{font-variant-numeric:tabular-nums}

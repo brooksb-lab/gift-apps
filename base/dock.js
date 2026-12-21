@@ -62,6 +62,8 @@ B.sheet = {
     const up = () => { if (!g) return; const v = performance.now() - g.t > 120 ? 0 : g.v, end = y + v * .18; g = null;
       const c = ['full', 'half', 'closed'].filter(p => p !== 'half' || (hero && at('half') > 60)).sort((a, b) => Math.abs(at(a) - end) - Math.abs(at(b) - end))[0];
       c === 'closed' ? B.sheet.close(v) : move(c, v); };
+    // A hairline under the title once the list slides beneath it.
+    body.addEventListener('scroll', () => sheet.classList.toggle('scrolled', body.scrollTop > 2), { passive: true });
     head.addEventListener('pointerdown', e => { if (e.target.closest('button,a,input')) return; down(e.clientY); try { head.setPointerCapture(e.pointerId); } catch(_){} });
     head.addEventListener('pointermove', e => { if (g) drag(e.clientY); });
     ['pointerup', 'pointercancel'].forEach(t => head.addEventListener(t, up));
@@ -81,7 +83,7 @@ B.sheet = {
     body.innerHTML = html; head.replaceChildren(...body.querySelectorAll(':scope>.hero,:scope>.shead'));
     hero = !!head.querySelector('.hero'); sheet.classList.toggle('withhero', hero); sheet.classList.toggle('tall', hero || !!opt.tall);
     const dk = body.querySelector('.dk'); if (!dk) pane('acts').replaceChildren();
-    body.scrollTop = 0; sheet.classList.add('on'); document.body.classList.add('sheeton');
+    body.scrollTop = 0; sheet.classList.remove('scrolled'); sheet.classList.add('on'); document.body.classList.add('sheeton');
     if (after) after(root);
     if (dk) B.dock.put(dk); else B.dock.show('tabs');
     if (!was) put(H() + 40); else if (y > H()) put(H());
