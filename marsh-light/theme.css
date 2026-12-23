@@ -54,7 +54,7 @@
 .row.past{opacity:.5}
 
 /* Birds: life list and sightings */
-.bhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 2px 14px}
+.bhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:6px 0 14px}
 .bbig{font:600 64px/1 var(--font-display);color:var(--pri)}
 .bsub{color:var(--muted);font-size:15px}
 .bstat{text-align:right;color:var(--muted);font-size:14px;line-height:1.5} .bstat b{color:var(--ink);font-size:16px}
@@ -176,8 +176,8 @@
 .bcard{width:132px;text-align:left;transition:transform .3s var(--spring)}
 .bcard:active,.tgt:active,.badge:active,.trip:active{transform:scale(.96)}
 .bcard .pic{height:152px;border-radius:20px;box-shadow:var(--lift)}
-.bcard .bn{display:block;font-weight:600;font-size:15px;line-height:1.2;margin:8px 2px 0}
-.bcard .bs{display:block;font-size:13px;color:var(--muted);margin:2px 2px 0}
+.bcard .bn{display:block;font-weight:600;font-size:15px;line-height:1.2;margin:8px 0 0}
+.bcard .bs{display:block;font-size:13px;color:var(--muted);margin:2px 0 0}
 .bcard.have .bn::after{content:' ✓';color:var(--pri)}
 .row .pic{flex:none;width:52px;height:52px;border-radius:14px}
 .lrow{padding:10px 14px 10px 10px}
@@ -220,13 +220,13 @@
 .pips{display:flex;gap:4px} .pips i{flex:1;height:8px;border-radius:9px;background:rgba(34,48,42,.16)} .pips .mark{margin-right:7px}
 .pips .on{background:#22302A;animation:pip .5s var(--spring) backwards;animation-delay:calc(.3s + var(--i)*.06s)} @keyframes pip{from{transform:scaleY(.1);opacity:0}}
 .season p{margin:10px 0 0;font-size:15px}
-.sline{color:var(--muted);margin:14px 4px 16px}
+.sline{color:var(--muted);margin:14px 0 16px}
 .tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 10px}
 .tgt{position:relative;text-align:left;transition:transform .3s var(--spring)}
 .tgt .pic{aspect-ratio:1;border-radius:20px;box-shadow:var(--lift)}
 .tgt .pic img{filter:grayscale(1) contrast(.9) brightness(1.06);opacity:.62;transition:filter .9s,opacity .9s}
 .tgt.seen .pic img{filter:saturate(.45);opacity:.85} .tgt.shot .pic img{filter:none;opacity:1}
-.tgt b{display:block;font-weight:600;font-size:14px;line-height:1.2;margin:7px 2px 0} .tgt:not(.shot) b{color:var(--muted)}
+.tgt b{display:block;font-weight:600;font-size:14px;line-height:1.2;margin:7px 0 0} .tgt:not(.shot) b{color:var(--muted)}
 .tgt .stamp{position:absolute;right:-4px;top:-4px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;border:3px solid var(--bg);animation:stamp .5s .35s var(--spring) backwards}
 .sbody .tgt .stamp{border-color:var(--card)} .tgt .stamp.seen{background:var(--mine)} .tgt .stamp svg{stroke-width:2.6}
 @keyframes stamp{from{transform:scale(2.2) rotate(-25deg);opacity:0}}
@@ -275,23 +275,24 @@ button.badge b{font-weight:600;font-size:14px;line-height:1.2;margin-top:6px;tex
 .light.dusk{--s1:#9C91B0}
 
 /* Field news: like pages from a field journal. Serif headlines, rounded photos, hairlines. */
-.nmore{font:600 15px var(--font-ui);color:var(--pri);min-height:44px;padding:0 4px;margin:-12px 0}
+.nmore{font:600 15px var(--font-ui);color:var(--pri);min-height:44px;padding:0 0 0 12px;margin:-12px 0}
+/* words on the page itself (not in a card) start where the title does */
+.sec>.empty{padding-left:0;padding-right:0}
 .ntile{width:232px}
 .ntile .npic{height:148px;border-radius:20px;box-shadow:var(--lift)}
-.ntile .nk{margin:10px 2px 3px}
+.ntile .nk{margin:10px 0 3px}
 .ncard b{font:600 18px/1.25 var(--font-display);letter-spacing:-.01em}
-.ntile b{font-size:17px;margin:0 2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.ntile b{font-size:17px;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .npic{background:linear-gradient(170deg,#F6E3C9,#D3E3DF)}
 .ntile.nopic .npic::after{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233E6A56' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 7h.01M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.3-2.3L2 20'/%3E%3Cpath d='m20 7 2 .5-2 .5M10 18v3M14 17.75V21M7 18a6 6 0 0 0 3.84-10.61'/%3E%3C/svg%3E") center/52px no-repeat;opacity:.45}
-.nfil{margin:12px -20px 16px;padding:0 20px}
+.nfil{margin-top:12px;margin-bottom:16px}
 .nfil button{border-radius:999px;background:var(--bg);color:var(--muted)}
 .nfil button[aria-pressed=true]{background:var(--pri);color:#fff}
 .nlead .npic{height:210px;border-radius:24px} .nlead img{object-position:50% 25%}
-.nlead .nk{margin:14px 2px 4px}
-.nlead b{font-size:24px;line-height:1.18;margin:0 2px 6px}
-.nlead .ns{margin:0 2px}
+.nlead .nk{margin:14px 0 4px}
+.nlead b{font-size:24px;line-height:1.18;margin:0 0 6px}
 .nlines{margin-top:18px}
-.nline{padding:16px 2px;border-top:1px solid var(--line)}
+.nline{padding:16px 0;border-top:1px solid var(--line)}
 .nline .nk{margin-bottom:4px}
 .nline .ns{margin-top:4px}
 .nline .npic{width:92px;height:92px;border-radius:18px}
@@ -391,7 +392,7 @@ h1,h2,h3,.bbig{font-family:var(--font-display);font-weight:600;letter-spacing:-.
 .flash.go{animation:flash .5s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
 
 /* pages */
-.page{padding:calc(max(var(--top),10px) + 22px) 18px calc(var(--foot) + 30px)}
+.page{padding:calc(max(var(--top),10px) + 22px) var(--in) calc(var(--foot) + 30px)}
 .page h1{font-size:42px;line-height:1}
 #chrome::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--foot) + 8px);background:linear-gradient(#F4F0E500,var(--bg) 60%);pointer-events:none;z-index:14;opacity:0;transition:opacity .25s}
 .paged #chrome::after{opacity:1}
