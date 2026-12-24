@@ -38,6 +38,7 @@ jobs:
           MAPS_KEY: ${{ secrets.MAPS_KEY }}
           FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
           EBIRD_KEY: ${{ secrets.EBIRD_KEY }}
+          AI_RELAY: ${{ vars.AI_RELAY }}
         run: |
           mkdir _site
           cp -R index.html base marsh-light disc-golf brand-preview _site/

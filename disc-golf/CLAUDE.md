@@ -128,3 +128,6 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Setup never resets anything. The backup page only turns backup on when tapped.
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
+
+## AI console (Dec 24)
+Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
