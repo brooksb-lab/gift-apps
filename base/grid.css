@@ -48,6 +48,7 @@
 .drive{left:var(--m);right:var(--m);bottom:var(--clear);max-width:var(--col);margin:0 auto}
 .drow1{padding:8px 8px 0 16px}
 .a2hs{left:var(--m);right:var(--m);bottom:calc(var(--foot) + 12px);padding:16px 56px 16px 16px;z-index:26}
+.sheeton .a2hs.on{opacity:0;pointer-events:none}
 .toast{top:calc(var(--head) + 8px)}
 
 /* ---------- Ask: above the cards on the map, beside the title on every page. Never on top of a card, a row or a field. ---------- */
