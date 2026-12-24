@@ -1041,11 +1041,36 @@ let bagView = 'bag';
 const myDiscs = () => store.all('discs').filter(d => d && d.name);
 const fnum = n => (Math.round((+n || 0) * 10) / 10).toString();
 const kindOf = d => d.kind || (d.speed >= 10 ? 'driver' : d.speed >= 6 ? 'fairway' : d.speed >= 4 ? 'midrange' : 'putter');
-function buyUrl(d){
-  const hit = DISCS.find(x => x.m.toLowerCase() === String(d.name).toLowerCase() && (!d.brand || x.b.toLowerCase() === String(d.brand).toLowerCase()));
-  if (hit) return 'https://infinitediscs.com/' + hit.u;
-  return 'https://www.google.com/search?q=' + encodeURIComponent('site:infinitediscs.com ' + (d.brand || '') + ' ' + d.name);
+// Matching ignores case, spaces and punctuation ("Tee Bird" finds the TeeBird), takes common short brand names,
+// and lifts a plastic typed into the name ("Star Destroyer") out of the way. A mold that only one brand makes matches without the brand.
+const BRAND_ALIAS = { 'lat64': 'latitude64', 'latitude': 'latitude64', 'dd': 'dynamicdiscs', 'dynamic': 'dynamicdiscs', 'tsa': 'thoughtspaceathletics', 'mvpdiscsports': 'mvp', 'id': 'infinitediscs', 'infinite': 'infinitediscs', 'clash': 'clashdiscs', 'westsidediscs': 'westside', 'axiomdiscs': 'axiom', 'prodigydiscs': 'prodigy', 'innovachampiondiscs': 'innova', 'kasta': 'kastaplast' };
+// Brand pages on Infinite Discs, each one checked Dec 24 2026. A disc that isn't in the catalog opens its brand's page.
+const BRAND_PAGE = { innova: 'innova', discraft: 'discraft', discmania: 'discmania', dynamicdiscs: 'dynamic-discs', mvp: 'mvp', infinitediscs: 'infinite-discs', thoughtspaceathletics: 'thought-space-athletics', clashdiscs: 'clash-discs', lonestardisc: 'lone-star-disc' };
+const PLASTIC_WORDS = ['star', 'champion', 'champ', 'dx', 'gstar', 'halo', 'pro', 'blizzard', 'esp', 'z', 'x', 'jawbreaker', 'big', 'titanium', 'neutron', 'proton', 'plasma', 'electron', 'fission', 'gold', 'opto', 'retro', 'lucid', 'fuzion', 'prime', 'classic', 'k1', 'k3', 'tournament', 'vip', 'glow', 'cosmic', 'eclipse', 'swirly', 'luster', 'metal', 'flake', 'shimmer', 'echo', 'innvision', 'nexus'];
+const squash = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const brandKey = v => { const k = squash(v); return BRAND_ALIAS[k] || k; };
+function catalogHit(d){
+  const b = brandKey(d.brand), words = String(d.name || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const tries = [squash(d.name)];
+  // "Star Destroyer", "Champion Glow Firebird": drop plastic words from the front, one at a time.
+  for (let i = 1; i < words.length && PLASTIC_WORDS.includes(words[i - 1].replace(/[^a-z0-9]/g, '')); i++) tries.push(squash(words.slice(i).join(' ')));
+  for (const m of tries){
+    if (!m) continue;
+    const xs = DISCS.filter(x => squash(x.m) === m);
+    const hit = (b && xs.find(x => brandKey(x.b) === b)) || (xs.length === 1 && (!b || !BRAND_PAGE[b] && !DISCS.some(y => brandKey(y.b) === b)) ? xs[0] : null);
+    if (hit) return hit;
+  }
+  return null;
 }
+// Where Buy goes: the mold's own page, its brand's page, or a search of the store.
+function shopFor(d){
+  const hit = catalogHit(d);
+  if (hit) return { url: 'https://infinitediscs.com/' + hit.u, exact: true, what: hit.b + ' ' + hit.m };
+  const bp = BRAND_PAGE[brandKey(d.brand)];
+  if (bp) return { url: 'https://infinitediscs.com/brand/' + bp, exact: false, what: 'Every ' + d.brand + ' disc' };
+  return { url: 'https://www.google.com/search?q=' + encodeURIComponent('site:infinitediscs.com ' + [d.brand, d.name].filter(Boolean).join(' ')), exact: false, what: 'A search of the store' };
+}
+const buyUrl = d => shopFor(d).url;
 // Flight path for a right-handed backhand throw, seen from above. Turn drifts right, fade hooks left at the end.
 function flightSvg(d, big){
   const W = big ? 150 : 46, H = big ? 220 : 64, pad = big ? 16 : 5;
@@ -1066,8 +1091,9 @@ function renderBag(){
   const el = $('#bag'); if (!el) return;
   const all = myDiscs(), inBag = all.filter(d => d.inBag !== false), shelf = all.filter(d => d.inBag === false);
   const list = bagView === 'bag' ? inBag : shelf;
-  const row = d => '<button class="drow" data-id="'+esc(d.id)+'">'+discDot(d, 62)+
-    '<span class="tx"><b>'+esc(d.name)+'</b><span class="fnums">'+[d.speed, d.glide, d.turn, d.fade].map(fnum).join(' / ')+'</span><small>'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(', '))+'</small></span>'+flightSvg(d)+'</button>';
+  const row = d => '<div class="dline"><button class="drow" data-id="'+esc(d.id)+'">'+discDot(d, 62)+
+    '<span class="tx"><b>'+esc(d.name)+'</b><span class="fnums">'+[d.speed, d.glide, d.turn, d.fade].map(fnum).join(' / ')+'</span><small>'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(', '))+'</small></span>'+flightSvg(d)+'</button>'+
+    '<a class="dbuy" href="'+esc(buyUrl(d))+'" target="_blank" rel="noopener" aria-label="'+esc(d.name)+' on Infinite Discs">'+ICO.Shop+'</a></div>';
   const groups = KINDS.map(([k, t]) => { const xs = list.filter(d => kindOf(d) === k).sort((a, b) => b.speed - a.speed || a.name.localeCompare(b.name)); return xs.length ? '<div class="grp">'+t+' <span class="cnt">'+xs.length+'</span></div><div class="list">'+xs.map(row).join('')+'</div>' : ''; }).join('');
   el.innerHTML = '<div class="phead"><div><h1>Your bag</h1><div class="meta">'+(inBag.length ? inBag.length+' disc'+(inBag.length===1?'':'s')+' in the bag'+(shelf.length ? ', '+shelf.length+' on the shelf' : '') : 'Every disc you throw, and how it flies')+'</div></div>'+
     '<button class="btn pri sm" id="adddisc">+ Disc</button></div>'+
@@ -1075,7 +1101,7 @@ function renderBag(){
     (all.length ? (groups || '<p class="empty">Nothing '+(bagView==='bag'?'in the bag':'on the shelf')+' yet.</p>') :
       '<div class="bagempty">'+flightSvg({ speed: 9, glide: 5, turn: -1, fade: 2, color: '#E8682A' }, true)+'<h3>Start your bag</h3><p>Add the discs you carry. Each one gets its flight drawn out, and a link to buy another when it ends up in a pond.</p><button class="btn pri" id="addfirst">Add your first disc</button></div>')+
     '<a class="shopcard" href="https://infinitediscs.com/" target="_blank" rel="noopener"><span class="sl">ID</span><span class="tx"><b>Shop Infinite Discs</b><br><span>New discs, used discs, bags and baskets</span></span><span class="go">›</span></a>'+
-    (all.length ? '<p class="fine">Flight numbers: speed, glide, turn, fade. Paths are drawn for a right-handed backhand. Tap a disc to buy another.</p>' : '');
+    (all.length ? '<p class="fine">Flight numbers: speed, glide, turn, fade. Paths are drawn for a right-handed backhand. Tap a disc for its flight, or the cart for its page on Infinite Discs.</p>' : '');
   el.querySelectorAll('.drow').forEach(b => b.onclick = () => openDisc(b.dataset.id));
   el.querySelectorAll('.bagseg button').forEach(b => b.onclick = () => { bagView = b.dataset.v; renderBag(); });
   const a = el.querySelector('#adddisc'); if (a) a.onclick = () => openDiscForm(null);
@@ -1083,13 +1109,14 @@ function renderBag(){
 }
 function openDisc(id){
   const d = store.get('discs', id); if (!d) return;
+  const sh = shopFor(d);
   B.sheet.open('<div class="shead"><h2>'+esc(d.name)+'</h2><div class="meta">'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(', ') || ({driver:'Distance driver',fairway:'Fairway driver',midrange:'Midrange',putter:'Putter'})[kindOf(d)])+'</div>'+X+'</div>'+
     '<div class="dhero">'+flightSvg(d, true)+'<div class="dstats">'+
       [['Speed', d.speed], ['Glide', d.glide], ['Turn', d.turn], ['Fade', d.fade]].map(([l, v]) => '<div><b>'+fnum(v)+'</b><span>'+l+'</span></div>').join('')+
       '<p>'+flightWords(d)+'</p></div></div>'+
     (d.note ? '<p class="p">'+esc(d.note)+'</p>' : '')+
     '<label class="rowf"><span>In the bag</span><input type="checkbox" class="sw" id="dinbag"'+(d.inBag !== false ? ' checked' : '')+'></label>'+
-    '<div class="rows"><a class="rowb" href="'+buyUrl(d)+'" target="_blank" rel="noopener">'+ICO.Shop+'<span><b>Lost it? Buy another</b><small>Opens Infinite Discs</small></span></a>'+rowb('ddel', 'Trash', 'Remove', '', 'warn')+'</div>'+
+    '<div class="rows"><a class="rowb" href="'+esc(sh.url)+'" target="_blank" rel="noopener">'+ICO.Shop+'<span><b>'+(sh.exact ? 'See it on Infinite Discs' : 'Find it on Infinite Discs')+'</b><small>'+esc(sh.exact ? (d.plastic ? 'The '+sh.what+' page. Pick '+d.plastic+' there' : 'The '+sh.what+' page, every plastic and weight') : sh.what+', since this one isn\'t in the list')+'</small></span></a>'+rowb('ddel', 'Trash', 'Remove', '', 'warn')+'</div>'+
     '<div class="acts dk"><button class="btn pri" id="dedit">Edit</button></div>',
     b => {
       b.querySelector('#dinbag').onchange = e => { store.put('discs', id, { inBag: e.target.checked }); toast(e.target.checked ? 'In the bag' : 'On the shelf'); renderBag(); };
