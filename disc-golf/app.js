@@ -110,10 +110,11 @@ async function loadEvents(){
   } catch(e){}
   // Who has signed up in each division, from the PDGA event pages (scripts/fetch-divisions.mjs).
   try {
-    const r = await fetch('divisions.json', { cache: 'no-cache' }); if (!r.ok) return;
-    const j = await r.json();
-    divs = j && j.events && typeof j.events === 'object' ? j.events : {};
-    if (B.tabs.current() === 'cal' && calMode === 'events') renderEvents();
+    const r = await fetch('divisions.json', { cache: 'no-cache' });
+    // No early return here, so a missing file never stops the fetches after it.
+    if (r.ok){ const j = await r.json();
+      divs = j && j.events && typeof j.events === 'object' ? j.events : {};
+      if (B.tabs.current() === 'cal' && calMode === 'events') renderEvents(); }
   } catch(e){}
 }
 // MA60 is the PDGA amateur division for players 60 and over. PDGA lists a division once someone registers in it.
