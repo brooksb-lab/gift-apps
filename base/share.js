@@ -45,7 +45,7 @@ function wrap(ctx, text, maxW, maxLines){
   }
   return lines;
 }
-const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+const loadImg = src => new Promise(res => { if (!src) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return ((h % 12) || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM'); };
 B.fmtTime = fmtTime;
 
@@ -184,7 +184,8 @@ B.share = {
         if (!w && o.lat != null) w = await B.weather.forDay(o.lat, o.lon, o.date);
         if (o.time && o.lat != null){ const hs = await B.weather.hours(o.lat, o.lon, o.date); const h = +o.time.slice(0, 2); hour = hs ? hs.find(x => x.h === h) || null : null; }
       } catch(e){}
-      const { jpg, links } = await draw({ ...o, w: w || {}, hour });
+      // If the icon can't be used (a canvas that drew it can't be saved), draw the page without it.
+      const { jpg, links } = await draw({ ...o, w: w || {}, hour }).catch(() => draw({ ...o, w: w || {}, hour, icon: null }));
       file = new File([pdf(jpg, links, o.app + ': ' + o.place + ', ' + when)], name, { type: 'application/pdf' });
       return file;
     })().catch(e => { console.warn('plan pdf', e); return null; });
