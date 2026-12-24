@@ -44,6 +44,7 @@ jobs:
           cp -R index.html base marsh-light disc-golf brand-preview admin _site/
           node scripts/write-config.mjs > _site/config.js
           node scripts/fetch-events.mjs > _site/disc-golf/events.json
+          node scripts/fetch-divisions.mjs _site/disc-golf/events.json > _site/disc-golf/divisions.json || echo '{"events":{}}' > _site/disc-golf/divisions.json
           node scripts/fetch-launches.mjs > _site/marsh-light/launches.json
           for a in marsh-light disc-golf; do node scripts/fetch-news.mjs $a > _site/$a/news.json || echo '{"items":[]}' > _site/$a/news.json; done
           node scripts/fetch-ebird.mjs > _site/marsh-light/ebird.json || echo '{"hotspots":[]}' > _site/marsh-light/ebird.json

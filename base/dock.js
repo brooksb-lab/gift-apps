@@ -110,6 +110,10 @@ if (window.visualViewport){
   document.addEventListener('focusout', () => setTimeout(() => { fit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) scrollTo(0, 0); }, 60));
 }
 
+// Pills come and go at the bottom left of the map (rain, an open round, drive time). Ask sits above however many there are.
+const left = $('.mapfoot .left');
+if (left && window.ResizeObserver) new ResizeObserver(() => { const h = left.offsetHeight; document.documentElement.style.setProperty('--askup', (h ? h + 8 : 0) + 'px'); }).observe(left);
+
 /* From the Home Screen, iOS sometimes lays the page out short of the real screen (by the height of the clock area), or leaves it
    shifted after the keyboard closes. Either one shows as a bar along the bottom. --vgap is how much is missing; base/grid.css
    stretches everything pinned to the bottom by it. It is 0 on a page that fits. */
