@@ -1,11 +1,14 @@
 /* Shared base: the AI console. Themed only by each app's tokens (--sheet, --ink, --pri, --accent...). */
-.aibtn{position:fixed;left:14px;bottom:calc(var(--foot,90px) + max(var(--bot,0px),8px) + 22px);z-index:25;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 12px;border-radius:22px;border:0;
-  font-weight:600;font-size:15px;font-family:inherit;color:var(--ink);background:var(--glass,#ffffffd0);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+/* A small round button that stays out of the way: hidden while a card or form is open, while typing,
+   and while a page scrolls, and pages keep room at the end so nothing ends up under it. */
+.aibtn{position:fixed;left:14px;bottom:calc(var(--foot,90px) + max(var(--bot,0px),8px) + 22px);z-index:25;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:24px;border:0;
+  color:var(--accent);background:var(--glass,#ffffffd0);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
   box-shadow:inset 0 1px 0 var(--glass-hi,#fff),0 0 0 .5px var(--line2,#0002),0 6px 18px #0000001f;transition:transform .35s var(--sp,ease),opacity .25s}
-.aibtn svg{width:20px;height:20px;color:var(--accent)}
-.aibtn:active{transform:scale(.94)}
-.picking .aibtn,.aion .aibtn,body:has(#intro.on) .aibtn,body:has(#tour.on) .aibtn{opacity:0;pointer-events:none;transform:scale(.8)}
-.sheeton .aibtn{bottom:calc(max(var(--bot,0px),10px) + 18px + var(--foot,90px))}
+.aibtn svg{width:24px;height:24px}
+.aibtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.aibtn:active{transform:scale(.92)}
+.picking .aibtn,.aion .aibtn,.sheeton .aibtn,.aityping .aibtn,.aiscroll .aibtn,body:has(#intro.on) .aibtn,body:has(#tour.on) .aibtn{opacity:0;pointer-events:none;transform:scale(.8)}
+body .page{padding-bottom:calc(var(--foot,90px) + max(var(--bot,0px),8px) + 84px)}
 
 .ai{position:fixed;left:0;right:0;top:var(--aivt,0px);height:var(--aivh,100dvh);z-index:60;pointer-events:none}
 .ai.on{pointer-events:auto}

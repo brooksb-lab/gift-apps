@@ -23,7 +23,7 @@ async function context(snap, history){
   const onCard = snap.sheet ? all().find(s => snap.title && (snap.title.includes(s.name) || (s.short && snap.title.includes(s.short)))) : null;
   const lines = [];
   lines.push('Now: ' + U.nowLine());
-  lines.push('Screen: ' + (snap.sheet ? 'a card titled "' + snap.title + '"' + (snap.sub ? ' (' + snap.sub + ')' : '') + ' over the ' + snap.tabName + ' tab' : 'the ' + snap.tabName + ' tab') + (onCard ? ' (place id ' + onCard.id + ')' : ''));
+  lines.push('Screen: ' + (snap.sheet ? 'a card titled "' + snap.title + '"' + (snap.sub ? ' (' + snap.sub + ')' : '') + (snap.recent ? ', which they just closed, on' : ' over') + ' the ' + snap.tabName + ' tab' : 'the ' + snap.tabName + ' tab') + (onCard ? ' (place id ' + onCard.id + ')' : ''));
   if (snap.text) lines.push('Text on that card: ' + snap.text.slice(0, 700));
   lines.push('\nWeather and light near home (Lake Worth):\n' + await U.weather(HOME.lat, HOME.lon, 4));
   if (onCard && Math.abs(onCard.lat - HOME.lat) + Math.abs(onCard.lon - HOME.lon) > .4) lines.push('At ' + onCard.name + ':\n' + await U.weather(onCard.lat, onCard.lon, 2));

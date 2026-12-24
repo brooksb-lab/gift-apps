@@ -71,7 +71,14 @@ function setup(o){
   const raw = (col, id) => clone(store.get(col, id));
 
   /* ---------- what's on screen ---------- */
+  // The button hides while a card is open, so a card closed in the last 3 minutes still counts as what they're looking at.
+  let lastCard = null;
   function snapshot(){
+    const now = snapNow();
+    if (!now.sheet && lastCard && Date.now() - lastCard.at < 180000) return Object.assign({}, lastCard, { tab: now.tab, tabName: now.tabName, recent: true, at: new Date() });
+    return now;
+  }
+  function snapNow(){
     const tab = B.tabs && B.tabs.current ? B.tabs.current() : '';
     const on = document.querySelector('.tab.on'), sheetOn = document.body.classList.contains('sheeton');
     const text = n => n ? String(n.innerText || n.textContent || '').replace(/\s+/g, ' ').trim() : '';
@@ -80,7 +87,7 @@ function setup(o){
       sub: sheetOn ? text(document.querySelector('#sheethead .ttl p,#sheethead p')).slice(0, 120) : '',
       text: sb ? text(sb).slice(0, 900) : '', at: new Date() };
   }
-  const screenLine = s => s.sheet ? (s.title || 'A card') + ' (open on ' + s.tabName + ')' : s.tabName;
+  const screenLine = s => s.sheet ? (s.title || 'A card') + (s.recent ? ' (just closed)' : ' (open on ' + s.tabName + ')') : s.tabName;
 
   /* ---------- history: undo and redo ---------- */
   function record(words, plan, items){
@@ -254,6 +261,15 @@ function setup(o){
       else if (a === 'chip'){ send(b.textContent); }
     });
     el.querySelector('#aichips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) send(b.textContent); });
+    // Out of the way: note the card when it closes, hide while typing in a form, and while a page scrolls.
+    let wasSheet = false;
+    new MutationObserver(() => { const on = document.body.classList.contains('sheeton'); if (on) { const n = snapNow(); if (n.title) lastCard = Object.assign(n, { at: Date.now() }); } else if (wasSheet && lastCard) lastCard.at = Date.now(); wasSheet = on; })
+      .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    const field = t => t && t.matches && t.matches('input,textarea,select,[contenteditable]') && !t.closest('#ai');
+    document.addEventListener('focusin', e => { if (field(e.target)) document.body.classList.add('aityping'); });
+    document.addEventListener('focusout', e => { if (field(e.target)) setTimeout(() => { if (!field(document.activeElement)) document.body.classList.remove('aityping'); }, 120); });
+    let st0 = null;
+    document.addEventListener('scroll', e => { if (!e.target.classList || !e.target.classList.contains('page')) return; document.body.classList.add('aiscroll'); clearTimeout(st0); st0 = setTimeout(() => document.body.classList.remove('aiscroll'), 700); }, true);
     // Keep the input above the iPhone keyboard.
     if (window.visualViewport){ const fit = () => { el.style.setProperty('--aivh', visualViewport.height + 'px'); el.style.setProperty('--aivt', visualViewport.offsetTop + 'px'); }; visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); fit(); }
   }
