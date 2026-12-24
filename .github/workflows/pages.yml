@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 10 * * *' # daily, about 5 am Florida time, to refresh tournaments and launches
+    - cron: '17 4,10,16,22 * * *' # every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time): news, launches, eBird, tournaments, results, rating
 permissions:
   contents: read
   pages: write
@@ -48,6 +48,7 @@ jobs:
           for a in marsh-light disc-golf; do node scripts/fetch-news.mjs $a > _site/$a/news.json || echo '{"items":[]}' > _site/$a/news.json; done
           node scripts/fetch-ebird.mjs > _site/marsh-light/ebird.json || echo '{"hotspots":[]}' > _site/marsh-light/ebird.json
           PDGA_NUMBER="${{ vars.PDGA_NUMBER }}" node scripts/fetch-results.mjs > _site/disc-golf/results.json || echo '{"results":[]}' > _site/disc-golf/results.json
+          PDGA_NUMBER="${{ vars.PDGA_NUMBER }}" node scripts/fetch-player.mjs > _site/disc-golf/player.json || echo '{}' > _site/disc-golf/player.json
           rm -f _site/marsh-light/icons/icon.svg _site/disc-golf/icons/icon.svg
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
