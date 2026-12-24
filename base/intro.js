@@ -63,7 +63,7 @@ B.intro = {
 
   /* Spotlight tour on the real screen. Each stop: { el: selector, title, text, pad, round }. No el: a card in the middle. */
   tour({ stops, onDone }){
-    stops = stops.filter(s => !s.el || document.querySelector(s.el));
+    stops = stops.filter(s => { const t = s.el && document.querySelector(s.el); return !s.el || (t && t.getClientRects().length); }); // hidden ones too: some buttons need the map
     if (!stops.length) return;
     document.querySelector('#tour')?.remove();
     const root = document.createElement('div'); root.id = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true');
@@ -71,25 +71,24 @@ B.intro = {
       '<div class="tacts"><button class="tskip">Skip tour</button><button class="btn pri tnext">Next</button></div></div>';
     document.body.appendChild(root);
     const spot = root.querySelector('.tspot'), card = root.querySelector('.tcard'), next = root.querySelector('.tnext');
-    let i = 0, ended = false;
-    const end = () => { if (ended) return; ended = true; root.classList.remove('on'); removeEventListener('resize', place); setTimeout(() => root.remove(), 400); if (onDone) onDone(); };
+    let i = 0, ended = false, last = '', timer = 0, settle = 0;
+    const end = () => { if (ended) return; ended = true; clearInterval(timer); clearTimeout(settle); root.classList.remove('on'); setTimeout(() => root.remove(), 400); if (onDone) onDone(); };
+    /* The ring is drawn inside #tour and measured from it, so whatever shifts the page on an iPhone shifts both.
+       It is measured again while the stop is up: a bar or card that is still moving gets followed to where it lands. */
     function place(){
-      const s = stops[i], t = s.el && document.querySelector(s.el), W = innerWidth, H = innerHeight;
-      if (t){
-        const r = t.getBoundingClientRect(), pad = s.pad == null ? 6 : s.pad;
-        const x = Math.max(6, r.left - pad), y = Math.max(6, r.top - pad), w = Math.min(W - 6, r.right + pad) - x, h = Math.min(H - 6, r.bottom + pad) - y;
-        const rad = s.round != null ? s.round : Math.min(h / 2, (parseFloat(getComputedStyle(t).borderTopLeftRadius) || 14) + pad);
-        Object.assign(spot.style, { left: x+'px', top: y+'px', width: w+'px', height: h+'px', borderRadius: rad+'px', opacity: 1 });
-        const below = y + h / 2 < H / 2;
-        card.style.top = below ? (y + h + 14)+'px' : ''; card.style.bottom = below ? '' : (H - y + 14)+'px';
-        card.classList.toggle('mid', false);
-      } else {
-        Object.assign(spot.style, { left: W/2+'px', top: H/2+'px', width: '0px', height: '0px', borderRadius: '0px', opacity: 1 });
-        card.style.top = ''; card.style.bottom = ''; card.classList.add('mid');
-      }
+      const s = stops[i], t = s.el && document.querySelector(s.el), o = root.getBoundingClientRect(), W = o.width, H = o.height;
+      if (!t){ last = ''; spot.style.cssText = 'left:'+W/2+'px;top:'+H/2+'px;width:0;height:0'; card.style.top = card.style.bottom = ''; card.classList.add('mid'); return; }
+      const r = t.getBoundingClientRect(), pad = s.pad == null ? 6 : s.pad;
+      const x = Math.max(4, r.left - o.left - pad), y = Math.max(4, r.top - o.top - pad), w = Math.min(W - 4, r.right - o.left + pad) - x, h = Math.min(H - 4, r.bottom - o.top + pad) - y;
+      const at = [x, y, w, h, W, H].map(Math.round).join(); if (at === last) return; last = at;
+      const rad = Math.min(h / 2, s.round || (parseFloat(getComputedStyle(t).borderTopLeftRadius) || 14) + pad);
+      Object.assign(spot.style, { left: x+'px', top: y+'px', width: w+'px', height: h+'px', borderRadius: rad+'px' });
+      const below = y + h / 2 < H / 2;
+      card.style.top = below ? (y + h + 16)+'px' : ''; card.style.bottom = below ? '' : (H - y + 16)+'px';
+      card.classList.remove('mid');
     }
     function show(n){
-      i = n; const s = stops[n];
+      i = n; const s = stops[n]; last = ''; root.dataset.at = s.el || ''; spot.classList.add('go'); clearTimeout(settle); settle = setTimeout(() => { spot.classList.remove('go'); last = ''; place(); }, 420);
       card.classList.remove('in'); void card.offsetWidth;
       card.querySelector('.tn').textContent = (n + 1)+' of '+stops.length;
       card.querySelector('h3').textContent = s.title; card.querySelector('p').textContent = s.text;
@@ -102,7 +101,7 @@ B.intro = {
     next.onclick = e => { e.stopPropagation(); go(); };
     root.querySelector('.tskip').onclick = e => { e.stopPropagation(); end(); };
     root.addEventListener('click', e => { if (!card.contains(e.target)) go(); });
-    addEventListener('resize', place);
+    timer = setInterval(place, 120);
     show(0);
     requestAnimationFrame(() => root.classList.add('on'));
   },

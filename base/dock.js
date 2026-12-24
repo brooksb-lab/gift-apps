@@ -20,11 +20,14 @@ B.canvas = cv => { const d = Math.min(3, devicePixelRatio || 1), w = cv.clientWi
 
 /* ---------- the bar ---------- */
 const dock = $('#dock'), pane = p => $('#dock>.pane[data-p=' + p + ']');
-let dh = 0, ds = null, state = 'tabs';
+let dh = 0, ds = null, state = 'tabs', gone = 0;
 B.dock = {
   onShow: null, state: () => state,
   show(p){
-    state = p; $$('#dock>.pane').forEach(x => { x.classList.toggle('on', x.dataset.p === p); x.inert = x.dataset.p !== p; });
+    // The pane that leaves is taken out completely once it has faded, so a taller one can't show under the tabs.
+    state = p; const nx = pane(p); nx.hidden = false; void nx.offsetHeight;
+    $$('#dock>.pane').forEach(x => { x.classList.toggle('on', x === nx); x.inert = x !== nx; });
+    clearTimeout(gone); gone = setTimeout(() => $$('#dock>.pane').forEach(x => { x.hidden = x.dataset.p !== state; }), 200);
     const to = pane(p).offsetHeight; if (ds) ds.stop();
     if (!dh){ dh = to; dock.style.height = to + 'px'; }
     else ds = B.spring(dh, to, v => { dh = v; dock.style.height = Math.max(50, v) + 'px'; }, { k: 330, c: 27 });
@@ -43,7 +46,8 @@ addEventListener('resize', () => { dh = 0; B.dock.show(state); B.tabs.pill(true)
 /* ---------- the sheet ---------- */
 const sheet = $('#sheet'), head = $('#sheethead'), body = $('#sbody'), scrim = $('#scrim'), root = $('#chrome');
 let y = 0, pos = 'closed', ss = null, hero = false;
-const H = () => sheet.offsetHeight, at = p => p === 'full' ? 0 : p === 'half' ? Math.max(0, H() - innerHeight * .6) : H() + 40;
+const wide = () => innerWidth >= 760;   // a card opens all the way on a big screen
+const H = () => sheet.offsetHeight, at = p => p === 'full' ? 0 : p === 'half' ? (wide() ? 0 : Math.max(0, H() - innerHeight * .6)) : H() + 80;
 function dimmer(){ const m = state === 'menu', k = m ? 1 : pos === 'closed' && !sheet.style.visibility ? 0 : cl(1 - y / H(), 0, 1); scrim.style.opacity = k; scrim.classList.toggle('soft', !m); scrim.style.pointerEvents = m || pos !== 'closed' ? 'auto' : 'none'; }
 function put(v){ y = v; sheet.style.transform = 'translate3d(0,' + v + 'px,0)'; dimmer(); if (B.sheet.onMove) B.sheet.onMove(v); }
 function move(p, v = 0){
@@ -86,7 +90,7 @@ B.sheet = {
     body.scrollTop = 0; sheet.classList.remove('scrolled'); sheet.classList.add('on'); document.body.classList.add('sheeton');
     if (after) after(root);
     if (dk) B.dock.put(dk); else B.dock.show('tabs');
-    if (!was) put(H() + 40); else if (y > H()) put(H());
+    if (!was) put(H() + 80); else if (y > H()) put(H());
     move(hero ? (was && wasHero ? pos : 'half') : 'full');
     if (!was || opt.enter) B.enter(body);
   },
@@ -104,6 +108,26 @@ if (window.visualViewport){
     const kb = typing && vv.scale < 1.05 ? Math.max(0, innerHeight - vv.height - vv.offsetTop) : 0; document.documentElement.style.setProperty('--kb', (kb > 80 ? Math.round(kb) : 0) + 'px'); };
   vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); document.addEventListener('focusin', fit);
   document.addEventListener('focusout', () => setTimeout(() => { fit(); if (!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) scrollTo(0, 0); }, 60));
+}
+
+// Pills come and go at the bottom left of the map (rain, an open round, drive time). Ask sits above however many there are.
+const left = $('.mapfoot .left');
+if (left && window.ResizeObserver) new ResizeObserver(() => { const h = left.offsetHeight; document.documentElement.style.setProperty('--askup', (h ? h + 8 : 0) + 'px'); }).observe(left);
+
+/* From the Home Screen, iOS sometimes lays the page out short of the real screen (by the height of the clock area), or leaves it
+   shifted after the keyboard closes. Either one shows as a bar along the bottom. --vgap is how much is missing; base/grid.css
+   stretches everything pinned to the bottom by it. It is 0 on a page that fits. */
+if (B.isStandalone()){
+  const ruler = document.createElement('div'); ruler.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none'; document.body.append(ruler);
+  let was = -1;
+  const typing = () => /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
+  const fit = () => { if (typing()) return; if (scrollY || (window.visualViewport && visualViewport.offsetTop && visualViewport.scale < 1.05)) scrollTo(0, 0);
+    const g = Math.round(ruler.offsetHeight - innerHeight), v = g > 0 && g <= 120 ? g : 0; if (v !== was){ was = v; document.documentElement.style.setProperty('--vgap', v + 'px'); } };
+  const soon = () => { fit(); setTimeout(fit, 120); setTimeout(fit, 600); };
+  ['resize', 'pageshow', 'orientationchange', 'focusout'].forEach(t => addEventListener(t, soon));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', soon);
+  soon();
 }
 
 /* ---------- tabs ---------- */

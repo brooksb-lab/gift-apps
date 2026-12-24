@@ -435,7 +435,7 @@ function renderCal(){
   below += '<div class="note">'+(cloud.code && cloud.status === 'on' ? 'Backed up online.' : 'Saved on this phone.')+' <button id="calsend" class="linkbtn">Send to Brooks</button></div>';
 
   const c = $('#cal');
-  c.innerHTML = (y === NOW.getFullYear() && m === NOW.getMonth() ? MLLight.card(HOME) : '')+'<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
+  c.innerHTML = '<div class="phead"><h1>Calendar</h1></div>'+(y === NOW.getFullYear() && m === NOW.getMonth() ? MLLight.card(HOME) : '')+'<div class="calhead"><h2>'+MF[m]+'<span class="yr">'+y+'</span></h2><div class="navbtns">'+
     '<button class="round" id="cp" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3 5 8l5 5"/></svg></button>'+
     '<button class="round" id="cn" aria-label="Next month"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3l5 5-5 5"/></svg></button></div></div>'+
     '<div class="grid">'+cells+'</div>'+below;
@@ -538,13 +538,14 @@ function runSetup(){
 function startTour(){
   quitPick(); B.tabs.go('mapview');
   setTimeout(() => B.intro.tour({ stops: [
-    { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky for the light and rain at any hour. The arrows change the day, and Now brings you back.', pad: 4 },
+    { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky for the light and rain at any hour. The arrows change the day. Tap Today to pick any day, and Now to come back.', pad: 4 },
+    { el: '#aibtn', title: 'Ask', text: 'Ask a question, or say what you saw and it fills in the sighting. Nothing saves until you say so. On the other tabs it\'s at the top right.', pad: 4 },
     { el: '#listbtn', title: 'Every place', text: 'All your spots, closest first, with what\'s good this month.' },
     { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, rain, or satellite.' },
-    { el: '[data-tab=birds]', title: 'Subjects', text: 'Birds, wildlife, scenic light and launches. Your life list, goals and bird ID are here. The cloud button at the top is Backup, and this tour is in there too.', round: 28 },
-    { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', round: 40 },
-    { el: '[data-tab=cal]', title: 'Calendar', text: 'Plan a day out around the weather and the light.', round: 28 },
-    { el: '[data-tab=gear]', title: 'Gear', text: 'A packing list for your next outing. Change it to suit your bag.', round: 28 }
+    { el: '[data-tab=birds]', title: 'Subjects', text: 'Birds, wildlife, scenic light and launches. Your life list, goals and bird ID are here. The cloud button at the top is Backup, and this tour is in there too.', pad: -2, round: 28 },
+    { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', pad: 4, round: 40 },
+    { el: '[data-tab=cal]', title: 'Calendar', text: 'Plan a day out around the weather and the light.', pad: -2, round: 28 },
+    { el: '[data-tab=gear]', title: 'Gear', text: 'A packing list for your next outing. Change it to suit your bag.', pad: -2, round: 28 }
   ] }), 450);
 }
 

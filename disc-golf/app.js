@@ -921,7 +921,8 @@ function openCard(doc, hole){
     flip($('#scflap .flap'), v); $('#scnext').textContent = nx; $('#scnext').onclick = next;
     $('#scm').onclick = () => { card.s[i] = step(card.s, i, -1, p); save(); draw(); }; $('#scp').onclick = () => { card.s[i] = step(card.s, i, 1, p); save(); draw(); };
   };
-  B.sheet.open('<div class="shead"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ', '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div>'+X+'</div><div id="sc"></div>'+(card.p ? '<div class="acts dk"><button class="btn" id="scback" style="flex:.6">Back</button><button class="btn pri" id="scgo">Next hole</button></div>' : ''), () => { draw(true); stayAwake(); }, { tall: true });
+  B.sheet.open('<div class="shead"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date)+(r.wx ? ', '+r.wx.wind+' mph wind, '+r.wx.t+'°' : '')+'</div>'+X+'</div><div id="sc"></div>'+(r.done ? '' : '<button class="rowb warn" id="scdrop"><span><b>Drop this round</b><small>Takes it off the map and out of Career</small></span></button>')+(card.p ? '<div class="acts dk"><button class="btn" id="scback" style="flex:.6">Back</button><button class="btn pri" id="scgo">Next hole</button></div>' : ''), () => { draw(true); stayAwake();
+    const x = $('#scdrop'); if (x) x.onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'rounds', doc, 'Round'); }; }, { tall: true });
   if (!card.p) B.dock.show('score');
 }
 function finishCard(doc, c, fill){
@@ -1352,13 +1353,14 @@ function startTour(){
   quitPick(); B.tabs.go('mapview');
   setTimeout(() => B.intro.tour({ stops: [
     { el: '#board', title: 'The board', text: 'Wind and temperature. Drag across it for any hour. The arrows change the day, and the round button brings you back to now.', pad: 4 },
-    { el: '#drivepill', title: 'How far to drive', text: 'Tap to show closer or farther courses.', round: 28 },
+    { el: '#aibtn', title: 'Ask', text: 'Ask a question, or say what you played and it fills in the round. Nothing saves until you say so. On the other tabs it\'s at the top right.', pad: 4 },
+    { el: '#drivepill', title: 'How far to drive', text: 'Tap to show closer or farther courses.' },
     { el: '#listbtn', title: 'All courses', text: 'Your favorites first, then the closest.' },
     { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, moving wind, and more.' },
-    { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', round: 28 },
-    { el: '#plus', title: 'Start a round', text: 'Keep score hole by hole, or add a course, a place or a disc.', round: 40 },
-    { el: '[data-tab=career]', title: 'Career', text: 'Levels, badges and tournament results. The cloud button at the top of Career is Backup, and this tour is in there too.', round: 28 },
-    { el: '[data-tab=bag]', title: 'Bag', text: 'Every disc you carry, with its flight drawn out.', round: 28 }
+    { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', pad: -2, round: 28 },
+    { el: '#plus', title: 'Start a round', text: 'Keep score hole by hole, or add a course, a place or a disc.', pad: 4, round: 40 },
+    { el: '[data-tab=career]', title: 'Career', text: 'Levels, badges and tournament results. The cloud button at the top of Career is Backup, and this tour is in there too.', pad: -2, round: 28 },
+    { el: '[data-tab=bag]', title: 'Bag', text: 'Every disc you carry, with its flight drawn out.', pad: -2, round: 28 }
   ] }), 450);
 }
 
