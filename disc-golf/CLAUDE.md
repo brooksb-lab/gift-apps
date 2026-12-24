@@ -61,6 +61,7 @@ Tabs: Courses, Events, +, Career, Bag.
   - No usable feed on Dec 20: Ultiworld Disc Golf (blocks automated readers), UDisc, Discraft, Latitude 64, Disc Golf United.
 - **Career:** level and XP, stats, 18 badges, tournament results found by his PDGA number or logged by hand, best per course, record against friends. Cloud button opens Backup.
 - **Bag:** discs by type, flight numbers and drawn flight paths, in the bag or on the shelf, Lost it, Infinite Discs links.
+  - Infinite Discs (Dec 24): every bag row has a cart button straight to the disc's page; the disc sheet says which page it opens. `shopFor()` in `app.js` matches brand and mold loosely (case, spaces, short brand names like Lat 64, a plastic typed into the name). Not in `discs.js`: the brand's page on Infinite Discs if it's in `BRAND_PAGE` (each checked), else a web search of the store. Infinite Discs has no search page a link can open, and a plastic page that doesn't exist for that mold is a 404, so links go to the mold page and the sheet names his plastic to pick there. No affiliate tag.
 - **Tee Off** game with putting practice, from Play on the map.
 - Refresh every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time): tournaments, his results, his PDGA rating and news. The app looks again when he comes back after 2 hours.
 
