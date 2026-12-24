@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gift HQ</title>
+<meta name="claude:search" content="A private back end for two family web apps, Marsh Light and Chains. It gathers every live app, preview, mockup, gift page and planning doc in one place, with open, preview and share buttons, the live version of each app, the latest deploy and open pull requests. Dark and light, made to sit on a phone Home Screen like an app launcher or control panel.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F4EFE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121015" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gift HQ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#F4EFE6; --card:#FFFCF6; --ink:#1D1A20; --muted:#5F5864; --line:#E3DACB; --soft:#ECE5D8;
+  --link:#1D6B69; --brick:#B9512F;
+  --ml:#4A2C52; --ml-hi:#6FD1CC; --dg:#2D4C7C; --dg-hi:#F0A07E;
+  --serif:ui-serif,"New York","Iowan Old Style",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --top:env(safe-area-inset-top,0px); --bot:env(safe-area-inset-bottom,0px);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121015; --card:#1C1920; --ink:#F2ECE3; --muted:#A8A1AC; --line:#2D2832; --soft:#25212A;
+  --link:#7ED8D3; --brick:#F0A07E; --ml:#3A2241; --dg:#223B62;
+}}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#121015; --card:#1C1920; --ink:#F2ECE3; --muted:#A8A1AC; --line:#2D2832; --soft:#25212A;
+  --link:#7ED8D3; --brick:#F0A07E; --ml:#3A2241; --dg:#223B62;
+}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;
+  padding:calc(var(--top) + 18px) max(18px, env(safe-area-inset-right)) calc(var(--bot) + 40px) max(18px, env(safe-area-inset-left))}
+main{max-width:1080px;margin:0 auto}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px;border-radius:10px}
+h1,h2{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(34px,7vw,48px);line-height:1.05}
+h2{font-size:22px;line-height:1.2;margin:34px 0 10px}
+
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 20px;margin-bottom:22px}
+.when{color:var(--muted);margin:6px 0 0}
+.when b{color:var(--brick);font-weight:600}
+.top{display:flex;flex-wrap:wrap;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:15px;background:var(--card);border:1px solid var(--line);transition:transform .25s var(--ease)}
+.pill.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill:active{transform:scale(.97)}
+.pill svg{width:18px;height:18px}
+
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.app{border-radius:28px;padding:22px;color:#F7F1EA;display:flex;flex-direction:column;gap:18px;min-height:250px;position:relative;overflow:hidden}
+.app.ml{background:var(--ml);--hi:var(--ml-hi)}
+.app.dg{background:var(--dg);--hi:var(--dg-hi)}
+.app::after{content:"";position:absolute;width:300px;height:300px;border-radius:50%;right:-110px;top:-120px;background:var(--hi);opacity:.14}
+.app .id{display:flex;gap:14px;align-items:center;position:relative}
+.app img{width:64px;height:64px;border-radius:15px;flex:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.app h3{font:600 28px/1.05 var(--serif);margin:0}
+.app.dg h3{font-family:var(--sans);font-weight:800;letter-spacing:-.01em}
+.app .for{opacity:.78;font-size:15px}
+.ver{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;color:var(--hi)}
+.ver i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.app .url{font-size:14px;opacity:.7;overflow-wrap:anywhere;margin-top:auto;position:relative}
+.app .acts{display:flex;flex-wrap:wrap;gap:8px;position:relative}
+.app .b{min-height:44px;padding:0 16px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:15px;background:rgba(255,255,255,.13);color:#fff}
+.app .b.go{background:var(--hi);color:#16121A}
+.app .b svg{width:17px;height:17px}
+
+.builds{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:6px 18px}
+.brow{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.brow:first-child{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--muted)}
+.dot.ok{background:#2E9B6A}.dot.bad{background:#D0453A}.dot.run{background:#E0A13A;animation:p 1.2s infinite}
+@keyframes p{50%{opacity:.35}}
+.brow .t{flex:1}
+.brow .t b{font-weight:600}
+.brow .t small{display:block;color:var(--muted);font-size:14px}
+.brow a.more{color:var(--link);font-weight:600;font-size:15px;flex:none;min-height:44px;display:flex;align-items:center}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 28px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:2px 6px 2px 18px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row a.n{flex:1;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.row a.n b{font-weight:600}
+.row a.n small{color:var(--muted);font-size:14px;line-height:1.35}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted);flex:none}
+.ib:active{background:var(--soft)}
+.ib svg{width:20px;height:20px}
+.tag{font-size:12px;font-weight:600;color:var(--brick);margin-left:6px}
+
+.next{background:var(--soft);border-radius:22px;padding:18px}
+.next p{margin:0 0 12px;color:var(--muted)}
+.steps{display:grid;gap:10px}
+.step{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start}
+.step span{width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700}
+.step b{font-weight:600}
+.step small{grid-column:2;color:var(--muted);font-size:14px}
+footer{color:var(--muted);font-size:13px;margin-top:30px}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--bot) + 24px);transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px;transition:.3s var(--ease);pointer-events:none;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+#pv{position:fixed;inset:0;z-index:5;background:rgba(10,8,12,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:none;flex-direction:column;align-items:center;padding:calc(var(--top) + 12px) 12px calc(var(--bot) + 12px)}
+#pv.on{display:flex}
+#pv .bar{display:flex;gap:8px;align-items:center;width:100%;max-width:900px;color:#fff;margin-bottom:12px}
+#pv .bar .seg{display:flex;background:rgba(255,255,255,.12);border-radius:999px;padding:3px;flex:1;max-width:320px}
+#pv .seg button{flex:1;min-height:38px;border-radius:999px;font-weight:600;font-size:15px;color:#fff}
+#pv .seg button.on{background:#fff;color:#16121A}
+#pv .x{margin-left:auto;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+#pv .phones{flex:1;display:flex;gap:28px;justify-content:center;align-items:center;width:100%}
+.phone{width:min(390px,100%);height:min(844px,100%);aspect-ratio:390/844;border-radius:44px;overflow:hidden;background:#000;border:8px solid #2A262E;flex:none;max-height:100%}
+.phone iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+@media (max-width:860px){.phone{display:none}.phone.on{display:block;border-width:0;border-radius:18px;width:100%;height:100%;aspect-ratio:auto}}
+@media (min-width:861px){#pv .seg{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>Gift HQ</h1>
+    <p class="when" id="when">Marsh Light and Chains</p>
+  </div>
+  <nav class="top">
+    <a class="pill main" href="https://claude.ai/messages" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Open Claude</a>
+    <a class="pill" href="https://claude.ai/artifact/V9taFUXwMfs6HCGcG8AcUG" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>Checklist</a>
+  </nav>
+</header>
+
+<section class="apps" id="apps" aria-label="Live apps"></section>
+
+<div class="builds" id="builds" aria-live="polite">
+  <div class="brow"><span class="dot run"></span><div class="t"><b>Checking the latest deploy</b><small>From GitHub</small></div></div>
+</div>
+
+<div class="grid" id="sections"></div>
+
+<h2>Coming next to this page</h2>
+<div class="next">
+  <p>These need a sign-in only you have before they go here, since this page sits on a public address.</p>
+  <div class="steps" id="next"></div>
+</div>
+
+<footer>Links only. None of Mom’s or Dad’s data or backups is on this page.</footer>
+</main>
+
+<div id="pv" role="dialog" aria-modal="true" aria-label="Preview">
+  <div class="bar">
+    <div class="seg" id="pvseg"></div>
+    <button class="x" id="pvx" type="button">Done</button>
+  </div>
+  <div class="phones" id="phones"></div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const SITE = 'https://brooksb-lab.github.io/gift-apps/';
+const REPO = 'brooksb-lab/gift-apps';
+const onSite = location.hostname === 'brooksb-lab.github.io' || location.hostname === 'localhost';
+
+const I = {
+  open:'<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  share:'<path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+  copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const APPS = [
+  {k:'ml', name:'Marsh Light', for:'For Mom', path:'marsh-light/', cache:'marsh-light-v', icon:'icons/marsh-light.jpg'},
+  {k:'dg', name:'Chains', for:'For Dad', path:'disc-golf/', cache:'disc-golf-v', icon:'icons/chains.jpg'}
+];
+
+// Every link to build, check and share. Kept in step with the HQ doc's Links table.
+const SECTIONS = [
+  {h:'Previews and mockups', items:[
+    {n:'Motion and UI mockup', note:'Tonight’s chrome, going into the builds', u:'https://claude.ai/artifact/9RyCRrwUhxgdikDs9TKKCL'},
+    {n:'Mockup editing page', note:'Where your notes went in', u:'https://claude.ai/code/artifact/444597a8-d17b-44f1-a36c-6eb0225e2a09'},
+    {n:'Brand preview', note:'Marks and wordmarks', u:SITE+'brand-preview/', pv:1},
+    {n:'Palette options', note:'Eggplant and lagoon, Altgeld picked', u:'https://claude.ai/artifact/1bSa9Xj8TCaDNevwScKqHa'},
+    {n:'UI chrome mockup', note:'Dec 20, for reference', u:SITE+'brand-preview/ui/', pv:1},
+    {n:'Premium proposal', note:'Dec 20, includes the chat-edit plan', u:SITE+'brand-preview/proposal/', pv:1},
+    {n:'3D games', note:'Tabled Dec 20', u:SITE+'brand-preview/games/', pv:1, tag:'Tabled'}
+  ]},
+  {h:'Gift pages', items:[
+    {n:'Mom’s gift page', note:'Private until you turn on Share', u:'https://claude.ai/artifact/6CabFKFQEQKWwinrTU7gXZ'},
+    {n:'Dad’s gift page', note:'Private until you turn on Share', u:'https://claude.ai/artifact/Ly2wuMm7wMrJ6JyNRpwAmn'}
+  ]},
+  {h:'Docs', items:[
+    {n:'Gift apps HQ', note:'Build list, QC checklist, your steps', u:'https://claude.ai/artifact/V9taFUXwMfs6HCGcG8AcUG'},
+    {n:'Review doc', note:'Dec 20 feature and design audit', u:'https://claude.ai/artifact/PjmSRsGWmJEwCnKDwvX3C4'},
+    {n:'Original plan', note:'Nov 14 plan for both apps', u:'https://claude.ai/artifact/2SB5ERUX2KvuDd1Nr4dpQz'}
+  ]},
+  {h:'Code', items:[
+    {n:'Repository', note:REPO, u:'https://github.com/'+REPO},
+    {n:'Deploys', note:'Every push to main goes live in about two minutes', u:'https://github.com/'+REPO+'/actions'},
+    {n:'Pull requests', note:'Parallel work waiting to merge', u:'https://github.com/'+REPO+'/pulls'}
+  ]}
+];
+
+const NEXT = [
+  {n:'Your sign-in', d:'A Cloudflare Access gate on this page, so only your email gets in. Needs your Cloudflare sign-in.'},
+  {n:'Their settings', d:'Home spot, PDGA number, units and tour, per app, edited here and picked up by their phones.'},
+  {n:'Data editor', d:'Open their saved places, sightings, bag and rounds through their backup codes and fix a record.'},
+  {n:'History and rollback', d:'Every change listed with who made it, and one tap to put a record or the whole app back.'}
+];
+
+// Countdown to Christmas morning, in this device's own time.
+{
+  const now = new Date(), xmas = new Date(now.getFullYear(), 11, 25);
+  if (now > new Date(now.getFullYear(), 11, 26)) xmas.setFullYear(now.getFullYear() + 1);
+  const days = Math.round((xmas - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  const t = days === 0 ? 'today' : days === 1 ? 'tomorrow' : 'in ' + days + ' days';
+  document.getElementById('when').innerHTML = 'Christmas morning is <b>' + t + '</b>';
+}
+
+document.getElementById('apps').innerHTML = APPS.map(a => `
+  <article class="app ${a.k}">
+    <div class="id"><img src="${a.icon}" alt=""><div><h3>${a.name}</h3><div class="for">${a.for}</div>
+      <div class="ver" id="v-${a.k}"><i></i><span>Live</span></div></div></div>
+    <div class="url">${SITE + a.path}</div>
+    <div class="acts">
+      <a class="b go" href="${SITE + a.path}" target="_blank" rel="noopener">${svg('open')}Open</a>
+      ${onSite ? `<button class="b" type="button" data-pv="${a.k}">${svg('phone')}Preview</button>` : ''}
+      <button class="b" type="button" data-share="${SITE + a.path}" data-title="${a.name}">${svg('share')}Share</button>
+      <button class="b" type="button" data-copy="${SITE + a.path}" aria-label="Copy ${a.name} link">${svg('copy')}</button>
+    </div>
+  </article>`).join('');
+
+document.getElementById('sections').innerHTML = SECTIONS.map(s => `
+  <section><h2>${s.h}</h2><div class="list">${s.items.map(i => `
+    <div class="row">
+      <a class="n" href="${i.u}" target="_blank" rel="noopener"><b>${esc(i.n)}${i.tag ? `<span class="tag">${i.tag}</span>` : ''}</b><small>${esc(i.note)}</small></a>
+      ${i.pv && onSite ? `<button class="ib" type="button" data-pvurl="${i.u}" data-title="${esc(i.n)}" aria-label="Preview ${esc(i.n)}">${svg('phone')}</button>` : ''}
+      <button class="ib" type="button" data-share="${i.u}" data-title="${esc(i.n)}" aria-label="Share ${esc(i.n)}">${svg('share')}</button>
+    </div>`).join('')}</div></section>`).join('');
+
+document.getElementById('next').innerHTML = NEXT.map((x, i) => `
+  <div class="step"><span>${i + 1}</span><b>${x.n}</b><small>${x.d}</small></div>`).join('');
+
+// Live version of each app, read from its offline cache name.
+for (const a of APPS) {
+  fetch('../' + a.path + 'sw.js', {cache:'no-store'}).then(r => r.ok ? r.text() : Promise.reject())
+    .then(t => {
+      const m = t.match(new RegExp(a.cache + '(\\d+)'));
+      if (m) document.querySelector('#v-' + a.k + ' span').textContent = 'Live · v' + m[1];
+    }).catch(() => {});
+}
+
+// Latest deploy and open pull requests, from GitHub's public API.
+const ago = d => {
+  const m = Math.round((Date.now() - new Date(d)) / 6e4);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  return h < 24 ? h + (h === 1 ? ' hour ago' : ' hours ago') : new Date(d).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+};
+const gh = p => fetch('https://api.github.com/repos/' + REPO + p, {headers:{Accept:'application/vnd.github+json'}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
+Promise.allSettled([gh('/actions/runs?per_page=1'), gh('/pulls?state=open&per_page=10')]).then(([runs, prs]) => {
+  const rows = [];
+  const run = runs.status === 'fulfilled' && runs.value.workflow_runs && runs.value.workflow_runs[0];
+  if (run) {
+    const live = run.status !== 'completed', ok = run.conclusion === 'success';
+    const what = live ? 'Deploying now' : ok ? 'Last deploy went live' : 'Last deploy failed';
+    rows.push(`<div class="brow"><span class="dot ${live ? 'run' : ok ? 'ok' : 'bad'}"></span><div class="t"><b>${what}</b><small>${esc(ago(run.updated_at))} · ${esc((run.head_commit && run.head_commit.message || run.display_title || '').split('\n')[0].slice(0, 90))}</small></div><a class="more" href="${esc(run.html_url)}" target="_blank" rel="noopener">Details</a></div>`);
+  } else {
+    rows.push(`<div class="brow"><span class="dot"></span><div class="t"><b>Deploy status didn’t load</b><small>${onSite ? 'GitHub didn’t answer; the Deploys link below always works.' : 'Shows on the Home Screen copy of this page.'}</small></div></div>`);
+  }
+  if (prs.status === 'fulfilled') {
+    const list = prs.value;
+    rows.push(list.length ? list.map(p => `<div class="brow"><span class="dot ${p.draft ? '' : 'run'}"></span><div class="t"><b>${esc(p.title)}</b><small>${p.draft ? 'Draft' : 'Waiting to merge'} · ${esc(p.head.ref)} · ${esc(ago(p.updated_at))}</small></div><a class="more" href="${esc(p.html_url)}" target="_blank" rel="noopener">Open</a></div>`).join('')
+      : `<div class="brow"><span class="dot ok"></span><div class="t"><b>No open pull requests</b><small>Everything in progress is merged</small></div></div>`);
+  }
+  document.getElementById('builds').innerHTML = rows.join('');
+});
+
+// Share sheet where there is one, copy everywhere else.
+const toast = t => { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); };
+const copy = async u => { try { await navigator.clipboard.writeText(u); toast('Link copied'); } catch (e) { toast('Copy didn’t work here'); } };
+
+// Phone preview of the live apps and site pages.
+const pv = document.getElementById('pv'), phones = document.getElementById('phones'), seg = document.getElementById('pvseg');
+const showPhone = i => { [...phones.children].forEach((p, j) => p.classList.toggle('on', i === j)); [...seg.children].forEach((b, j) => b.classList.toggle('on', i === j)); };
+const openPv = (frames, first) => {
+  phones.innerHTML = frames.map(f => `<div class="phone"><iframe src="${f.u}" title="${esc(f.t)}" allow="geolocation"></iframe></div>`).join('');
+  seg.innerHTML = frames.map((f, i) => `<button type="button" data-i="${i}">${esc(f.t)}</button>`).join('');
+  seg.style.display = frames.length > 1 ? '' : 'none';
+  showPhone(first || 0);
+  pv.classList.add('on');
+  document.getElementById('pvx').focus();
+};
+const closePv = () => { pv.classList.remove('on'); phones.innerHTML = ''; };
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.share) {
+    const url = b.dataset.share, title = b.dataset.title;
+    if (navigator.share) navigator.share({title, url}).catch(err => { if (err.name !== 'AbortError') copy(url); });
+    else copy(url);
+  } else if (b.dataset.copy) copy(b.dataset.copy);
+  else if (b.dataset.pv) openPv(APPS.map(a => ({u:SITE + a.path, t:a.name})), APPS.findIndex(a => a.k === b.dataset.pv));
+  else if (b.dataset.pvurl) openPv([{u:b.dataset.pvurl, t:b.dataset.title}]);
+  else if (b.dataset.i) showPhone(+b.dataset.i);
+  else if (b.id === 'pvx') closePv();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pv.classList.contains('on')) closePv(); });
+}
+</script>
+</body>
+</html>
