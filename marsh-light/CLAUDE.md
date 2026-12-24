@@ -82,7 +82,7 @@ If it runs long, cut in this order: photos inside badges, live train schedules, 
 
 ## Open and untested
 **Never tested on a real iPhone** (needs Brooks)
-- The top of the screen from the Home Screen: white clock over a soft dark fade, no gap above the tab bar or at the bottom. iOS reads that setting when the icon is added, so remove an old icon and add it again. Removing it erases that copy's data, so turn on backup or send a file first.
+- The top of the screen from the Home Screen: white clock with no fade behind it (check it reads over light pages), no gap above the tab bar or at the bottom. iOS reads that setting when the icon is added, so remove an old icon and add it again. Removing it erases that copy's data, so turn on backup or send a file first.
 - Camera and photo picker, pinch, location, share sheet, Home Screen install, backup sync on a phone.
 
 **Known gaps from the review, not built**
@@ -131,7 +131,7 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
 
 ## AI console (Dec 24)
-Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
+Ask button on every tab: on the map it sits above the nearby cards on the left, on the other tabs it is the round button at the top right, beside the title. Hidden while a card or form is open. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
 
 ## Share plan (Dec 24)
 Brooks asked for this: parents send friends a plan, a Google Maps location plus a light, clear PDF, through the share sheet into iMessage. Friend access may come later.

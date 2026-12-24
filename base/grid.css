@@ -1,0 +1,131 @@
+/* The grid, shared by both apps. Linked last, after theme.css, so it wins: themes set color, type and corners, this file sets space.
+   Tuned on an iPhone 17 Pro Max from the Home Screen (440 x 956, clock area 62, home bar 34). The same numbers hold on every size.
+
+   Everything is a step of 4. Pick from these, don't invent a new one:
+     4   inside a label and its caption        8   between things in one group (buttons, chips, map buttons)
+     12  between cards, title to its content   16  the side margin, and the padding inside a card
+     24  between groups                        32  between sections
+
+   --m      the one side margin: map bar, map buttons, cards, tab bar, pages and sheets all start and end on it
+   --gap    from the bottom of the screen to the tab bar
+   --foot   from the bottom of the screen to the top of the tab bar
+   --clear  the bottom of whatever floats on the map: above the tab bar, with room for the Google mark
+   --vgap   what iOS left off the bottom of the page (measured in dock.js, normally 0) */
+:root{
+  --m:16px; --in:16px; --vgap:0px;
+  --head:max(var(--top),12px);
+  --gap:max(16px,calc(var(--bot) - 12px)); --foot:calc(var(--gap) + 64px); --clear:calc(var(--foot) + 28px);
+  --card-h:72px; --col:560px;
+}
+
+/* ---------- edges: nothing between the app and the end of the screen ---------- */
+.app,.game,#intro,#scrim,#tour{bottom:calc(var(--vgap)*-1)}
+:root #dock{left:var(--m);right:var(--m);max-width:var(--col);bottom:calc(max(var(--gap),calc(var(--kb) + 8px)) - var(--vgap))}
+:root #sheet{bottom:calc(var(--vgap)*-1);max-width:calc(var(--col) + var(--m)*2);box-shadow:inset 0 1px 0 var(--glass-hi),0 -20px 50px -20px #0006,0 120px 0 var(--sheet)}
+:root #chrome::after{bottom:calc(var(--vgap)*-1);height:calc(var(--foot) + 24px)}
+.aiw{box-shadow:0 -10px 40px #0003,0 120px 0 var(--sheet)}
+.pane[hidden]{display:none!important}
+
+/* ---------- map ---------- */
+.wbar{left:var(--m);right:var(--m);top:var(--head);max-width:var(--col);margin:0 auto}
+.dayrow{left:var(--m);right:var(--m);max-width:var(--col);margin:0 auto}
+.hstrip,.skyrow,.skysub{left:16px;right:16px}
+.brow{left:12px;right:16px}
+.wmsg{left:16px;right:12px}
+.pick .bar{left:var(--m);right:var(--m);top:var(--head);padding:16px;max-width:var(--col);margin:0 auto}
+.mapfoot{left:var(--m);right:var(--m);bottom:var(--clear);gap:8px}
+.mapfoot .right,.mapfoot .left{display:flex;flex-direction:column;gap:8px}
+.mapfoot .right{align-items:flex-end}.mapfoot .left{align-items:flex-start}
+.mapfoot .drivepill,.mapfoot .nowpill{margin:0}
+.mbtn{min-width:48px;height:48px}
+:root #listbtn{border-radius:24px;padding:0 16px}
+.drivepill,.nowpill{min-height:48px;padding-left:16px;padding-right:16px;border-radius:24px}
+.nearby{bottom:calc(var(--clear) - 4px);gap:8px;padding:4px var(--m);scroll-padding:0 var(--m)}
+.nearby .ncard{height:var(--card-h)}
+.hasnear .mapfoot{bottom:calc(var(--clear) + var(--card-h) + 12px)}
+.drive{left:var(--m);right:var(--m);bottom:var(--clear);max-width:var(--col);margin:0 auto}
+.drow1{padding:8px 8px 0 16px}
+.a2hs{left:var(--m);right:var(--m);bottom:calc(var(--foot) + 12px);padding:16px 56px 16px 16px;z-index:26}
+.toast{top:calc(var(--head) + 8px)}
+
+/* ---------- Ask: above the cards on the map, beside the title on every page. Never on top of a card, a row or a field. ---------- */
+:root .aibtn{left:var(--m);bottom:calc(var(--clear) + var(--askup,0px));width:auto;height:48px;padding:0 16px 0 12px;border-radius:24px;display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:600;font-size:15px}
+:root .aibtn svg{width:22px;height:22px;color:var(--accent)}
+:root .aibtn span{position:static;width:auto;height:auto;clip:auto;overflow:visible}
+:root .hasnear .aibtn{bottom:calc(var(--clear) + var(--card-h) + 12px + var(--askup,0px))}
+:root .paged .aibtn{left:auto;right:var(--pm,var(--m));bottom:auto;top:calc(var(--head) + 1px);width:44px;height:44px;padding:0;justify-content:center;border-radius:50%}
+:root .paged .aibtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+:root .sheeton .aibtn,:root .driving .aibtn{opacity:0;pointer-events:none;transform:scale(.8)}
+:root .aiscroll.paged:not(.sheeton,.aion) .aibtn{opacity:1;pointer-events:auto;transform:none}
+:root body:has(.a2hs.on):not(.paged) .aibtn{opacity:0;pointer-events:none}
+:root body:has(#tour[data-at="#aibtn"]) .aibtn{opacity:1;transform:none}
+
+/* ---------- pages ---------- */
+.tbar{height:calc(var(--head) + 46px);padding-top:var(--head)}
+:root .page{--in:var(--pm,var(--m));padding:var(--head) var(--in) calc(var(--foot) + 32px)}
+.page .phead{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 0 16px;padding-right:52px;min-height:46px}
+.page .phead h1{line-height:46px;margin:0}
+.page .phead .meta{margin:0}
+.page .phead .round,.page .phead .btn{position:static;flex:none;width:44px;height:44px;min-height:44px;margin-top:1px}
+.page .phead .btn{width:auto;padding:0 16px}
+.sec{margin-top:32px}
+.sec h3{margin:0 0 12px}
+.calhead{margin:24px 0 12px}
+.grp,.mlabel{margin:24px 0 8px}
+.kinds,.nfil,.reach,.pageseg,.bagseg,.gsub{margin-bottom:16px}
+.kinds,.nfil,.reach,.chips{gap:8px}
+.strip{gap:12px;padding-top:4px;padding-bottom:16px}
+.acts,.locrow{gap:8px}
+.rows,.crew,.shopcard{margin-top:24px}
+.tip,.wx,.pack,.gtile{padding:16px}
+.pack{padding-top:4px;padding-bottom:4px}
+.light,.lvl,.evhero,.season{padding-left:16px;padding-right:16px}
+.light{padding-top:16px;padding-bottom:16px;margin-bottom:24px}
+.note{margin-top:16px}
+
+/* ---------- cards and forms ---------- */
+.sbody{--in:var(--m)}
+:root #sbody{padding:12px var(--m) calc(var(--foot) + 32px + var(--kb))}
+:root #sheethead .shead{padding:28px 72px 8px var(--m)}
+:root .withhero #sheethead .shead{padding:16px var(--m) 8px}
+:root #sheethead .x{right:var(--m);top:16px}
+.hero .ttl{left:var(--m);right:var(--m)}
+.hcred{left:var(--m);right:var(--m)}
+.satgo{left:var(--m)}
+.favbtn{right:calc(var(--m) + 52px)}
+.band{margin-left:calc(var(--m)*-1);margin-right:calc(var(--m)*-1)}
+:root #dock .acts{padding:8px;gap:8px}
+:root #dock .step{padding:8px}
+:root #dock .menu{padding:8px}
+.aih{padding:16px 12px 12px var(--m)}
+.ailog{padding:16px var(--m) 8px}.aichips{padding:4px var(--m) 8px}.aiin{padding:8px var(--m) calc(8px + max(var(--bot),8px))}
+
+/* ---------- first open and tour ---------- */
+#intro .itop{padding:0 var(--m)}
+#intro .ipage{padding:8px 32px}
+#intro .ifoot{padding:0 var(--m)}
+#tour .tcard{display:block;left:var(--m);right:var(--m);max-width:var(--col);padding:16px}
+/* No bounce: the ring goes straight to its button, and .go comes off once it is there (intro.js). */
+#tour .tspot{position:absolute;transition:none}
+#tour .tspot.go{transition:left .36s var(--ez),top .36s var(--ez),width .36s var(--ez),height .36s var(--ez),border-radius .36s}
+#tour .tcard{transition:opacity .3s,transform .4s var(--ez)}
+
+/* ---------- bigger screens: the phone's column, centered, with the map running to the edges ---------- */
+@media (min-width:760px){
+  :root{--gap:max(28px,var(--bot));--foot:calc(var(--gap) + 64px);--tallest:min(800px,calc(100dvh - 164px));--pcol:720px;--pm:max(24px,calc((100vw - var(--pcol))/2))}
+  :root .page{max-width:none;margin:0}
+  .mapfoot{left:24px;right:24px}
+  :root .aibtn{left:24px}
+  .nearby{padding:4px 24px;scroll-padding:0 24px}
+  /* A card floats clear of the bottom, with the bar inside it. */
+  :root #sheet{bottom:calc(var(--gap) - var(--m));border-radius:34px;max-height:var(--tallest);box-shadow:inset 0 1px 0 var(--glass-hi),0 24px 80px -16px #0007}
+  :root #sheet.tall,:root #sheet.withhero{height:var(--tallest)}
+  :root .sheeton #chrome::after{opacity:0}
+  .aiw{max-width:592px;height:min(760px,calc(100% - 48px));bottom:24px;border-radius:26px;box-shadow:0 24px 80px -16px #0007}
+  .ai:not(.on) .aiw{visibility:hidden;transition:transform .45s var(--ez),visibility 0s .45s}
+  .page .strip,.page .kinds,.page .nfil,.page .reach{margin-left:0;margin-right:0;padding-left:0;padding-right:0;scroll-padding:0}
+  .page .day{aspect-ratio:auto;height:64px}
+  #tour .tcard{max-width:400px}
+}
+/* A short, wide window (a phone on its side): the card may cover the map bar. */
+@media (min-width:760px) and (max-height:640px){:root{--tallest:calc(100dvh - 24px)}}

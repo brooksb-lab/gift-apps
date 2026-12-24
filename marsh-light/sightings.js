@@ -138,12 +138,12 @@ function render(){
     : own(animals, 'Seen so far') + WILD.map(([g, t]) => '<div class="sec"><h3>' + t + '</h3>' + strip(ANIMALS.filter(a => a.grp === g).map(wcard)) + '</div>').join('');
   const scene = '<div class="sec"><h3>Scenic light' + more('scene') + '</h3><div class="list">' + sceneRows(kind === 'all' ? 3 : 9) + '</div></div>' + (only('scene') ? own(others, 'Also logged') : '');
   const rockets = !ups.length ? (only('launch') ? '<div class="empty">No launches listed right now. The list updates every day.</div>' : '') :
-    launchCard(ups[0]) + (only('launch') && ups.length > 1 ? '<div class="sec"><h3>Coming up</h3><div class="list">' + ups.slice(1).map(L.row).join('') + '</div><div class="note">Times slip often. Check again the night before.</div></div>' : '');
+    launchCard(ups[0]) + (only('launch') && ups.length > 1 ? '<div class="sec"><h3>Coming up</h3><div class="list">' + ups.slice(1).map(L.row).join('') + '</div><div class="note">' + L.checked() + 'Times slip often. Check again the night before.</div></div>' : '');
   el.innerHTML =
     '<div class="phead"><h1>Subjects</h1><button class="round" id="backup" aria-label="Backup and sharing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></button></div>' +
     '<div class="kinds" role="group" aria-label="Show">' + KINDS.map(([k, n]) => '<button class="kind' + (k === kind ? ' on' : '') + '" data-kind="' + k + '" aria-pressed="' + (k === kind) + '">' + n + '</button>').join('') + '</div>' +
     (kind === 'all' || kind === 'bird' ? '<div class="bhead"><div><div class="bbig">' + life.length + '</div><div class="bsub">' + (life.length === 1 ? 'bird' : 'birds') + ' on your life list</div></div>' +
-      '<div class="bstat"><b>' + sights.length + '</b> sightings<br><b>' + shots + '</b> photographed<br><b>' + yr + '</b> in ' + year + '</div></div>' +
+      '<div class="bstat"><b>' + sights.length + '</b> sighting' + (sights.length === 1 ? '' : 's') + '<br><b>' + shots + '</b> photographed<br><b>' + yr + '</b> in ' + year + '</div></div>' +
     '<button class="idcta" id="bid"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span><b>Identify a bird</b><small>From a photo, even with no signal</small></span></button>' : '') +
     (kind === 'launch' ? '' : '<button class="btn blog" id="blog">Log a sighting</button>') +
     (kind === 'all' ? list + '<div id="goals"></div>' : '') +

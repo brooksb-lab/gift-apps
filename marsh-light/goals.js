@@ -211,7 +211,7 @@ function render(){
     '<div class="sec goalh"><h3>Goals</h3></div>' +
     '<div class="season ' + se.k + '">' + scene(se.k) + '<div class="stx"><span class="k">' + esc(se.title) + '</span><div class="num"><b data-count="' + sp.got + '">' + sp.got + '</b><span>of 12 photographed</span></div>' +
       '<div class="pips">' + sp.targets.slice().sort((a, b) => (b.st === 'shot') - (a.st === 'shot')).map((t, i) => '<i class="' + (t.st === 'shot' ? 'on' : '') + (i === 3 || i === 7 ? ' mark' : '') + '" style="--i:' + i + '"></i>').join('') + '</div>' +
-      '<p>' + (sp.next ? (sp.next[0] - sp.got) + ' more for <b>' + sp.next[1] + '</b>' : '<b>Full Season.</b> All twelve') + ' · ' + (left > 0 ? left + ' days left' : 'last day') + '</p></div></div>' +
+      '<p>' + (sp.next ? (sp.next[0] - sp.got) + ' more for <b>' + sp.next[1] + '</b>' : '<b>Full Season.</b> All twelve') + ' · ' + (left > 0 ? left + (left === 1 ? ' day left' : ' days left') : 'last day') + '</p></div></div>' +
     '<p class="sline">' + esc(se.line) + '</p>' +
     '<div class="tgrid">' + sp.targets.map(t => target(t)).join('') + '</div>' +
     '<div class="sec"><h3>This week<span class="cnt">' + wk.filter(g => g.done).length + ' of 3</span></h3><div class="list">' + wk.map(g =>

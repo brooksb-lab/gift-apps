@@ -77,7 +77,13 @@ const got = await Promise.all(SOURCES.map(async src => {
   try { const xs = await grab(src); log.push(src.name + ' ' + xs.length); return xs; }
   catch(e){ const xs = await kept(src); log.push(src.name + ' FAILED (' + e.message + '), kept ' + xs.length); return xs; }
 }));
+// The same story posted twice by one site: the address is the same but for a -2 on the end, or nearly every word of the title matches.
+const slug = u => { try { return new URL(u).pathname.replace(/\/+$/, '').replace(/-\d$/, '').toLowerCase(); } catch(e){ return u; } };
+const words = t => new Set(t.toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 2));
+const alike = (a, b) => { const A = words(a), C = words(b), n = [...A].filter(w => C.has(w)).length; return Math.min(A.size, C.size) >= 4 && n / Math.max(A.size, C.size) >= .8 && String(a.match(/\d+/g)) === String(b.match(/\d+/g)); };
+const again = (x, y) => x.src === y.src && (slug(x.url).length > 12 && slug(x.url) === slug(y.url) && new URL(x.url).search === new URL(y.url).search || alike(x.title, y.title));
 const seen = new Set();
-const items = got.flat().sort((a, b) => b.at - a.at).filter(x => { const k = x.title.toLowerCase().replace(/\W+/g, ''); return !seen.has(k) && !seen.has(x.url) && seen.add(k) && seen.add(x.url); }).slice(0, 40);
+const items = got.flat().sort((a, b) => b.at - a.at).filter(x => { const k = x.title.toLowerCase().replace(/\W+/g, ''); return !seen.has(k) && !seen.has(x.url) && seen.add(k) && seen.add(x.url); })
+  .filter((x, i, xs) => !xs.slice(0, i).some(y => again(x, y))).slice(0, 40);
 process.stdout.write(JSON.stringify({ fetched: new Date().toISOString(), sources: SOURCES.map(s => s.name), items }) + '\n');
 console.error(APP + ' news: ' + items.length + ' stories. ' + log.join(', '));

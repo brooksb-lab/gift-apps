@@ -20,6 +20,7 @@ async function build(){
     rocket: cut(l.rocket && l.rocket.configuration && (l.rocket.configuration.name || l.rocket.configuration.full_name), 40),
     who: cut(l.launch_service_provider && l.launch_service_provider.name, 60),
     net: l.net, winEnd: l.window_end || null,
+    prec: cut(l.net_precision && l.net_precision.name, 20), // Second, Minute, Hour, Day, Month, Quarter 1, Half 1, Year...
     status: cut(l.status && l.status.abbrev, 12), statusName: cut(l.status && l.status.name, 40),
     pad: cut(l.pad && l.pad.name, 60), padLat: +(l.pad && l.pad.latitude) || null, padLon: +(l.pad && l.pad.longitude) || null,
     orbit: cut(l.mission && l.mission.orbit && l.mission.orbit.name, 40),

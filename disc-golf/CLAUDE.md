@@ -52,7 +52,7 @@ Tabs: Courses, Events, +, Career, Bag.
 - **Courses:** 44 courses, longest drive 124 minutes. Map with pin groups and a pill for the calmest two hours, searchable list by drive time, favorites, add a course by name.
 - **Your places:** restaurants, disc shops, places to stay and anything else, from + then Add a place. Shown on the map, in the list, and on the card of any course within 12 miles. They are saved in the `courses` collection with a `kind`, so backup rules didn't change. A record with a `kind` is never a course: keep it out of rounds, scoring and stats.
 - **Course card:** a drawn fairway, holes, tees, lengths, baskets, rating, wind today with gusts and the calmest two hours, Send to Tesla, directions, UDisc link.
-- **Scorecard:** start from Keep score in the + menu or a course card. Hole by hole, up to 3 friends with him, pars remembered per course, 9 or 18 at 9-hole courses, Par, Birdie and Bogey buttons, Finish asks about empty holes, birdie, ace and personal best moments. The screen stays on while it's open, and an unfinished round shows as Back to your round on the map.
+- **Scorecard:** start from Keep score in the + menu or a course card. Hole by hole, up to 3 friends with him, pars remembered per course, 9 or 18 at 9-hole courses, Par, Birdie and Bogey buttons, Finish asks about empty holes, birdie, ace and personal best moments. The screen stays on while it's open, and an unfinished round shows as Back to your round on the map. Drop this round, under the holes, removes it, with Undo.
 - **Events:** Florida tournaments from PDGA and Disc Golf Scene, filters by drive time, "I'm playing", countdown, map pins. Calendar and the week's wind are behind the second button.
 - **News:** third button on the Events tab, with Tour and PDGA, Watch and Discs filters. Up to 40 stories, from the last 45 to 60 days. This week's tour story leads. Headlines stay readable offline; pictures need signal.
   - Tour and PDGA: PDGA, Disc Golf Pro Tour.
@@ -81,7 +81,7 @@ If it runs long, the finest design touches go first.
 
 ## Open and untested
 **Never tested on a real iPhone** (needs Brooks)
-- The top of the screen from the Home Screen: white clock over a soft dark fade, no gap above the tab bar or at the bottom. iOS reads that setting when the icon is added, so remove an old icon and add it again. Removing it erases that copy's data, so turn on backup or send a file first.
+- The top of the screen from the Home Screen: white clock with no fade behind it (check it reads over light pages), no gap above the tab bar or at the bottom. iOS reads that setting when the icon is added, so remove an old icon and add it again. Removing it erases that copy's data, so turn on backup or send a file first.
 - The screen staying on during a round (needs a recent iOS), share sheet and Send to Tesla with the Tesla app, the Tesla browser, flick strength in the game, location, Home Screen install, backup sync on a phone.
 
 **Known gaps from the review, not built**
@@ -132,7 +132,7 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
 
 ## AI console (Dec 24)
-Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
+Ask button on every tab: on the map it sits above the nearby cards on the left, on the other tabs it is the round button at the top right, beside the title. Hidden while a card or form is open. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
 
 ## Share plan (Dec 24)
 Brooks asked for this: parents send friends a plan, a Google Maps location plus a light, clear PDF, through the share sheet into iMessage. Friend access may come later.

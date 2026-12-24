@@ -16,7 +16,7 @@ B.nearby = (el, { list, open }) => {
 // The picture on a tapped card grows into the top of the sheet that just opened.
 B.growInto = (from, to) => {
   const img = from && from.querySelector('img'), sheet = B.$('#sheet'); if (!img || !img.naturalWidth || !to || B.calm()) return;
-  const a = img.getBoundingClientRect(), s = sheet.getBoundingClientRect(), t = to.getBoundingClientRect(), H = sheet.offsetHeight, top = innerHeight - (sheet.dataset.at === 'half' ? Math.min(H, innerHeight * .6) : H) + (t.top - s.top);
+  const a = img.getBoundingClientRect(), s = sheet.getBoundingClientRect(), t = to.getBoundingClientRect(), H = sheet.offsetHeight, top = innerHeight - (sheet.dataset.at === 'half' && innerWidth < 760 ? Math.min(H, innerHeight * .6) : H) + (t.top - s.top);
   const c = img.cloneNode(); c.className = 'grower'; Object.assign(c.style, { left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px' });
   document.body.appendChild(c);
   const an = c.animate([{ left: a.left + 'px', top: a.top + 'px', width: a.width + 'px', height: a.height + 'px', borderRadius: '15px' }, { left: t.left + 'px', top: top + 'px', width: t.width + 'px', height: t.height + 'px', borderRadius: '34px 34px 0 0' }], { duration: 460, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'forwards' });
@@ -63,7 +63,7 @@ B.satellite = async (el, { key, lat, lon, zoom = 16 }) => {
 // The page's title, on glass under the clock, once the big one has scrolled away.
 const bar = document.createElement('div'); bar.className = 'tbar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<span></span>';
 let cur = null;
-const paint = () => { const h = cur && cur.querySelector('h1'), p = h && !cur.classList.contains('off') ? Math.max(0, Math.min(1, (cur.scrollTop - h.offsetTop + 60) / 28)) : 0;
+const paint = () => { const h = cur && cur.querySelector('h1'), p = h && !cur.classList.contains('off') ? Math.max(0, Math.min(1, (bar.offsetHeight + 12 - h.getBoundingClientRect().bottom + cur.getBoundingClientRect().top) / 20)) : 0;
   if (h && p) bar.firstChild.textContent = h.textContent; bar.style.setProperty('--p', p); bar.classList.toggle('on', p > .02); };
 document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('page')){ cur = t; paint(); } }, { capture: true, passive: true });
 B.titleBar = () => { document.querySelector('.app').appendChild(bar); };
