@@ -40,7 +40,7 @@ jobs:
           EBIRD_KEY: ${{ secrets.EBIRD_KEY }}
         run: |
           mkdir _site
-          cp -R index.html base marsh-light disc-golf brand-preview _site/
+          cp -R index.html base marsh-light disc-golf brand-preview admin _site/
           node scripts/write-config.mjs > _site/config.js
           node scripts/fetch-events.mjs > _site/disc-golf/events.json
           node scripts/fetch-launches.mjs > _site/marsh-light/launches.json
