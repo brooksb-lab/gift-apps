@@ -62,7 +62,7 @@ function cardTotals(card){
 const relText = n => n === 0 ? 'E' : (n > 0 ? '+' + n : String(n));
 function cleanRound(d){
   if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
-  return { doc:d.id, course:String(d.course||''), courseName:String(d.courseName||'').slice(0,80), date:d.date,
+  return { doc:d.id, course:String(d.course||''), courseName:String(d.courseName||'').slice(0,80), date:d.date, time: /^\d{2}:\d{2}$/.test(d.time || '') ? d.time : '',
     layout:String(d.layout||'').slice(0,60), note:String(d.note||'').slice(0,200), score:String(d.score||'').slice(0,12),
     card: cleanCard(d.card), wx: d.wx && typeof d.wx === 'object' ? d.wx : null, done: !!d.done,
     ev: typeof d.ev === 'string' ? d.ev.slice(0, 80) : '', place: +d.place || null, field: +d.field || null, div: String(d.div || '').slice(0, 30) };
@@ -470,16 +470,16 @@ function quitPick(){
 /* ---------- plan a round ---------- */
 const byPlay = () => allCourses().slice().sort((a, b) => (isFav(b) - isFav(a)) || a.drive - b.drive);
 function openRoundForm(date, course){
-  const c0 = courseById(course), d = { course: c0 ? c0.id : '', date: date || nextSaturday(), layout: '', note: '' };
+  const c0 = courseById(course), d = { course: c0 ? c0.id : '', date: date || nextSaturday(), time: '', layout: '', note: '' };
   const tees = c => (c && c.layouts || []).length > 1 ? B.pickRow('layout', 'Tees', c.layouts.map(l => [l.n, l.n]), d.layout, 'Any') : '';
   B.findForm({ title: 'Plan a round', ph: 'Which course?', d, value: c0 ? c0.name : '', picked: !!c0,
     search: q => { const w = q.toLowerCase(); return byPlay().filter(c => !w || (c.name+' '+c.city).toLowerCase().includes(w)).slice(0, 6).map(c => ({ k: c.id, n: c.name, s: [c.holes && c.holes+' holes', c.city].filter(Boolean).join(', '), right: driveText(c.drive), icon: ICO[isFav(c) ? 'Star' : 'Courses'] })); },
     pick: k => { d.course = k; d.layout = ''; },
-    rows: () => '<label class="rowf"><span>Day</span><input type="date" id="qd" value="'+esc(d.date)+'" min="'+TODAY+'"></label>'+tees(courseById(d.course))+B.textRow('note', 'Note', d.note, 'With Brooks, tee off at 8', { max: 200 })+'<div id="qwx"></div>',
-    wire(rest, F){ if (!F.picked) return; const c = courseById(d.course), wx = () => { if (c && d.date) windSlot(c.lat, c.lon, d.date, 'qwx'); }; rest.querySelector('#qd').onchange = e => { d.date = e.target.value; wx(); F.mark(); }; wx(); },
+    rows: () => '<label class="rowf"><span>Day</span><input type="date" id="qd" value="'+esc(d.date)+'" min="'+TODAY+'"></label>'+timeRow(d.time)+tees(courseById(d.course))+B.textRow('note', 'Note', d.note, 'With Brooks', { max: 200 })+'<div id="qwx"></div>',
+    wire(rest, F){ if (!F.picked) return; const c = courseById(d.course), wx = () => { if (c && d.date) windSlot(c.lat, c.lon, d.date, 'qwx'); }; rest.querySelector('#qd').onchange = e => { d.date = e.target.value; wx(); F.mark(); }; rest.querySelector('#qt').onchange = e => { d.time = e.target.value; }; wx(); },
     ready: (d, F) => !F.picked || !d.course ? 'Pick a course first' : !d.date ? 'Pick a day first' : '',
     save(d, btn){ const c = courseById(d.course);
-      if (!store.put('rounds', null, { course: c.id, courseName: c.name, date: d.date, layout: d.layout, note: d.note.trim(), created: Date.now() })) return;
+      if (!store.put('rounds', null, { course: c.id, courseName: c.name, date: d.date, time: d.time || '', layout: d.layout, note: d.note.trim(), created: Date.now() })) return;
       B.saved(btn, () => { B.sheet.close(); const t = parse(d.date); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); calSel = d.date; calMode = 'cal'; B.tabs.go('cal'); toast(fmtDay(d.date)+' at '+(c.short || c.name)); }); } });
 }
 
@@ -651,7 +651,7 @@ function openResultForm(e, r){
 function roundRow(r){
   const c = courseById(r.course);
   const sub = [r.layout, r.score && 'Score '+r.score, r.note].filter(Boolean).map(esc).join(' · ');
-  return '<button class="row" data-round="'+esc(r.doc)+'"><span class="mk" style="background:var(--'+(r.date < TODAY ? 'short' : 'pri')+')"></span><span class="tx"><span class="t">'+esc(c ? c.name : r.courseName)+'</span>'+(sub?'<br><span class="s">'+sub+'</span>':'')+'</span><span class="dt">'+fmtDay(r.date)+'</span></button>';
+  return '<button class="row" data-round="'+esc(r.doc)+'"><span class="mk" style="background:var(--'+(r.date < TODAY ? 'short' : 'pri')+')"></span><span class="tx"><span class="t">'+esc(c ? c.name : r.courseName)+'</span>'+(sub?'<br><span class="s">'+sub+'</span>':'')+'</span><span class="dt">'+fmtDay(r.date)+(r.time && r.date >= TODAY ? '<br>'+B.fmtTime(r.time) : '')+'</span></button>';
 }
 /* ---------- scorecard ---------- */
 // Hole by hole. Par defaults to 3 and is one tap to change. The round also keeps
@@ -820,20 +820,29 @@ function celebrate(text, n){
   chime(n >= 40 ? 3 : n >= 30 ? 2 : 1);
   setTimeout(() => box.remove(), 2200);
 }
+/* ---------- share a round: a map pin and a one-page PDF, through the share sheet ---------- */
+ICO.Share = ICO.Share || '<svg class="ic" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M9 9.4H6.4v13.2h13.2V9.4H17M13 15.4V2.8M9 6.6l4-3.8 4 3.8"/></svg>';
+const timeRow = t => '<label class="rowf"><span>Tee time</span><input type="time" id="qt" data-f="time" value="'+esc(t || '')+'" aria-label="Tee time, if you like"></label>';
+function roundShare(r, c){
+  return B.share.plan({ app: 'Chains', kind: 'Round plan', icon: 'icons/icon-192.png', place: c ? c.name : r.courseName,
+    area: c ? [c.holes && c.holes+' holes', r.layout, c.mine ? '' : c.city+', FL'].filter(Boolean).join(' · ') : r.layout,
+    date: r.date, time: r.time, note: r.note, lat: c ? c.lat : null, lon: c ? c.lon : null, query: c && !c.mine ? c.name+', '+c.city+', FL' : null });
+}
 function openRound(doc){
   const r = rounds.find(x => x.doc === doc); if (!r) return;
-  const c = courseById(r.course), done = r.date <= TODAY;
-  B.sheet.open('<div class="shead"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date, true)+(r.layout?', '+esc(r.layout):'')+'</div>'+X+'</div>'+
+  const c = courseById(r.course), done = r.date <= TODAY, sh = r.date >= TODAY && !r.card && B.share ? roundShare(r, c) : null;
+  B.sheet.open('<div class="shead"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date, true)+(r.time ? ', '+B.fmtTime(r.time) : '')+(r.layout?', '+esc(r.layout):'')+'</div>'+X+'</div>'+
     (r.note ? '<p class="p">'+esc(r.note)+'</p>' : '')+
     (c && r.date >= TODAY ? '<div id="rwx"></div>' : '')+
     (r.card ? cardSummary(r) : '')+
     (done && !r.card ? '<div class="rowf"><span>Just the total</span><input class="rin" id="rsc" aria-label="Total score" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn small" id="rss">Save</button></div>' : '')+
-    '<div class="rows">'+(c ? rowb('rshow', 'Place', 'Show on the map')+rowb('rcar', 'Car', 'Send to Tesla') : '')+rowb('rdel', 'Trash', 'Remove', '', 'warn')+'</div>'+
+    '<div class="rows">'+(sh ? rowb('rshare', 'Share', 'Share plan', 'Map pin and a one-page PDF') : '')+(c ? rowb('rshow', 'Place', 'Show on the map')+rowb('rcar', 'Car', 'Send to Tesla') : '')+rowb('rdel', 'Trash', 'Remove', '', 'warn')+'</div>'+
     (c ? '<div class="acts dk"><a class="btn'+(done ? '' : ' pri')+'" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a>'+(done ? '<button class="btn pri" id="rcard">'+(r.card ? (r.done ? 'Scorecard' : 'Keep scoring') : 'Keep score')+'</button>' : '')+'</div>' : ''),
     () => {
       if (c && r.date >= TODAY) windSlot(c.lat, c.lon, r.date, 'rwx');
       const sh = $('#rshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
       const rc = $('#rcar'); if (rc) rc.onclick = () => sendToCar(c);
+      const rs = $('#rshare'); if (rs) rs.onclick = () => sh.share();
       const rk = $('#rcard'); if (rk) rk.onclick = () => openCard(r.doc);
       const ss = $('#rss'); if (ss) ss.onclick = () => { if (store.put('rounds', r.doc, { score: $('#rsc').value.trim() })){ toast('Saved'); B.sheet.close(); } };
       $('#rdel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'rounds', r.doc, 'Round'); };
