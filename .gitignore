@@ -13,3 +13,4 @@ marsh-light/ebird.json
 marsh-light/news.json
 disc-golf/news.json
 disc-golf/results.json
+worker/.wrangler/
