@@ -31,14 +31,16 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 
 Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
 
-## Motion mockup build (Dec 24, v33, v34). This overrides older notes below
+## Motion mockup build (Dec 24, v33 to v35). This overrides older notes below
 Brooks approved the motion mockup and said to build it.
 - Palette: eggplant (`--pri`) and lagoon (`--accent`), gold only for golden hour. Light and dark follow the phone. Opening: the heron drinks and a flock crosses, drawn at 12 a second.
 - The bar on the map is `base/wx.js` and `base/wx.css`, shared: 5 AM to 9 PM, drag for any hour, arrows for the day before or after, tap the day name for a strip of days (7 back, 15 ahead), Now to come back. Data is Open-Meteo, kept an hour under `ml:wx`. The second line never wraps. The sky color follows the day's real sun (`sky.js`). Rain on the map is a grid of 42 forecast points for that day, weighed by its odds (`ml:wx:g:<date>`, kept two hours). Turn it off under map options (`ml:rain`).
 - The + closes and opens like a shutter, then the menu comes up.
 - Tabs: Map, Subjects, Calendar, Gear. Subjects keeps the id `birds` in the code (`sightings.js`). Its filters are All, Birds, Wildlife, Scenic and Launches. Goals sit inside All: `#goals` is drawn by `goals.js`, and `MLSight.show('all', '#goals')` opens them. The Backup cloud is at the top of Subjects.
 - Scenic times are worked out from the sun at each place. Launches are the real list.
-- Gear (`gear.js`): packing list for the next outing, saved on the phone only under `ml:gear`, not in Backup. Gear links are Amazon searches, no affiliate tags and no picks.
+- Gear (`gear.js`): packing list for the next outing, one record per thing in the `gear` collection, so Backup and files carry it. `_list` marks that she has started her own list. Gear links are Amazon searches, no affiliate tags and no picks.
+- Nearby cards (v35): the ten closest places to home along the bottom of the map, thumbs from the same photo as the card. Cards row, place photos, the small satellite map and the title bar are `base/cards.js` and `base/cards.css`.
+- Photo headers (v35): each Florida spot shows a bird or animal from `SHOTS` in `data.js`, with its iNaturalist credit. Out-of-state spots and places added by name use a Google Places photo with its author and "Google Maps" (needs signal; Google doesn't allow storing them). Nests and points in the wild are never looked up. The painted sky stays as the fallback.
 
 ## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/marsh-light/
@@ -108,7 +110,7 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 
 ## Files
 `data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `splash.js` opening animation, `light.js` sun and skies, `sky.js` the sky header, icons, iris and water bars, `../base/dock.js` and `../base/dock.css` the bar, cards and forms (shared with Chains), `launches.js`, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
-- Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
+- Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`, `gear`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
 - `launches.json`, `ebird.json` and `news.json` are made by the deploy and never committed.
 
@@ -128,7 +130,11 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
 
+## AI console (Dec 24)
+Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
+
 ## Dec 17 ideas (built Dec 24, PR "Dec 17 ideas")
 - **Nest log:** `nests.js`. On her own nests (kind `nest`), "Log a visit" saves the day, the stage (building, eggs or sitting, chicks, big young, fledged, empty), how many and a note. Visits live on the place record as `visits`, so backup and Send to Brooks carry them with no new collection. The card works out when to go back from typical incubation and fledging times per bird (osprey, eagle, owls, hawks, stork, herons), says it's a rough guess when the bird isn't set, and offers "Plan the next visit". The latest visit sets the place's Active or Empty.
 - **Rain alert:** `../base/rain.js`. Outings get a When (sunrise, morning, midday, afternoon, sunset, any time). When rain or storms are likely in that window within 7 days, a pill shows on the map and a line on the outing; new rain also gets a toast. No push: it looks on open, on return and every 30 minutes. Seen and hidden alerts are in `ml:rain`.
+- **Weather Service warnings:** for outings up to 3 days out, the rain alert also checks the National Weather Service's active alerts at the spot (api.weather.gov, free, no key, US only, kept 15 minutes in `nws:`). Flood, storm, wind, fog, tropical and rip current warnings make the pill and a "Weather warning" line, with the warning's name and end time only.
 - Styles are in `../base/extras.css`.

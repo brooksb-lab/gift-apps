@@ -11,4 +11,6 @@ if (firebase){
 // A short build label for the Backup screen, so Brooks can tell which build a phone has.
 const sha = (process.env.GITHUB_SHA || '').slice(0, 7);
 const version = new Date().toISOString().slice(5, 10).replace('-', '.') + (sha ? ' · ' + sha : ' · local');
-process.stdout.write('window.APP_CONFIG = ' + JSON.stringify({ mapsKey: key, firebase, version }) + ';\n');
+// The AI console's relay (worker/). Not a secret: it holds the Anthropic key itself, the apps only know its address.
+const aiRelay = /^https:\/\/[a-z0-9.-]+(\/[\w./-]*)?$/i.test((process.env.AI_RELAY || '').trim()) ? process.env.AI_RELAY.trim() : '';
+process.stdout.write('window.APP_CONFIG = ' + JSON.stringify({ mapsKey: key, firebase, version, aiRelay }) + ';\n');

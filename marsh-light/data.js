@@ -167,6 +167,16 @@ const SPOTS = [
 ];
 
 // Festivals and dated events. Verified Nov 2026. Calendar runs through May 2027.
+// The bird or animal in the photo on each spot's card. Photos and credits come from birds.js and animals.js.
+// Spots not listed here, and places Mom adds by name, use a Google photo of the place itself.
+const SHOTS = {
+  wako: 'Wood Stork', greencay: 'Least Bittern', lox: 'Snail Kite', snook: 'Osprey', johnprince: 'Limpkin', daggerwing: 'Barred Owl', sta1e: 'Fulvous Whistling-Duck',
+  peaceful: 'Black-necked Stilt', grassy: 'River Otter', okee: 'Red-bellied Woodpecker', macarthur: 'Loggerhead Sea Turtle', riverbend: 'Pileated Woodpecker', jds: 'Florida Scrub-Jay',
+  gumbo: 'Green Sea Turtle', anhinga: 'Anhinga', shark: 'American Alligator', flamingo: 'American Crocodile', bigcypress: 'Great Egret', corkscrew: 'Painted Bunting', ding: 'Roseate Spoonbill',
+  capecoral: 'Burrowing Owl', sixmile: 'Little Blue Heron', venice: 'Great Blue Heron', celery: 'Sandhill Crane', myakka: 'American Alligator', desoto: 'Reddish Egret', honeymoon: 'Great Horned Owl',
+  pelican: 'Brown Pelican', bunche: 'Marbled Godwit', kissimmee: 'Crested Caracara', circleb: 'Purple Gallinule', gatorland: 'Snowy Egret', apopka: 'Black-bellied Whistling-Duck', orlwet: 'American Bittern',
+  viera: 'Bald Eagle', merritt: 'American White Pelican', bluespring: 'West Indian Manatee', crystal: 'West Indian Manatee', staug: 'Tricolored Heron', paynes: 'Sandhill Crane', stmarks: 'Monarch',
+};
 const EVENTS = [
   { id:'festcranes', name:'Festival of the Cranes', start:'2026-12-02', end:'2026-12-05', where:'Bosque del Apache, NM', spot:'bosque', url:'https://www.festivalofthecranes.org' },
   { id:'northshore', name:'North Shore Birding Festival', start:'2026-12-03', end:'2026-12-07', where:'Lake Apopka', spot:'apopka', url:'https://floridabirdingtrail.com/' },

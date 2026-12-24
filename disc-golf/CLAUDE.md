@@ -36,11 +36,13 @@ Choices Claude made, open to change:
 - Career levels, titles, XP and the 18 badges.
 - Tee Off, nine holes with his own discs' flight numbers in live wind. Brooks left Dad's game open ("should be something idk what").
 
-## Motion mockup build (Dec 24, v37 to v39). This overrides older notes below
+## Motion mockup build (Dec 24, v37 to v40). This overrides older notes below
 Brooks approved the motion mockup and said to build it.
 - Palette Altgeld: Illini blue, brick and cream. Light and dark follow the phone. Opening: the throw, the drop into the chains, then the disc comes at the screen, drawn at 12 a second.
 - The bar on the map is `base/wx.js` and `base/wx.css`, shared: 5 AM to 9 PM, drag for any hour, arrows for the day before or after, tap the day name for a strip of days (7 back, 15 ahead), Now to come back. Data is Open-Meteo, kept an hour under `dg:wx`. The second line never wraps. The Chains board adds flip digits for wind, a compass and an arrow for each two hours. Tap it at the current time for the calmest hours. Moving wind on the map can be turned off under map options (`dg:wind`).
 - The drive-time ruler moved out of the board into the "Within 30 min" pill at the bottom left of the map.
+- Nearby cards (v40): the ten closest courses by drive time along the bottom of the map. They follow the drive time and favorites filters. Cards row, place photos, the small satellite map and the title bar are `base/cards.js` and `base/cards.css`.
+- Satellite header (v40): each course card opens on a satellite view of the course. It's one ordinary Google map moved from card to card, because Static Maps isn't switched on for the key. The drawn fairway stays as the fallback. "Full map" opens the big map there in satellite.
 - Not built: keeping score over the course from above. There are no real tee and basket positions to draw it from.
 
 ## Live now (Dec 20)
@@ -127,10 +129,14 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
 
+## AI console (Dec 24)
+Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
+
 ## Dec 17 ideas (built Dec 24, PR "Dec 17 ideas")
 - **MA60 filter:** the MA60 button at the end of the drive-time row on Tournaments shows only events with someone signed up in MA60 (PDGA amateur 60+). `scripts/fetch-divisions.mjs` reads PDGA event pages in each deploy (10 s apart, at most 15 a run, events within 3 hours, soon ones re-read daily, later ones weekly) and writes `divisions.json`, never committed. PDGA only lists a division once someone registers, so the filter says "signed up", not "offered". The event card lists every division signed up so far.
 - **Wet courses:** rain in the last 48 hours at every course, one Open-Meteo request (kept 3 hours in `dg:wetwx`). About 1 inch reads "Likely soggy", 0.4 "May be wet". Dad's own "Floods or stays muddy" mark (`dg:muddy`, on this phone only) halves those. Shown on the course card and in the list.
 - **Home courses first:** the Keep score picker puts the course he's standing on first, then his starred courses, then distance. Events at a starred course say "Your course".
 - **Group scoring:** up to 6 on a card (`MAXP`), friends he's played with as one-tap chips, "+ Add a player" mid-round (they start on that hole and only owe holes from there), "leads" on the card, winner toast and ties (T2) at the end, standings and "Share the scores" on the round.
 - **Rain alert:** `../base/rain.js`. Rounds and tournaments he's playing get a When (sunrise to sunset, or any time). When rain is likely in that window within 7 days, a pill shows on the map and a line on the round; new rain also gets a toast. No push: it looks on open, on return and every 30 minutes. Seen and hidden alerts are in `dg:rain`.
+- **Weather Service warnings:** for plans up to 3 days out, the rain alert also checks the National Weather Service's active alerts at the spot (api.weather.gov, free, no key, US only, kept 15 minutes in `nws:`). Flood, storm, wind, fog, tropical and rip current warnings make the pill and a "Weather warning" line, with the warning's name and end time only.
 - Styles for all of this are in `../base/extras.css`.

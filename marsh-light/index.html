@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="../base/dock.css">
 <link rel="stylesheet" href="../base/wx.css">
 <link rel="stylesheet" href="../base/extras.css">
+<link rel="stylesheet" href="../base/cards.css">
+<link rel="stylesheet" href="../base/ai.css">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
@@ -36,6 +38,7 @@
         <div class="left"></div>
         <div class="right"><button class="mbtn" id="playgame" aria-label="Golden Hour game"></button><button class="mbtn" id="mapopts" aria-label="Map options"></button><button class="mbtn" id="listbtn"></button></div>
       </div>
+      <div class="nearby" id="nearby" aria-label="Closest to home" hidden></div>
       <div class="pick" id="pick">
         <div class="bar"><b>Move the map</b> until the pin sits on the spot.</div>
         <svg class="cross" viewBox="0 0 46 46"><path d="M23 44c-1 0-14-15-14-25a14 14 0 0 1 28 0c0 10-13 25-14 25z" fill="var(--mine)" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="19" r="5" fill="#fff"/></svg>
@@ -73,6 +76,7 @@
 <script src="../base/weather.js"></script>
 <script src="../base/wx.js"></script>
 <script src="../base/rain.js"></script>
+<script src="../base/cards.js"></script>
 <script src="../base/news.js"></script>
 <script src="../base/cloud.js"></script>
 <script src="../base/intro.js"></script>
@@ -89,5 +93,8 @@
 <script src="nests.js"></script>
 <script src="app.js"></script>
 <script src="game.js"></script>
+<script src="../base/ai-tools.js"></script>
+<script src="../base/ai.js"></script>
+<script src="ai.js"></script>
 </body>
 </html>

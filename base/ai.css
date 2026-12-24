@@ -1,0 +1,66 @@
+/* Shared base: the AI console. Themed only by each app's tokens (--sheet, --ink, --pri, --accent...). */
+.aibtn{position:fixed;left:14px;bottom:calc(var(--foot,90px) + max(var(--bot,0px),8px) + 22px);z-index:25;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 12px;border-radius:22px;border:0;
+  font-weight:600;font-size:15px;font-family:inherit;color:var(--ink);background:var(--glass,#ffffffd0);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+  box-shadow:inset 0 1px 0 var(--glass-hi,#fff),0 0 0 .5px var(--line2,#0002),0 6px 18px #0000001f;transition:transform .35s var(--sp,ease),opacity .25s}
+.aibtn svg{width:20px;height:20px;color:var(--accent)}
+.aibtn:active{transform:scale(.94)}
+.picking .aibtn,.aion .aibtn,body:has(#intro.on) .aibtn,body:has(#tour.on) .aibtn{opacity:0;pointer-events:none;transform:scale(.8)}
+.sheeton .aibtn{bottom:calc(max(var(--bot,0px),10px) + 18px + var(--foot,90px))}
+
+.ai{position:fixed;left:0;right:0;top:var(--aivt,0px);height:var(--aivh,100dvh);z-index:60;pointer-events:none}
+.ai.on{pointer-events:auto}
+.aiscrim{position:absolute;inset:0;background:#04140F66;opacity:0;transition:opacity .3s}
+.ai.on .aiscrim{opacity:1}
+.aiw{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;height:min(86%,calc(100% - var(--top,20px) - 16px));display:flex;flex-direction:column;
+  background:var(--sheet,#fff);color:var(--ink);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px #0003;transform:translateY(105%);transition:transform .45s var(--ez,cubic-bezier(.16,1,.3,1))}
+.ai.on .aiw{transform:none}
+@media (prefers-reduced-motion:reduce){.aiw,.aiscrim,.aibtn{transition:none}}
+.aih{display:flex;align-items:center;gap:8px;padding:16px 14px 10px 20px;border-bottom:.5px solid var(--line)}
+.aih>div{flex:1;min-width:0}
+.aih b{display:block;font-size:20px;font-weight:600;font-family:var(--serif,inherit)}
+.aih small{display:block;color:var(--muted);font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aihb{width:40px;height:40px;border-radius:20px;border:0;background:var(--sel);color:var(--ink);display:grid;place-items:center}
+.aihb.on{background:var(--pri);color:var(--on-pri,#fff)}
+.ailog{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 16px 6px;display:flex;flex-direction:column;gap:8px}
+.aim{max-width:84%;padding:10px 14px;border-radius:20px;font-size:16px;line-height:1.38;white-space:pre-wrap;overflow-wrap:anywhere;animation:aiin .32s var(--ez,ease) both}
+.aim.u{align-self:flex-end;background:var(--pri);color:var(--on-pri,#fff);border-bottom-right-radius:6px}
+.aim.a{align-self:flex-start;background:var(--sel);border-bottom-left-radius:6px}
+.aim.n{align-self:stretch;max-width:none;background:none;color:var(--muted);font-size:14px;padding:2px 4px;white-space:normal}
+.aim.dots{display:flex;gap:5px;padding:14px 16px}
+.aim.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:aidot 1s infinite both}
+.aim.dots i:nth-child(2){animation-delay:.15s}.aim.dots i:nth-child(3){animation-delay:.3s}
+@keyframes aidot{0%,80%,100%{opacity:.25;transform:none}40%{opacity:1;transform:translateY(-3px)}}
+@keyframes aiin{from{opacity:0;transform:translateY(6px)}}
+.aihi{margin:auto 0 8px;padding:6px 4px;color:var(--ink)}
+.aihi p{margin:0 0 6px;font-size:17px;line-height:1.4}
+.aihi .aism,.aiempty{color:var(--muted);font-size:14px}
+.aip{align-self:stretch;border-radius:18px;background:var(--card);box-shadow:0 0 0 .5px var(--line2,#0002),0 4px 14px #0000000f;padding:12px 14px;animation:aiin .35s var(--ez,ease) both}
+.aip.dropped,.aip.failed{opacity:.6}
+.aipc+.aipc{margin-top:10px;padding-top:10px;border-top:.5px solid var(--line)}
+.aipc>b{display:block;font-size:16px;margin-bottom:6px}
+.aipc dl{margin:0;display:grid;gap:4px}
+.aipc dl>div{display:grid;grid-template-columns:96px 1fr;gap:8px;font-size:15px;line-height:1.35}
+.aipc dt{color:var(--muted)}
+.aipc dd{margin:0;overflow-wrap:anywhere}
+.aipc s{color:var(--muted)}
+.aipc ins{text-decoration:none;font-weight:600}
+.aipb{display:flex;gap:8px;margin-top:12px}
+.aipb button,.aich button,.aired,.aips button{height:44px;padding:0 18px;border-radius:22px;border:0;font-weight:600;font-size:15px;font-family:inherit;background:var(--sel);color:var(--ink)}
+.aipb .pri{flex:1;background:var(--pri);color:var(--on-pri,#fff)}
+.aips{margin-top:8px;color:var(--muted);font-size:14px;display:flex;align-items:center;gap:8px}
+.aips button{height:34px;padding:0 14px;font-size:14px}
+.aichips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 8px;scrollbar-width:none}
+.aichips::-webkit-scrollbar{display:none}
+.aichips button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;font-size:14px;font-family:inherit;white-space:nowrap}
+.aiin{display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(10px + max(var(--bot,0px),6px));border-top:.5px solid var(--line)}
+.aiin textarea{flex:1;resize:none;min-height:44px;max-height:120px;padding:11px 16px;border-radius:22px;border:.5px solid var(--border,var(--line));background:var(--card);color:var(--ink);font-size:16px;line-height:1.35;font-family:inherit}
+.aiin textarea:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.aiin button{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--accent);color:#fff;display:grid;place-items:center}
+.aiin button svg{width:22px;height:22px}
+.aihist h3{margin:4px 4px 10px;font-size:15px;color:var(--muted);font-weight:600}
+.aich{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:.5px solid var(--line)}
+.aich>div{flex:1;min-width:0}
+.aich b{display:block;font-size:15px}
+.aich small{display:block;color:var(--muted);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aich button{height:36px;padding:0 14px;font-size:14px}
+.aired{margin-top:14px;width:100%}

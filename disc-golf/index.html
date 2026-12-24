@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="../base/dock.css">
 <link rel="stylesheet" href="../base/wx.css">
 <link rel="stylesheet" href="../base/extras.css">
+<link rel="stylesheet" href="../base/cards.css">
+<link rel="stylesheet" href="../base/ai.css">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
@@ -40,6 +42,7 @@
         </div>
       </div>
       <div class="drive lg" id="drive"><div class="drow1"><b id="drivet"></b><button id="drivex">Done</button></div><div class="tape" id="tape" role="slider" tabindex="0" aria-label="How far to drive" aria-valuemin="10" aria-valuemax="120"><canvas></canvas></div></div>
+      <div class="nearby" id="nearby" aria-label="Closest to home" hidden></div>
       <div class="pick" id="pick">
         <div class="bar"><b>Move the map</b> until the pin sits on it.</div>
         <svg class="cross" viewBox="0 0 46 46"><path d="M23 44c-1 0-14-15-14-25a14 14 0 0 1 28 0c0 10-13 25-14 25z" fill="var(--plus)" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="19" r="5" fill="#fff"/></svg>
@@ -78,6 +81,7 @@
 <script src="../base/weather.js"></script>
 <script src="../base/wx.js"></script>
 <script src="../base/rain.js"></script>
+<script src="../base/cards.js"></script>
 <script src="../base/news.js"></script>
 <script src="discs.js"></script>
 <script src="../base/cloud.js"></script>
@@ -87,5 +91,8 @@
 <script src="app.js"></script>
 <script src="game.js"></script>
 <script src="tee.js"></script>
+<script src="../base/ai-tools.js"></script>
+<script src="../base/ai.js"></script>
+<script src="ai.js"></script>
 </body>
 </html>

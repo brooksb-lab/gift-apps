@@ -1,0 +1,17 @@
+{
+  "name": "gift-apps-ai",
+  "private": true,
+  "type": "module",
+  "description": "Relay for the AI console in Marsh Light and Chains. Holds the Anthropic key; the apps never see it.",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev",
+    "test": "node test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
