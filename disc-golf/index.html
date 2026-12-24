@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../base/base.css">
 <link rel="stylesheet" href="../base/dock.css">
+<link rel="stylesheet" href="../base/wx.css">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
@@ -30,31 +31,24 @@
     <section class="view" id="mapview">
       <div id="map"></div>
       <div class="mapfoot" id="mapfoot">
-        <div class="left"><button class="nowpill" id="livepill" style="display:none"></button></div>
+        <div class="left"><button class="nowpill" id="livepill" style="display:none"></button><button class="drivepill lg" id="drivepill" aria-expanded="false"><b></b><span></span></button></div>
         <div class="right">
           <button class="mbtn" id="playgame" aria-label="Play the disc golf game"></button>
           <button class="mbtn" id="mapopts" aria-label="What the map shows"></button>
           <button class="mbtn" id="listbtn" aria-label="List of courses"></button>
         </div>
       </div>
+      <div class="drive lg" id="drive"><div class="drow1"><b id="drivet"></b><button id="drivex">Done</button></div><div class="tape" id="tape" role="slider" tabindex="0" aria-label="How far to drive" aria-valuemin="10" aria-valuemax="120"><canvas></canvas></div></div>
       <div class="pick" id="pick">
         <div class="bar"><b>Move the map</b> until the pin sits on it.</div>
-        <svg class="cross" viewBox="0 0 46 46"><path d="M23 44c-1 0-14-15-14-25a14 14 0 0 1 28 0c0 10-13 25-14 25z" fill="#FF6A21" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="19" r="5" fill="#fff"/></svg>
+        <svg class="cross" viewBox="0 0 46 46"><path d="M23 44c-1 0-14-15-14-25a14 14 0 0 1 28 0c0 10-13 25-14 25z" fill="var(--plus)" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="19" r="5" fill="#fff"/></svg>
       </div>
     </section>
     <section class="view page off" id="cal"></section>
     <section class="view page off" id="career"></section>
     <section class="view page off" id="bag"></section>
   </div>
-  <header class="board" id="board">
-    <button class="brow" id="windrow" aria-label="Wind near home, hour by hour">
-      <svg class="compass off" id="compass" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="#164B36"/><g id="bneedle"><path d="M22 6l8 24-8-5-8 5z" fill="#FF6A21"/></g></svg>
-      <span id="bwind"></span><span class="mph">mph</span>
-      <span class="txt"><span id="b1" aria-live="polite"></span><small id="b2"></small></span>
-    </button>
-    <button class="bact" id="bact" hidden>Undo</button>
-    <div class="tape" id="tape" role="slider" tabindex="0" aria-label="How far to drive" aria-valuemin="10" aria-valuemax="120"><canvas></canvas></div>
-  </header>
+  <header class="wbar lg board" id="board" role="slider" tabindex="0" aria-label="Wind and weather by the hour. Drag for any hour, tap for now" aria-valuemin="5" aria-valuemax="21"></header>
 </div>
 <div class="scrim" id="scrim"></div>
 <div id="chrome">
@@ -81,6 +75,7 @@
 <script src="../base/gmap.js"></script>
 <script src="../base/places.js"></script>
 <script src="../base/weather.js"></script>
+<script src="../base/wx.js"></script>
 <script src="../base/news.js"></script>
 <script src="discs.js"></script>
 <script src="../base/cloud.js"></script>

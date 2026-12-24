@@ -142,7 +142,9 @@ function reachMiles(min){
 // The far end of the ruler means everything.
 const inReach = c => range >= 120 || c.drive <= range;
 let range = 30, shown = '';
-const mapPad = () => ({ top: $('#board').offsetHeight + 14, bottom: $('#dock').offsetHeight + 44 });
+let windOn = B.lget('dg:wind') !== '0';
+const onMap = () => B.tabs.current() === 'mapview' && !B.sheet.isOpen() && !document.querySelector('.game.on,#intro,.splash');
+const mapPad = () => ({ top: $('#board').offsetTop + 124, bottom: $('#dock').offsetHeight + 44 });
 const MAP_STYLE = [
   { elementType:'geometry', stylers:[{ color:'#EBE8E0' }] },
   { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3E4DB' }] },
@@ -177,9 +179,10 @@ const MAP_DARK = [
 ];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14223A', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#C2D6E2',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14223A', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .driving #drive, .mapfoot .right>*', bg: '#C2D6E2',
       onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
     ruler(DGB.range(), true);
+    B.wx.wind(gm, { on: () => windOn, hour: DGB.hour, active: onMap, ink: () => satOn || B.dark() ? '241,236,228' : '24,35,58' });
   } catch(e){
     gm = null;
     $('#map').innerHTML = '<div class="mapmsg"><div class="box"><h3>The map needs a signal</h3>'+
@@ -187,13 +190,13 @@ async function initMap(){
       '<button class="btn" id="mapretry" style="margin-top:10px">Try the map again</button></div></div>';
     $('#maplist').onclick = openList;
     $('#mapretry').onclick = () => location.reload();
-    $('#mapopts').style.display = 'none'; $('#board').classList.add('nomap');
+    $('#mapopts').style.display = 'none'; $('#drivepill').style.display = 'none';
     console.warn('Map unavailable:', e.message);
   }
 }
 function ruler(v, now){
   const n = Math.max(10, Math.min(120, Math.round(v / 5) * 5)); range = v >= 117.5 ? 120 : v + .5;
-  const k = allCourses().filter(inReach).length; DGB.text(null, k + (k === 1 ? ' course' : ' courses') + (range >= 120 ? ' in all' : ' within ' + tlab(n)));
+  const k = allCourses().filter(inReach).length; DGB.words(range >= 120 ? 'Any drive' : 'Within ' + tlab(n), k + (k === 1 ? ' course' : ' courses'));
   if (!gm) return;
   const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#C8552D', strokeWeight: 2.5, strokeOpacity: .9 });
   const key = allCourses().concat(stops).filter(inReach).map(c => c.id).join(); if (now || key !== shown){ shown = key; renderPins(); }
@@ -226,6 +229,7 @@ $('#mapopts').onclick = () => quitPick() || B.dock.menu([
   { icon: ICO.Events, t: evOnMap ? 'Hide tournaments' : 'Show tournaments', s: 'Within 3 hours of home', run(){
     if (!events.length) return toast('No tournaments posted right now');
     evOnMap = !evOnMap; mapFlags(); renderPins(); if (evOnMap && gm) gm.fitBox(boxOf(events.filter(e => e.lat && e.drive <= 180).map(e => ({ lat: e.lat, lon: e.lon })))); } },
+  { icon: ICO.Wind, t: windOn ? 'Hide wind on the map' : 'Wind on the map', s: windOn ? 'Follows the hour on the board' : 'See which way it blows', run(){ windOn = !windOn; B.lset('dg:wind', windOn ? '1' : '0'); } },
   { icon: ICO.Layers, t: satOn ? 'Plain map' : 'Satellite', s: satOn ? 'Roads and water' : 'See the fairways from above', run(){ satOn = !satOn; mapFlags(); if (gm) gm.setSatellite(satOn); } },
 ], '<div class="key"><span><i style="background:var(--pri)"></i>18 holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--hot)"></i>Favorite</span></div>');
 $('#listbtn').onclick = openList;
@@ -1098,23 +1102,19 @@ function openDiscForm(id){
 B.tabs.init();
 $('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
-B.tabs.onSwitch = id => { quitPick(); DGB.small(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
+B.tabs.onSwitch = id => { quitPick(); DGB.hide(id !== 'mapview'); DGB.drive(false); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
 store.onChange(() => { loadFromStore(); paintLive(); const t = B.tabs.current(); if (t === 'career') renderCareer(); if (t === 'cal') renderCal(); });
 loadFromStore();
 paintLive();
-// The scoreboard: the wind near home right now, and when it's calmest. Tap for the hour by hour.
-(function boardWind(){
-  DGB.text('Checking the wind'); let open = null;
-  const paint = () => { const h = new Date().getHours(), day = h >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY, at = HOME;
-    Promise.all([B.weather.forDay(at.lat, at.lon, day), B.weather.hours(at.lat, at.lon, day).catch(() => null), B.weather.hours(at.lat, at.lon, ymd(new Date())).catch(() => null)]).then(([w, hrs, today]) => {
-      const x = (today || []).find(y => y.h === h); DGB.wind(x ? x.wind : null, x ? x.dir : null);
-      if (!w.fc || !hrs){ DGB.text('No signal for the wind'); return; }
-      const [a, b] = dayHours(day), best = calmest(hrs, a, b), span = best ? (best.h % 12 || 12)+' to '+hr12(best.h + 2) : ''; DGB.text(!best ? WIND_WORD[windLevel(w.fc.wind, w.fc.gust)]+' today' : day === TODAY ? 'Calmest '+span : 'Tomorrow, '+hr12(best.h));
-      open = () => B.sheet.open('<div class="shead"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home</div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts dk"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
-    }).catch(() => {}); };
-  $('#windrow').onclick = () => open ? open() : toast('The wind needs a signal');
-  paint(); setInterval(paint, 6e5); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paint(); });
-})();
+// The board: wind near home for any hour. Tap it for the hour by hour, and when it's calmest.
+DGB.start(HOME, () => {
+  const h = new Date().getHours(), day = h >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY;
+  Promise.all([B.weather.forDay(HOME.lat, HOME.lon, day), B.weather.hours(HOME.lat, HOME.lon, day).catch(() => null)]).then(([w, hrs]) => {
+    if (!w.fc || !hrs) return toast('The wind needs a signal');
+    const [a, b] = dayHours(day), best = calmest(hrs, a, b);
+    B.sheet.open('<div class="shead"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home'+(best ? '. Calmest '+(best.h % 12 || 12)+' to '+hr12(best.h + 2) : '')+'</div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts dk"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
+  }).catch(() => toast('The wind needs a signal'));
+});
 
 /* ---------- first open: setup, then a tour of the screen. Replays from Backup. ---------- */
 const IA = B.intro.ART;

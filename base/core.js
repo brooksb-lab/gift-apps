@@ -13,6 +13,9 @@ B.MF = ['January','February','March','April','May','June','July','August','Septe
 B.ML = ['J','F','M','A','M','J','J','A','S','O','N','D'];
 B.ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 B.parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+// One small remembered setting on this phone. Keys carry the app's prefix.
+B.lget = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+B.lset = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
 B.today = () => B.ymd(new Date());
 B.fmtDay = (s, long) => B.parse(s).toLocaleDateString('en-US', long ? {weekday:'long',month:'long',day:'numeric'} : {weekday:'short',month:'short',day:'numeric'});
 B.fmtRange = e => {

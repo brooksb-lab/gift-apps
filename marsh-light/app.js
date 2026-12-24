@@ -100,14 +100,16 @@ const MAP_DARK = [
   { elementType:'labels.text.fill', stylers:[{ color:'#A59CA8' }] },
   { elementType:'labels.text.stroke', stylers:[{ color:'#121014' }, { weight:3 }] },
 ];
-let curView = 'home';
+let curView = 'home', rainOn = B.lget('ml:rain') !== '0';
+const onMap = () => B.tabs.current() === 'mapview' && !B.sheet.isOpen() && !document.querySelector('.game.on,#intro,.splash');
 
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 10, smooth: true, pad: () => ({ top: 150, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb .skt, #dock, .mapfoot .right>*', bg: '#B7DAD7',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 9, smooth: true, pad: () => ({ top: $('#skyb').offsetTop + 124, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb, #dock, .mapfoot .right>*', bg: '#B7DAD7',
       onTap: id => openSpot(id, false) });
     goView('home');
     renderPins();
+    B.wx.rain(gm, { on: () => rainOn, hour: MLS.hour, active: onMap });
   } catch(e){
     gm = null;
     $('#map').innerHTML = '<div class="mapmsg"><div class="box"><h3>The map needs a signal</h3>'+
@@ -145,6 +147,7 @@ $('#mapopts').onclick = () => quitPick() || B.dock.menu([
   { icon: ICO.Map, t: 'All of Florida', s: curView === 'fl' ? 'Showing now' : 'Every spot in the state', run(){ goView('fl'); mapFlags(); } },
   { icon: ICO.Globe, t: 'Around the country', s: curView === 'us' ? 'Showing now' : 'Spots worth a trip', run(){ goView('us'); mapFlags(); } },
   { icon: ICO.Season, t: seasonOn ? 'Show every spot' : 'Good in ' + MF[CUR_M-1], s: seasonOn ? 'Only what\'s good now is showing' : 'Only what\'s good this month', run(){ seasonOn = !seasonOn; mapFlags(); renderPins(); } },
+  { icon: ICO.Rain, t: rainOn ? 'Hide rain on the map' : 'Rain on the map', s: rainOn ? 'Follows the hour on the sky bar' : 'The forecast, hour by hour', run(){ rainOn = !rainOn; B.lset('ml:rain', rainOn ? '1' : '0'); } },
   { icon: ICO.Layers, t: satOn ? 'Plain map' : 'Satellite', s: satOn ? 'Roads and water' : 'See the marsh from above', run(){ satOn = !satOn; mapFlags(); if (gm) gm.setSatellite(satOn); } },
 ], '<div class="key"><span><i style="background:var(--accent)"></i>Good now</span><span><i style="background:var(--pri)"></i>Later</span><span><i style="background:var(--mine)"></i>Yours</span></div>');
 $('#listbtn').onclick = openList;
@@ -264,7 +267,8 @@ function openList(){
 }
 
 /* ---------- add menu ---------- */
-$('#plus').onclick = () => { quitPick(); B.dock.menu([
+$('#plus').onclick = () => { quitPick(); MLS.snap(plusMenu); };
+function plusMenu(){ B.dock.menu([
   { icon: ICO.Nest, t: 'Add a place', s: 'A spot, a nest, a launch, anything', run: () => openPlaceForm(null) },
   { icon: ICO.Plan, t: 'Plan an outing', s: 'Pick a day with good light', run: () => openPlanForm() },
   { icon: ICO.Camera, t: 'Identify a bird', s: 'From a photo, even with no signal', run: () => MLId.pickPhoto() },
@@ -523,7 +527,7 @@ B.tabs.onSwitch = id => { quitPick(); MLS.hide(id !== 'mapview'); document.body.
 store.onChange(loadFromStore);
 loadFromStore();
 if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true));
-MLS.start(HOME); B.skyTap = () => MLLight.open(HOME);
+MLS.start(HOME, () => MLLight.open(HOME));
 initMap();
 B.registerSW('sw.js');
 B.homeScreenTip('ml', 'Marsh Light');

@@ -297,18 +297,8 @@ button.badge b{font-weight:600;font-size:14px;line-height:1.2;margin-top:6px;tex
 h1,h2,h3,.bbig{font-family:var(--font-display);font-weight:600;letter-spacing:-.01em}
 
 /* sky */
-.skyb{position:absolute;left:0;right:0;top:0;height:calc(var(--sky) + 64px);z-index:12;touch-action:none;cursor:ew-resize;-webkit-mask:linear-gradient(#000 calc(100% - 70px),transparent);mask:linear-gradient(#000 calc(100% - 70px),transparent);transition:transform .5s var(--ez),opacity .3s;outline:0}
-.skyb canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.skyb.off{transform:translateY(-105%);opacity:0;pointer-events:none}
-.picking .skyb{opacity:0;pointer-events:none}
-.skt{position:absolute;left:20px;right:20px;top:calc(max(var(--top),10px) + 4px);display:flex;align-items:baseline;gap:10px;color:#fff;text-shadow:0 1px 12px #1E10244d;pointer-events:none}
-.skt b{font:600 28px/1.1 var(--font-display);white-space:nowrap}
-.skt span{font-weight:700;font-size:16px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.skyb.told .skt{animation:told .5s var(--ez)}@keyframes told{from{opacity:0;transform:translateY(-6px)}}
-.skact{position:absolute;right:16px;top:calc(max(var(--top),10px) + 2px);min-height:40px;padding:0 16px;border-radius:20px;background:#fff;color:var(--deep);font-weight:800;font-size:15px}
-.skyb:has(.skact:not([hidden])) .skt{right:110px}
-.skyb:focus-visible{outline:3px solid var(--first);outline-offset:-3px}
-.tint{position:absolute;inset:0;background:var(--tint);mix-blend-mode:multiply;opacity:.35;pointer-events:none;z-index:1;transition:background .6s}
+.tint{position:absolute;inset:0;background:var(--tint);mix-blend-mode:multiply;opacity:.16;pointer-events:none;z-index:1;transition:background .6s}
+@media (prefers-color-scheme: dark){.tint{opacity:.1}}
 #map{transition:filter .6s}
 
 /* pins: in season glows during golden light */
@@ -338,9 +328,6 @@ h1,h2,h3,.bbig{font-family:var(--font-display);font-weight:600;letter-spacing:-.
 #dock .tab{color:#B39DB8;transition:color .25s}#dock .tab.on{color:#fff}
 #dock .tab svg{transition:transform .45s var(--sp)}#dock .tab.on svg{transform:translateY(-2px) scale(1.08)}
 #dock .wat{position:absolute;left:0;top:0;width:100%;height:84px;pointer-events:none;transition:opacity .2s;z-index:2}
-#dock .plus{width:60px;height:60px;justify-self:center;border-radius:50%;padding:0;background:none;filter:drop-shadow(0 6px 12px #0008);transition:transform .35s var(--sp)}
-#dock .plus svg{width:60px;height:60px;display:block}
-#dock .plus:active{transform:scale(.92)}
 #dock .btn{border-radius:18px;background:#54335D;color:#fff}
 .btn.pri,#dock .btn.pri{background:var(--hot);color:#0A201F;box-shadow:none;font-weight:700}
 #dock .btn.did{background:var(--first)}
@@ -394,7 +381,7 @@ h1,h2,h3,.bbig{font-family:var(--font-display);font-weight:600;letter-spacing:-.
   --sel:#F0EBEF; --pri:#4A2C52; --on-pri:#fff; --pri-tint:#EEE7F1; --accent:#2E8C8A; --on-acc:#fff; --accentsoft:#DDEFED; --accent-ink:#1F6967; --warn:#B4412F; --event:#B4412F; --mine:#4E6C9A;
   --hot:#2E8C8A; --ember:#2E8C8A; --plus:#2E8C8A; --plus-ink:#fff; --seltx:#4A2C52; --btn:#4A2C52; --btn-ink:#fff; --gold:#E08A24; --gold-ink:#96520F; --launch:#7A5BA6; --deep:#1E1024;
   --glass:#FFFFFFA6; --glass-hi:#ffffffcc; --glass-edge:#ffffff80; --lens:#ffffffb3; --glass-solid:#FFFFFFF0;
-  --sky:calc(max(var(--top),10px) + 74px);
+  --sky:calc(max(var(--top),10px) + 118px);
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#121014; --card:#1D1A21; --sheet:#1A171E; --ink:#F2EDF3; --muted:#A59CA8; --line:#302B34; --line2:#ffffff2e; --border:#443D49; --water:#16282B;
@@ -404,20 +391,24 @@ h1,h2,h3,.bbig{font-family:var(--font-display);font-weight:600;letter-spacing:-.
 }}
 body{background:var(--bg)}
 #dock .wat{display:none}
-:root #dock .plus svg{width:64px;height:64px}
-:root #dock .plus{background:none;box-shadow:0 12px 24px -10px #000a}
+:root #dock .plus{position:relative;overflow:hidden}
+:root #dock .plus .shut{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;overflow:hidden;pointer-events:none}
+.shut .bl{transform-box:view-box;transform-origin:50% 50%;transform:translateY(-56px);fill:#1C5654}.shut .ed{fill:none;stroke:#ffffff59;stroke-width:.8}
+.plus.snap .shut .bl{animation:shut .46s cubic-bezier(.3,0,.2,1)}
+@keyframes shut{0%{transform:rotate(0deg) translateY(-56px)}38%,52%{transform:rotate(-34deg) translateY(0)}100%{transform:rotate(-70deg) translateY(-56px)}}
 
-/* the sky, now a glass line at the top: still drag it to see another hour */
-.skyb{left:12px;right:12px;top:calc(max(var(--top),10px) + 6px);height:62px;border-radius:31px;overflow:hidden;-webkit-mask:none;mask:none;
-  box-shadow:inset 0 1px 0 #ffffff59,inset 0 0 0 .5px #ffffff38,0 14px 30px -14px #0007}
-.skt{left:22px;right:22px;top:0;bottom:12px;align-items:center;gap:10px}
-.skt b{font-size:22px}
-.skt span{font-size:14px;font-weight:600}
-.skact{top:11px;right:10px;min-height:40px}
-.skyb:has(.skact:not([hidden])) .skt{right:96px}
-.tint{opacity:.22}
-@media (prefers-color-scheme: dark){.tint{opacity:.14}
-}
+/* the sky bar: glass tinted by the light of the hour */
+#skyb{color:#fff;--sunf:#F3C98B;--rain:#9BE6E1;--glassfill:#ffffff30;--tk:#ffffff59}
+.skyfill{position:absolute;inset:0;border-radius:inherit;opacity:.64;z-index:0}
+@media (prefers-color-scheme: dark){.skyfill{opacity:.6;filter:brightness(.8) saturate(1.15)}}
+#skyb.lit{color:#2A1832;--sunf:#E9A84F;--rain:#2E8C8A;--glassfill:#ffffff80;--tk:#2A183226}
+#skyb.lit .nowp{background:#2A18321a;box-shadow:inset 0 0 0 .5px #2A183226}
+.skyrow,.skysub{position:absolute;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center;z-index:2;transition:opacity .2s;white-space:nowrap}
+.skyrow{top:9px}.skysub{top:35px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.skyl{display:flex;align-items:center;flex:1 1 auto;min-width:0;overflow:hidden;margin-left:-7px;padding-left:7px}.skyr{display:flex;align-items:center;gap:8px;flex:none}
+.skytime::before{content:'·';margin:0 5px 0 3px;opacity:.6}.skytime:empty::before{content:none}
+#skyb:not(.lit) .skyrow,#skyb:not(.lit) .skysub{text-shadow:0 1px 8px #0004}
+.skyh{font:600 21px/1.2 var(--font-display);letter-spacing:-.005em}
 
 /* pins and map buttons */
 .gpin.cluster .dot,.gpin.kind.kind .dot{background:var(--pri);color:var(--bg)}
@@ -435,8 +426,6 @@ body{background:var(--bg)}
 @media (prefers-color-scheme: dark){.day .cwx.wet{color:#8DB8E8}}
 
 /* Liquid Glass (Dec 20): the sky pill gets the same rim and edge light as the bar */
-:root .skyb{box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 14px 30px -14px #0007}
-:root .skyb::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(170deg,#ffffff2e,transparent 38%)}
 :root .pick .bar{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 10px 26px -12px #0005}
 .splash{background:#0E0812}
 .hwm{top:73.5%;width:min(80%,318px)} .hwm .sk{transform:skewX(-9deg);transform-origin:0 150px}

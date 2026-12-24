@@ -85,18 +85,11 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
 .lead{font-size:18px}
 
 /* top: the board */
-.board{position:absolute;left:0;right:0;top:0;z-index:15;background:var(--night);color:var(--chalk);padding:max(var(--top),10px) 18px 0;border-radius:0 0 26px 26px;box-shadow:0 10px 30px #0F1E3640}
-.brow{display:flex;align-items:center;gap:10px;height:56px;width:100%;text-align:left}
-.brow .mph{font-weight:600;font-size:14px;margin-left:-4px}
-.brow .txt{flex:1;min-width:0;font-weight:700;font-size:17px;line-height:1.2}
-.brow .txt span{display:block} .brow small{display:block;font-weight:500;font-size:15px;color:#A9B5C4}
 .told .txt{animation:arrive .4s var(--ez)}
-.bact{position:absolute;right:14px;top:calc(max(var(--top),10px) + 6px);min-height:44px;padding:0 16px;border-radius:14px;background:var(--band);color:#2B1C00;font-weight:700}
-.compass{width:44px;height:44px;flex:none}.compass g{transform-origin:22px 22px;transition:transform 1s var(--sp)}.compass.off g{opacity:.25}
+.compass{width:38px;height:38px;flex:none}.compass g{transform-origin:20px 20px;transition:transform 1s var(--sp)}.compass.off g{opacity:.25}
 .tape{position:relative;height:66px;margin:0 -18px;overflow:hidden;touch-action:none;cursor:ew-resize;border-radius:0 0 26px 26px;transition:height .45s var(--ez),opacity .25s}
 .tape canvas{width:100%;height:66px;display:block}
 .tape:focus-visible{outline:3px solid var(--band);outline-offset:-3px}
-.board.sm .tape,.board.nomap .tape,.picking .board .tape{height:0;opacity:0;visibility:hidden}
 .flap{display:inline-flex;gap:3px}
 .fd{position:relative;width:1.02em;height:1.5em;font:800 30px/1.5 var(--font-display);text-align:center;perspective:200px;color:var(--chalk)}
 .fd>i{position:absolute;display:block;left:0;right:0;height:50%;overflow:hidden;background:#182D49;font-style:normal;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -151,7 +144,7 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
 .mapmsg{padding-top:90px;padding-bottom:120px}
 
 /* pages */
-.page{padding:calc(var(--board) + 18px) var(--in) calc(var(--foot) + 28px)}
+.page{padding:calc(max(var(--top),10px) + 18px) var(--in) calc(var(--foot) + 28px)}
 .phead{display:block;position:relative;margin:0 0 16px}
 .phead h1{font-size:46px;line-height:1;letter-spacing:0}.phead .meta{font-size:16px;margin-top:4px}
 .phead .round,.phead .btn{position:absolute;right:0;top:0}
@@ -274,7 +267,6 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
 /* Lists fade out under the bar instead of showing through below it. */
 #chrome::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--foot) + 8px);background:linear-gradient(transparent,var(--bg) 60%);pointer-events:none;z-index:14;opacity:0;transition:opacity .25s}
 .paged #chrome::after{opacity:1}.sheeton #chrome::after{opacity:1;z-index:22;background:linear-gradient(transparent,var(--sheet) 60%)}
-.board:has(#bact:not([hidden])) .brow{padding-right:86px}.brow .txt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Google's logo and credits ride above the floating bar, in plain view. */
 .gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--foot) + 4px)!important}
 
@@ -284,7 +276,7 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
   --sel:#EFE9DF; --pri:#1D3557; --on-pri:#fff; --pri-tint:#E3E9F1; --accent:#C8552D; --on-acc:#fff; --accentsoft:#F4E2D8; --accent-ink:#A2401C; --warn:#B23A1E; --field:#1D3557;
   --hot:#C8552D; --plus:#C8552D; --plus-ink:#fff; --seltx:#1D3557; --btn:#1D3557; --btn-ink:#fff; --night:#142844; --short:#6B8CB3; --mine:#2E5E8E; --band:#F2C14E; --chalk:#F4EFE6;
   --glass:#FFFDF9A6; --glass-hi:#ffffffcc; --glass-edge:#ffffff80; --lens:#ffffffb3; --glass-solid:#FFFDF9F0;
-  --board:calc(max(var(--top),10px) + 66px);
+  --board:calc(max(var(--top),10px) + 118px);
 }
 @media (prefers-color-scheme: dark){:root{
   --bg:#10131A; --card:#1A1F29; --sheet:#171C25; --ink:#F1ECE4; --muted:#A6A5A6; --line:#2B313D; --line2:#ffffff2e; --border:#414857; --water:#14202D;
@@ -298,14 +290,27 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
 body{background:var(--bg)}
 #fly{display:none}
 
-/* the wind board, now a glass line at the top: drag the tape to set how far he'll drive */
-.board{left:12px;right:12px;top:calc(max(var(--top),10px) + 6px);padding:0 14px;border-radius:30px;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);
-  box-shadow:inset 0 1px 0 var(--glass-hi),inset 0 0 0 .5px var(--glass-edge),0 14px 30px -14px #0006}
-.brow{height:60px}
-.brow small{color:var(--muted)}
-.compass circle{fill:var(--sel)}
-.tape{margin:0 -14px;border-radius:0 0 30px 30px;border-top:.5px solid var(--line)}
-.bact{top:8px;right:10px}
+/* the board: glass, split-flap wind, the hour strip */
+.board{color:var(--ink);--sunf:var(--accent);--rain:var(--pri);--glassfill:var(--selbg);--tk:var(--line2);background:var(--boardbg)}
+:root{--boardbg:#fffdf9a6}@media (prefers-color-scheme: dark){:root{--boardbg:#1a1f2999}}
+.board .hlab{color:var(--muted);opacity:1}
+.board .knob{background:var(--accent);box-shadow:0 0 0 2.5px var(--card),0 2px 8px #0004}
+.brow{position:absolute;left:12px;right:18px;top:6px;height:44px;display:flex;align-items:center;gap:6px;z-index:2;transition:opacity .2s}
+.brow .mph{font:600 14px var(--font-display);color:var(--muted);align-self:flex-end;margin:0 0 5px}
+.brow .bt{flex:1;min-width:0;margin-left:3px;line-height:1.2;overflow:hidden}.brow .bt b{display:flex;font:700 18px/1.15 var(--font-display)}
+.brow .bt2{display:block;font-size:14px;color:var(--muted);white-space:nowrap;padding-left:1px}
+.board .skydeg{font:700 29px/1 var(--font-display);letter-spacing:0}.board .skyw{gap:4px}
+.board .nowp{width:30px;height:30px;padding:0;border-radius:15px;font-size:0;background:var(--accent);color:var(--on-acc);box-shadow:none;flex:none}
+.board .nowp::after{content:'';position:absolute;inset:2px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M8.5 9.5A6 6 0 1 1 7 13.6M6.2 6.4v3.8h3.8' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M8.5 9.5A6 6 0 1 1 7 13.6M6.2 6.4v3.8h3.8' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat}
+.board .fd{font-size:25px}
+/* how far he'll drive: a pill on the map that opens into the ruler */
+.drivepill{position:relative;display:flex;align-items:center;gap:7px;min-height:50px;padding:0 18px;border-radius:25px;color:var(--ink);background:var(--glass);font-size:15px;margin-top:8px;white-space:nowrap}
+.drivepill b{font:700 19px/1 var(--font-display)}.drivepill span{color:var(--muted)}
+.drive{position:absolute;left:12px;right:12px;bottom:calc(var(--foot) + 34px);z-index:4;border-radius:30px;overflow:hidden;color:var(--ink);background:var(--glass);opacity:0;visibility:hidden;transform:translateY(16px) scale(.97);transition:opacity .2s,transform .4s var(--sp),visibility 0s .2s}
+.driving .drive{opacity:1;visibility:visible;transform:none;transition-delay:0s}.driving .mapfoot{opacity:0;visibility:hidden}
+.drow1{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:8px 8px 0 20px}.drow1 b{font:700 20px/1 var(--font-display)}
+.drow1 button{min-height:44px;padding:0 18px;border-radius:22px;background:var(--btn);color:var(--btn-ink);font-weight:700;font-size:16px}
+.tape{margin:0;border-radius:0}
 :root .mbtn.on{background:var(--plus);color:var(--plus-ink)}
 .nowpill{background:var(--glass);color:var(--muted);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}.nowpill b{color:var(--ink)}.nowpill .ic{color:var(--plus)}
 :root .pick .bar{background:var(--glass);color:var(--ink);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
@@ -320,7 +325,6 @@ body{background:var(--bg)}
 .fd[data-c=" "]{opacity:.4}
 
 /* Liquid Glass (Dec 20) */
-:root .board{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 14px 30px -14px #0006}
 :root .pick .bar{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 10px 26px -12px #0005}
 .splash{background:#0A1832}
 .hwm{top:76%;width:min(62%,250px)}

@@ -1,0 +1,55 @@
+/* The weather bar at the top of the map (base/wx.js): liquid glass, hour strip, day controls, and the canvas for rain and wind. */
+.lg{isolation:isolate;-webkit-backdrop-filter:blur(10px) saturate(1.8) brightness(1.04);backdrop-filter:blur(10px) saturate(1.8) brightness(1.04);background:var(--lgbg);
+  box-shadow:inset 0 1.5px 0 #ffffffb3,inset 0 -1px 0 #ffffff33,inset 1px 0 0 #ffffff26,inset -1px 0 0 #ffffff26,inset 0 0 0 .5px #ffffff40,inset 0 0 18px #ffffff14,0 14px 34px -16px #0007,0 2px 6px -2px #0002}
+:root{--lgbg:#ffffff1f;--rowbg:#fffdfcc7;--selbg:#ffffffd9}
+@media (prefers-color-scheme:dark){:root{--lgbg:#ffffff08;--rowbg:#221d27cc;--selbg:#ffffff1f}}
+.lg::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:1;
+  background:radial-gradient(120% 90% at 12% -20%,#ffffff66,transparent 46%),radial-gradient(80% 70% at 100% 130%,#ffffff26,transparent 55%),linear-gradient(180deg,#ffffff1a,transparent 40%,transparent 70%,#00000010)}
+.lg::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:3;
+  background:linear-gradient(160deg,#ffffffd0,#ffffff20 30%,#ffffff08 60%,#ffffff70);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.wbar{position:absolute;left:12px;right:12px;top:calc(max(var(--top),10px) + 6px);z-index:15;height:114px;border-radius:34px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .3s,transform .45s var(--sp),color .5s}
+.wbar.off{opacity:0;transform:translateY(-150%);pointer-events:none}
+.wbar:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wxi{display:grid;width:24px;height:24px}.wxi:empty{display:none}.wxg{width:24px;height:24px}
+.skydeg{font-size:24px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.skyw{display:flex;align-items:center;gap:6px;flex:none}
+.hstrip{position:absolute;left:20px;right:20px;bottom:7px;height:46px;z-index:2;pointer-events:none}
+.hstrip .bars{position:absolute;left:0;right:0;top:2px;height:22px}
+.rb{position:absolute;bottom:0;width:5px;margin-left:-2.5px;border-radius:2.5px 2.5px 1px 1px;height:calc(3px + var(--r)*19px);background:var(--rain);opacity:.95;transition:opacity .3s}
+.rb.z{height:3px;width:3px;margin-left:-1.5px;border-radius:50%;background:currentColor;opacity:.2}
+.rb.past:not(.z){opacity:.45}
+.hstrip .base{position:absolute;left:0;right:0;top:24px;height:1px;background:var(--tk)}
+.hstrip .gold{position:absolute;top:-1px;height:3px;border-radius:2px;background:var(--sunf)}
+.knob{position:absolute;top:24px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;z-index:2;translate:0 var(--ky,0px);box-shadow:0 0 0 .5px #0002,0 2px 6px #0003,0 0 0 4px #ffffff40,0 0 18px 4px #ffffff99;transition:scale .3s var(--sp)}
+.wbar.drag .knob{scale:1.3}
+.hlab{position:absolute;left:0;right:0;bottom:0;height:12px;font-size:11px;line-height:12px;font-weight:600;opacity:.75}
+.hlab span{position:absolute;translate:-50% 0;white-space:nowrap}
+.wcurve{position:absolute;left:0;right:0;top:0;width:100%;height:24px;overflow:visible}.wcurve .wf{fill:var(--accent);opacity:.2}.wcurve .wl{fill:none;stroke:var(--accent);stroke-width:1.6}
+.arrows{position:absolute;left:0;right:0;top:-2px;height:10px}.wa{position:absolute;width:10px;height:10px;margin-left:-5px;rotate:var(--d);opacity:.6}.wa svg{width:10px;height:10px;display:block}
+.dnav{display:inline-flex;align-items:center;margin-left:-7px;flex:none}
+.dnav button{position:relative;display:grid;place-items:center;width:26px;height:26px;border-radius:13px;color:inherit;padding:0;background:none}
+.dnav button::after{content:'';position:absolute;inset:-9px -4px}
+.dnav svg{width:12px;height:12px}.dnav button:disabled{opacity:.25}
+.dnav .dl{width:auto;display:block;font:inherit;font-weight:700;padding:0 3px;height:26px;line-height:26px;white-space:nowrap}
+.dl.sl{animation:dsl .3s var(--ez)}@keyframes dsl{from{opacity:0;transform:translateX(6px)}}
+.nowp{display:none;position:relative;height:26px;padding:0 12px;border-radius:13px;font:700 13px/26px var(--font-ui);color:inherit;background:#ffffff3d;box-shadow:inset 0 1px 0 #ffffff80,inset 0 0 0 .5px #ffffff4d}
+.nowp::before{content:'';position:absolute;inset:-9px}
+.nowp.on{display:inline-block}
+.wmsg{position:absolute;left:20px;right:12px;top:8px;height:50px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:10px;opacity:0;pointer-events:none;transform:translateY(-6px);transition:opacity .2s,transform .35s var(--ez)}
+.wmsg b{font:600 18px/1.2 var(--font-ui)}
+.wmsg button{min-height:42px;padding:0 18px;border-radius:21px;background:var(--btn);color:var(--btn-ink);font-weight:700;font-size:15px;flex:none}
+.saying .wmsg{opacity:1;transform:none;pointer-events:auto}.saying>.skyrow,.saying>.skysub,.saying>.brow{opacity:0;pointer-events:none}
+.dayrow{position:absolute;left:12px;right:12px;z-index:16;display:none;gap:4px;padding:7px;border-radius:28px;overflow-x:auto;scrollbar-width:none;background:var(--rowbg);color:var(--ink);--sunf:var(--gold,var(--accent));--rain:var(--accent);--glassfill:var(--selbg);-webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8)}
+.dayrow::-webkit-scrollbar{display:none}.dayrow::before,.dayrow::after{display:none}
+.dayrow.wind{--rain:var(--pri)}
+.dayrow.on{display:flex;animation:drow .32s var(--ez)}@keyframes drow{from{opacity:0;transform:translateY(-10px) scale(.97)}}
+.dch{position:relative;flex:none;min-width:60px;padding:8px 4px 7px;border-radius:21px;display:flex;flex-direction:column;align-items:center;gap:3px;color:inherit;background:none}
+.dch small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}
+.dch .dg{display:grid;height:22px;place-items:center}.dch .dg svg{width:21px;height:21px}
+.dch b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}.dch b i{font-style:normal;font-size:11px;color:var(--muted);margin-left:1px}
+.dch em{font-style:normal;font-size:12px;color:var(--muted)}
+.dch.sel{background:var(--selbg);box-shadow:0 3px 10px -4px #0003}.dch.sel small{color:var(--accent-ink)}
+.dch.cal input{position:absolute;inset:0;opacity:0;width:100%;height:100%}.dch.cal .dg svg{width:17px;height:17px}
+.wxlayer{position:absolute;left:0;top:0;pointer-events:none}
+.picking .wbar,.picking .dayrow{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.dl.sl,.dayrow.on{animation:none}}
