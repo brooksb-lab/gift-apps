@@ -13,7 +13,7 @@ const W = 396, H = 612, S = 3; // half letter in points; drawn at 3x for a sharp
 /* ---------- the app's light colors, whatever mode the phone is in ---------- */
 // Reads the custom properties of top-level :root rules (the dark ones sit inside @media), last one wins.
 function lightTokens(){
-  const want = ['--bg','--card','--ink','--muted','--line','--pri','--pri-tint','--accent','--accent-ink','--plus','--plus-ink','--font-display','--font-ui'];
+  const want = ['--bg','--card','--ink','--muted','--line','--pri','--pri-tint','--accent','--accent-ink','--btn','--btn-ink','--plus','--plus-ink','--font-display','--font-ui'];
   const out = {};
   for (const sh of Array.from(document.styleSheets)){
     let rules; try { rules = sh.cssRules; } catch(e){ continue; }
@@ -55,7 +55,7 @@ async function draw(o){
   const T = lightTokens(), col = (k, d) => T[k] || d;
   const ink = col('--ink', '#1D2B29'), muted = col('--muted', '#5E6A66'), line = col('--line', '#E3DDCF'), bg = col('--bg', '#F6F3EA'), card = col('--card', '#FBFAF6');
   const pri = col('--pri', '#0F4A45'), tint = col('--pri-tint', '#E6EDE4'), accent = col('--accent-ink', col('--accent', '#8E5212'));
-  const btn = col('--plus', pri), btnInk = col('--plus-ink', '#fff');
+  const btn = col('--btn', col('--plus', pri)), btnInk = col('--btn-ink', col('--plus-ink', '#fff'));
   const disp = col('--font-display', 'Georgia, serif'), ui = col('--font-ui', 'system-ui, sans-serif');
   try { await Promise.race([Promise.all(['600 30px ' + disp, '700 13px ' + ui, '500 13px ' + ui].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1500))]); } catch(e){}
   const icon = await loadImg(o.icon);
