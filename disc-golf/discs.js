@@ -59,5 +59,18 @@ window.DISCS = [
   {"b":"Prodigy","m":"D2","s":12,"g":5,"t":0,"f":3,"k":"driver","u":"prodigy-d2"},
   {"b":"Prodigy","m":"PA-3","s":3,"g":4,"t":0,"f":1,"k":"putter","u":"prodigy-pa-3"},
   {"b":"Prodigy","m":"M4","s":5,"g":5,"t":-1,"f":1,"k":"midrange","u":"prodigy-m4"},
-  {"b":"Infinite Discs","m":"Emperor","s":12,"g":5,"t":-1,"f":2,"k":"driver","u":"infinite-discs-emperor"}
+  {"b":"Infinite Discs","m":"Emperor","s":12,"g":5,"t":-1,"f":2,"k":"driver","u":"infinite-discs-emperor"},
+  {"b":"Infinite Discs","m":"Sphinx","s":9,"g":6,"t":-3,"f":1,"k":"fairway","u":"infinite-discs-sphinx"},
+  {"b":"Infinite Discs","m":"Alpaca","s":3,"g":3,"t":0,"f":1,"k":"putter","u":"infinite-discs-alpaca"},
+  {"b":"Innova","m":"Valkyrie","s":9,"g":4,"t":-2,"f":2,"k":"fairway","u":"innova-valkyrie"},
+  {"b":"Innova","m":"Monarch","s":10,"g":5,"t":-4,"f":1,"k":"driver","u":"innova-monarch"},
+  {"b":"Discraft","m":"Anax","s":10,"g":6,"t":0,"f":3,"k":"driver","u":"discraft-anax"},
+  {"b":"Discraft","m":"Athena","s":7,"g":5,"t":0,"f":2,"k":"fairway","u":"discraft-athena"},
+  {"b":"Discraft","m":"Scorch","s":11,"g":6,"t":-2,"f":2,"k":"driver","u":"discraft-scorch"},
+  {"b":"Discraft","m":"Venom","s":13,"g":5,"t":0,"f":4,"k":"driver","u":"discraft-venom"},
+  {"b":"Discraft","m":"Cicada","s":7,"g":6,"t":-2,"f":1,"k":"fairway","u":"discraft-cicada"},
+  {"b":"Axiom","m":"Pixel","s":2,"g":4,"t":0,"f":0.5,"k":"putter","u":"axiom-pixel"},
+  {"b":"Axiom","m":"Hex","s":5,"g":5,"t":-1,"f":1,"k":"midrange","u":"axiom-hex"},
+  {"b":"MVP","m":"Watt","s":2,"g":5,"t":-0.5,"f":0.5,"k":"putter","u":"mvp-watt"},
+  {"b":"Gateway","m":"Wizard","s":2,"g":3,"t":0,"f":2,"k":"putter","u":"gateway-wizard"}
 ];

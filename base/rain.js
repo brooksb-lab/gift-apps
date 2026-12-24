@@ -8,7 +8,7 @@
 const B = window.Base = window.Base || {};
 const esc = s => B.esc(s);
 
-// When in the day the plan is. Hours are local to the place, end not included.
+// When in the day the plan is, for a plan with no set time. Hours are local to the place, end not included.
 const WHEN = [
   ['early', 'Sunrise'], ['morning', 'Morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['late', 'Sunset'], ['day', 'Any time'],
 ];
@@ -19,6 +19,9 @@ function localHour(ms, tz){
   try { return +new Date(ms).toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: tz }) % 24; } catch(e){ return new Date(ms).getHours(); }
 }
 async function span(p){
+  // A set time (tee time or outing time, HH:MM) means about three hours from then.
+  const t = /^(\d{2}):(\d{2})$/.exec(p.time || '');
+  if (t){ const h = +t[1]; return [h, Math.min(24, h + 3)]; }
   let rise = 7, set = 18;
   const s = B.weather.sun(p.date, p.lat, p.lon);
   if (s){ const tz = B.weather.tz ? await B.weather.tz(p.lat, p.lon) : Intl.DateTimeFormat().resolvedOptions().timeZone; rise = localHour(s.rise, tz); set = localHour(s.set, tz); }
@@ -54,7 +57,7 @@ function warnFor(list, date){
 }
 const until = w => { if (!w || !w.to) return ''; const t = new Date(w.to); return ' until ' + t.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: t.getMinutes() ? '2-digit' : undefined }); };
 
-// One plan: { id, lat, lon, date, when, name }. Gives null when there's no forecast,
+// One plan: { id, lat, lon, date, time (HH:MM, optional), when (optional), name }. Gives null when there's no forecast,
 // else { level: 0 dry, 1 a chance, 2 likely; pop, from, to, storm }.
 async function check(p){
   if (!p || !isFinite(p.lat) || !isFinite(p.lon) || !p.date) return null;

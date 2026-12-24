@@ -30,7 +30,7 @@ async function load(){
   else { try { j = JSON.parse(localStorage.getItem('ml:launches')); } catch(e){} }
   const soon = Date.now() - 3 * 36e5;
   list = ((j && j.launches) || []).map(clean).filter(l => l && Date.parse(l.winEnd || l.net) > soon).sort((a, b) => a.net.localeCompare(b.net));
-  loaded = true;
+  loaded = true; loadedAt = Date.now();
   if (C && C.onLoad) C.onLoad();
 }
 const upcoming = () => list;
@@ -71,5 +71,8 @@ function spotBlock(){
   if (!xs.length) return '<div class="note" style="margin:0 0 8px">No Cape launches posted right now.</div>';
   return '<div class="mlabel">Next from the Cape</div><div class="list" style="margin-bottom:8px">'+xs.map(row).join('')+'</div>';
 }
+let loadedAt = 0;
+// Launch times move. The list refreshes on the site every 6 hours, so look again when she comes back to the app.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && loadedAt && Date.now() - loadedAt > 2 * 36e5) load(); });
 window.MLLaunch = { init(ctx){ C = ctx; load(); }, upcoming, onDay, inRange, row, bind, open, spotBlock, short, whenLine };
 })();

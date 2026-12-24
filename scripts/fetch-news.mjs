@@ -22,6 +22,8 @@ const SOURCES = {
     { name: 'WUSF', url: 'https://www.wusf.org/environment.rss', cat: 'florida', max: 5, keep: x => WILD.test(x.title + ' ' + x.sum) },
     { name: 'WGCU', url: 'https://www.wgcu.org/section/environment.rss', cat: 'florida', max: 5, days: 75, keep: x => WILD.test(x.title + ' ' + x.sum) },
     { name: 'Everglades National Park', url: 'https://www.nps.gov/feeds/getNewsRSS.htm?id=ever', cat: 'florida', max: 3, keep: x => /everglades/i.test(x.title) },
+    // Launches she can watch from the coast: Florida pads only, not Texas or California.
+    { name: 'Spaceflight Now', url: 'https://spaceflightnow.com/feed/', cat: 'space', max: 6, days: 30, keep: x => /canaveral|kennedy|cape|florida|space coast|falcon|starliner|artemis|new glenn|vulcan|atlas v|blue origin|ula\b/i.test(x.title + ' ' + x.sum) && !/starbase|boca chica|vandenberg|texas/i.test(x.title) },
     { name: 'PetaPixel', url: 'https://petapixel.com/feed/', cat: 'photo', max: 4, keep: x => WILD.test(x.title) },
     { name: 'Photography Life', url: 'https://photographylife.com/feed', cat: 'photo', max: 4, days: 60, keep: x => WILD.test(x.title + ' ' + x.sum) || /telephoto|teleconverter|[4-8]00mm/i.test(x.title) },
     { name: 'Fstoppers', url: 'https://fstoppers.com/rss.xml', cat: 'photo', max: 3, keep: x => WILD.test(x.title) },
@@ -65,7 +67,7 @@ async function grab(src){
   const body = await r.text(), xs = parse(body, src);
   if (!xs.length) throw new Error('no stories, answered ' + r.status + ' ' + (r.headers.get('content-type') || '') + ', ' + body.length + ' characters: ' + body.replace(/\s+/g, ' ').slice(0, 160));
   return xs.filter(x => x.title && x.url && x.at && fresh(x, src) && !/\/shorts\/|#shorts/i.test(x.url + x.title) && !GRIM.test(x.title) && !SALE.test(x.title) && (!src.keep || src.keep(x)))
-    .map(x => (APP === 'marsh-light' && FLORIDA.test(x.title + ' ' + x.sum) && x.cat !== 'photo' ? { ...x, cat: 'florida' } : x)).filter((x, i, xs) => !src.series || !src.series.test(x.title) || xs.findIndex(y => src.series.test(y.title)) === i).slice(0, src.max); // a series counts once
+    .map(x => (APP === 'marsh-light' && FLORIDA.test(x.title + ' ' + x.sum) && x.cat !== 'photo' && x.cat !== 'space' ? { ...x, cat: 'florida' } : x)).filter((x, i, xs) => !src.series || !src.series.test(x.title) || xs.findIndex(y => src.series.test(y.title)) === i).slice(0, src.max); // a series counts once
 }
 let live; // the list on the site now, read once and only if a source fails
 const kept = async src => { live ||= fetch(LIVE, { signal: AbortSignal.timeout(15000) }).then(r => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] })); return ((await live).items || []).filter(x => x.src === src.name && fresh(x, src)); };

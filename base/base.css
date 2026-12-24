@@ -324,6 +324,22 @@ body::after{content:'';position:fixed;left:0;right:0;top:0;height:calc(var(--top
 .nline .ns{display:none}
 .nline.nopic .ns{display:-webkit-box}
 .nline .nplay{left:6px;bottom:6px;width:26px;height:26px;padding:6px}
+.nbar{margin:6px 0 12px}
+.nsearch{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:16px;padding:0 14px;min-height:46px;color:var(--muted)}
+.nsearch svg{flex:none;width:19px;height:19px}
+.nsearch input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:17px;color:var(--ink);padding:12px 0;-webkit-appearance:none;appearance:none}
+.nsearch input::placeholder{color:var(--muted)}
+.nsearch:focus-within{box-shadow:0 0 0 2px var(--pri)}
+.nopts{display:flex;gap:10px;margin:-4px 0 14px}
+.npick{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;justify-content:center;background:var(--bg);border-radius:14px;padding:6px 30px 7px 14px;min-height:46px}
+.npick::after{content:'';position:absolute;right:14px;top:50%;width:7px;height:7px;margin-top:-6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.npick span{font-size:12px;font-weight:600;color:var(--muted);line-height:1.2}
+.npick select{border:0;outline:0;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--ink);padding:0;margin:0;width:100%;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+.ncount{font-size:13px;font-weight:600;color:var(--muted);margin:2px 0 -6px}
+.nsrchead{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:20px 0 4px}
+.nnone{text-align:center;padding:28px 0;color:var(--muted)}
+.nnone b{display:block;color:var(--ink);margin-bottom:12px}
+.nclear{min-height:44px;padding:0 18px;border-radius:999px;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px}
 
 /* kinds of saved place: picker, map pin and list marks */
 .gpin.kind.kind .dot{width:24px;height:24px;background:#fff;border:2.5px solid var(--mine)}
