@@ -50,7 +50,7 @@ const fmtTime = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number
 B.fmtTime = fmtTime;
 
 /* ---------- the page ---------- */
-// o: { app, kind, icon, place, area, date, time, note, lat, lon, query, w (B.weather.forDay), hour (one hour of B.weather.hours, or null), extra(w, hour) => line, facts: [[label, value]] }
+// o: { app, kind, icon, place, area, date, time, note, lat, lon, query, w (B.weather.forDay), hour (the nearest hour of B.weather.hours, or null), extra(w, hour) => [label, value] }
 async function draw(o){
   const T = lightTokens(), col = (k, d) => T[k] || d;
   const ink = col('--ink', '#1D2B29'), muted = col('--muted', '#5E6A66'), line = col('--line', '#E3DDCF'), bg = col('--bg', '#F6F3EA'), card = col('--card', '#FBFAF6');
@@ -93,7 +93,7 @@ async function draw(o){
   y += 24;
   const w = o.w || {}, fc = w.fc, hr = o.hour;
   const rows = [];
-  if (hr) rows.push(['At ' + fmtTime(String(hr.h).padStart(2, '0') + ':00'), hr.t + '°, ' + hr.label.toLowerCase() + ', wind ' + hr.wind + ' mph' + (hr.dir != null ? ' ' + B.weather.compass(hr.dir) : '') + (hr.pop != null ? ', rain ' + hr.pop + '%' : '')]);
+  if (hr) rows.push(['At ' + fmtTime(o.time).replace(':00', ''), hr.t + '°' + (fc && hr.label === fc.label ? '' : ', ' + hr.label.toLowerCase()) + ', wind ' + hr.wind + ' mph' + (hr.dir != null ? ' ' + B.weather.compass(hr.dir) : '') + (hr.pop != null ? ', rain ' + hr.pop + '%' : '')]);
   if (fc){ rows.push(['Rain', (fc.pop == null ? '?' : fc.pop) + '%']); rows.push(['Wind', fc.wind + ' mph' + (fc.dir != null ? ' ' + B.weather.compass(fc.dir) : '') + (fc.gust > fc.wind + 5 ? ', gusts ' + fc.gust : '')]); }
   if (w.sun) rows.push(['Sun', 'Up ' + w.sun.rise + ', down ' + w.sun.set]);
   const ex = o.extra ? o.extra(w, hr) : ''; if (ex) rows.push(ex);
@@ -184,7 +184,7 @@ B.share = {
       let w = o.w, hour = null;
       try {
         if (!w && o.lat != null) w = await B.weather.forDay(o.lat, o.lon, o.date);
-        if (o.time && o.lat != null){ const hs = await B.weather.hours(o.lat, o.lon, o.date); const h = +o.time.slice(0, 2); hour = hs ? hs.find(x => x.h === h) || null : null; }
+        if (o.time && o.lat != null){ const hs = await B.weather.hours(o.lat, o.lon, o.date); const h = Math.min(23, +o.time.slice(0, 2) + (+o.time.slice(3, 5) >= 30 ? 1 : 0)); hour = hs ? hs.find(x => x.h === h) || null : null; }
       } catch(e){}
       // If the icon can't be used (a canvas that drew it can't be saved), draw the page without it.
       const { jpg, links } = await draw({ ...o, w: w || {}, hour }).catch(() => draw({ ...o, w: w || {}, hour, icon: null }));
