@@ -127,3 +127,10 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Setup never resets anything. The backup page only turns backup on when tapped.
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
+
+## Share plan (Dec 24)
+Brooks asked for this: parents send friends a plan, a Google Maps location plus a light, clear PDF, through the share sheet into iMessage. Friend access may come later.
+- An outing card has a Share plan row (in `openPlan()`). One tap opens the share sheet with a one-page PDF and a message: the day, time and place, then a Google Maps link.
+- The PDF is made in `../base/share.js` while the card is open (iOS opens the share sheet only straight from a tap). It is drawn on a canvas in the app's light colors and fonts, read from the top-level `:root` rules of `theme.css`, so it follows any new palette and stays light in dark mode. Half-letter page: icon and app name, day and time, place, note, weather card (forecast, the planned hour, sun, plus an app line), Open the map and Directions buttons that are real links in the PDF.
+- Plans have an optional `time` (`time`, HH:MM). Old plans without it still work.
+- With no file sharing (some desktop browsers), the PDF downloads and the message is copied.
