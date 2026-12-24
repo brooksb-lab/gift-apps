@@ -31,7 +31,7 @@ async function context(snap, history){
   const onCard = snap.sheet ? all().find(c => snap.title && (snap.title.includes(c.name) || (c.short && snap.title.includes(c.short)))) : null;
   const L = [];
   L.push('Now: ' + U.nowLine());
-  L.push('Screen: ' + (snap.sheet ? 'a card titled "' + snap.title + '"' + (snap.sub ? ' (' + snap.sub + ')' : '') + ' over the ' + snap.tabName + ' tab' : 'the ' + snap.tabName + ' tab') + (onCard ? ' (course id ' + onCard.id + ')' : ''));
+  L.push('Screen: ' + (snap.sheet ? 'a card titled "' + snap.title + '"' + (snap.sub ? ' (' + snap.sub + ')' : '') + (snap.recent ? ', which they just closed, on' : ' over') + ' the ' + snap.tabName + ' tab' : 'the ' + snap.tabName + ' tab') + (onCard ? ' (course id ' + onCard.id + ')' : ''));
   if (snap.text) L.push('Text on that card: ' + snap.text.slice(0, 700));
   const wx = await U.weather(HOME.lat, HOME.lon, 4);
   L.push('\nWeather near home (Lake Worth):\n' + wx + await calmest(HOME.lat, HOME.lon, B.today()));
