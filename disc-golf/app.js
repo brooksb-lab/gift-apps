@@ -109,13 +109,16 @@ async function loadEvents(){
   } catch(e){}
   // His PDGA profile: rating, membership and the events he has signed up for there.
   try {
-    const r = await fetch('player.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const r = await fetch('player.json', { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     if (j && +j.rating > 0){ player = { rating: +j.rating, ratingDate: String(j.ratingDate || ''), memberUntil: String(j.memberUntil || ''), events: +j.events || null, wins: +j.wins || null,
       upcoming: new Set((Array.isArray(j.upcoming) ? j.upcoming : []).map(x => String(x && x.id || '')).filter(Boolean)) }; pdgaNum = pdgaNum || String(j.player || ''); }
-    if (B.tabs.current() === 'career') renderCareer();
-    if (B.tabs.current() === 'cal') renderCal();
   } catch(e){}
+  // PDGA doesn't always let the deploy read his profile page. Then the rating from his newest result stands in.
+  if (!player && results.length){ const x = results.slice().sort((a, b) => b.start.localeCompare(a.start)).find(r => +r.rating > 0);
+    if (x) player = { rating: +x.rating, ratingDate: x.start, memberUntil: '', events: null, wins: null, upcoming: new Set(), fromResult: true }; }
+  if (B.tabs.current() === 'career') renderCareer();
+  if (B.tabs.current() === 'cal') renderCal();
 }
 // Send to Tesla: the iPhone share sheet with the course name and a map link.
 // The Tesla app shows up in that list and sends it to the car's navigation.
@@ -976,7 +979,7 @@ function renderCareer(){
       '<button class="row tour" '+(t.doc ? 'data-tr="'+esc(t.doc)+'"' : 'data-url="'+esc(t.url || '')+'"')+'><span class="plc'+(t.place && t.place <= 3 ? ' p'+t.place : '')+'">'+(t.place ? ord(t.place) : '–')+'</span>'+
       '<span class="tx"><span class="t">'+esc(t.name)+'</span><br><span class="s">'+[t.field ? 'of '+t.field : '', t.div, t.score, t.rating ? 'rated '+t.rating : ''].filter(Boolean).map(esc).join(' · ')+'</span></span><span class="dt">'+fmtDay(t.date)+'</span></button>').join('')+'</div>'
       : '<div class="empty">Tap <b>I\'m playing</b> on a tournament. After it, results under your PDGA number come in on their own, or log them by hand.</div>')+
-      (player ? '<div class="note">PDGA rating '+player.rating+(player.ratingDate ? ' as of '+fmtDay(player.ratingDate) : '')+(player.memberUntil ? '. Member through '+fmtDay(player.memberUntil) : '')+'. Checked on PDGA every few hours.</div>' : '')+
+      (player ? '<div class="note">PDGA rating '+player.rating+(player.ratingDate ? (player.fromResult ? ' at your last tournament, ' : ' as of ')+fmtDay(player.ratingDate) : '')+(player.memberUntil ? '. Member through '+fmtDay(player.memberUntil) : '')+'. Checked on PDGA every 6 hours.</div>' : '')+
       '<div class="acts"><button class="btn" id="findev">Find a tournament</button>'+(pdgaNum ? '<a class="btn" href="https://www.pdga.com/player/'+esc(pdgaNum)+'" target="_blank" rel="noopener">PDGA profile</a>' : '')+'</div></div>'+
     '<div class="sec"><h3>Badges <span class="cnt">'+got.size+' of '+BADGES.length+'</span></h3><div class="badges">'+BADGES.map(b => { const [c, g] = b[4](s), on = got.has(b[0]);
       return '<button class="badge'+(on ? ' on' : '')+'" data-b="'+b[0]+'"><span class="medal'+(on ? ' on' : '')+'">'+icon(b[3])+'</span><b>'+esc(b[1])+'</b>'+(on ? '<small>Earned</small>' : '<small>'+Math.min(c, g)+' / '+g+'</small><i style="width:'+Math.round(Math.min(c, g) / g * 100)+'%"></i>')+'</button>'; }).join('')+'</div></div>'+
