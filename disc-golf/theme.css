@@ -268,7 +268,6 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
 #chrome::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(var(--foot) + 8px);background:linear-gradient(transparent,var(--bg) 60%);pointer-events:none;z-index:14;opacity:0;transition:opacity .25s}
 .paged #chrome::after{opacity:1}.sheeton #chrome::after{opacity:1;z-index:22;background:linear-gradient(transparent,var(--sheet) 60%)}
 /* Google's logo and credits ride above the floating bar, in plain view. */
-.gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--foot) + 4px)!important}
 
 /* ==================== native look (Dec 20, v31): daylight paper, glass, one disc-orange accent. Light and dark follow the phone. ==================== */
 :root{color-scheme:light dark;
@@ -328,3 +327,9 @@ body{background:var(--bg)}
 :root .pick .bar{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 10px 26px -12px #0005}
 .splash{background:#0A1832}
 .hwm{top:76%;width:min(62%,250px)}
+
+/* ---------- satellite header and nearby cards ---------- */
+.hero.fair{height:210px}
+.ncard .hero{height:58px;border-radius:0}.ncard .hero path.line,.ncard .dsc{animation:none}.ncard .dsc{display:none}
+.ncard b{font:700 18px/1.15 var(--font-display)}
+.hero .favbtn{z-index:3}

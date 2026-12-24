@@ -144,7 +144,7 @@ const inReach = c => range >= 120 || c.drive <= range;
 let range = 30, shown = '';
 let windOn = B.lget('dg:wind') !== '0';
 const onMap = () => B.tabs.current() === 'mapview' && !B.sheet.isOpen() && !document.querySelector('.game.on,#intro,.splash');
-const mapPad = () => ({ top: $('#board').offsetTop + 124, bottom: $('#dock').offsetHeight + 44 });
+const mapPad = () => ({ top: $('#board').offsetTop + 124, bottom: $('#dock').offsetHeight + 128 });
 const MAP_STYLE = [
   { elementType:'geometry', stylers:[{ color:'#EBE8E0' }] },
   { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3E4DB' }] },
@@ -179,7 +179,7 @@ const MAP_DARK = [
 ];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14223A', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .driving #drive, .mapfoot .right>*', bg: '#C2D6E2',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14223A', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, #nearby, .mapfoot .left>*, .driving #drive, .mapfoot .right>*', bg: '#C2D6E2',
       onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
     ruler(DGB.range(), true);
     B.wx.wind(gm, { on: () => windOn, hour: DGB.hour, active: onMap, ink: () => satOn || B.dark() ? '241,236,228' : '24,35,58' });
@@ -214,7 +214,14 @@ function renderPins(){
   if (evOnMap) events.filter(e => e.lat && e.drive <= 180).forEach(e => items.push({ id: 'ev:'+e.id, lat: e.lat + 0.004, lon: e.lon + 0.004,
     label: fmtDay(e.start).replace(/^\w+, /, '')+' · '+(e.name.length > 22 ? e.name.slice(0, 21)+'…' : e.name), cls: 'event', rank: 3, z: 4 }));
   gm.setPins(items, selId);
+  drawNear();
 }
+// The closest courses, as cards along the bottom of the map. Follows the drive time and the favorites filter.
+const drawNear = B.nearby($('#nearby'), {
+  list: () => allCourses().filter(c => favOnly ? isFav(c) : inReach(c)).sort((a, b) => a.drive - b.drive).slice(0, 10).map(c => ({ id: c.id, name: c.short || c.name,
+    sub: (c.holes ? c.holes + ' holes · ' : '') + c.drive + ' min' + (isFav(c) ? ' · <em>favorite</em>' : ''), thumb: fairway(c).replace('xMidYMid', 'xMaxYMid') })),
+  open: id => openCourse(id, true)
+});
 DGB.onRange(v => ruler(v));
 $('#playgame').innerHTML = ICO.Play; $('#mapopts').innerHTML = ICO.Layers; $('#listbtn').innerHTML = ICO.List + '<span>List</span>';
 // Tab icons: outlines that fill in when the tab is on.
@@ -328,7 +335,7 @@ function openCourse(id, fly){
     '<button class="tip" style="display:block;width:100%;text-align:left" data-ev="'+esc(e.id)+'"><b>Tournament</b> '+evRange(e)+'<br>'+esc(e.name)+'</button>').join('');
   const long = (c.layouts || []).reduce((m, l) => Math.max(m, l.ft), 0);
   B.sheet.open(
-    fairway(c).replace(/<\/div>$/, '<button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite" aria-pressed="'+isFav(c)+'">'+ICO.Star+'</button></div>')+
+    fairway(c).replace(/<\/div>$/, '<i class="satdot"></i><button class="satgo" id="satgo">'+ICO.Layers+'Full map</button><button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite" aria-pressed="'+isFav(c)+'">'+ICO.Star+'</button></div>')+
     '<div class="shead"><h2>'+esc(c.name)+'</h2><div class="meta">'+(c.city ? esc(c.city)+', ' : '')+(c.mine ? 'about ' : '')+driveText(c.drive)+' drive</div>'+X+'</div>'+
     '<div class="stat"><div><b data-count="'+(c.holes || 0)+'">'+(c.holes || '?')+'</b><small>holes</small></div>'+
       (long ? '<div><b data-count="'+long+'">'+long.toLocaleString('en-US')+'</b><small>feet, longest tees</small></div>' : '<div><b>'+played+'</b><small>rounds played</small></div>')+
@@ -343,6 +350,8 @@ function openCourse(id, fly){
     '<div class="rows">'+rowb('planbtn', 'Plan', 'Plan a round', 'Pick a day, see the wind')+rowb('carbtn', 'Car', 'Send to Tesla')+(c.mine ? rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn') : '')+'</div>'+
     '<div class="acts dk"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a><button class="btn pri" id="playbtn">Keep score</button></div>',
     b => {
+      B.satellite(b.querySelector('.hero') || $('#sheethead .hero'), { key: CFG.mapsKey, lat: c.lat, lon: c.lon });
+      b.querySelector('#satgo').onclick = () => { B.sheet.close(); satOn = true; mapFlags(); if (gm){ gm.setSatellite(true); gm.setCenter(c.lat, c.lon, 16); } };
       windSlot(c.lat, c.lon, TODAY, 'cwx');
       b.querySelectorAll('[data-stop]').forEach(x => x.onclick = () => openStop(x.dataset.stop, true));
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); const f = b.querySelector('#favbtn'); f.classList.toggle('on', isFav(c)); f.setAttribute('aria-pressed', isFav(c)); };
@@ -1099,10 +1108,11 @@ function openDiscForm(id){
       if (store.put('discs', id, rec)) B.saved(btn, () => { B.sheet.close(); if (!id) bagView = 'bag'; B.tabs.go('bag'); if (!id) toast(rec.name+' is in the bag'); }); } });
 }
 
+B.titleBar();
 B.tabs.init();
 $('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
-B.tabs.onSwitch = id => { quitPick(); DGB.hide(id !== 'mapview'); DGB.drive(false); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
+B.tabs.onSwitch = id => { quitPick(); B.titleFor(id); DGB.hide(id !== 'mapview'); DGB.drive(false); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
 store.onChange(() => { loadFromStore(); paintLive(); const t = B.tabs.current(); if (t === 'career') renderCareer(); if (t === 'cal') renderCal(); });
 loadFromStore();
 paintLive();
