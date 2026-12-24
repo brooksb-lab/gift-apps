@@ -61,8 +61,9 @@ Tabs: Courses, Events, +, Career, Bag.
   - No usable feed on Dec 20: Ultiworld Disc Golf (blocks automated readers), UDisc, Discraft, Latitude 64, Disc Golf United.
 - **Career:** level and XP, stats, 18 badges, tournament results found by his PDGA number or logged by hand, best per course, record against friends. Cloud button opens Backup.
 - **Bag:** discs by type, flight numbers and drawn flight paths, in the bag or on the shelf, Lost it, Infinite Discs links.
+  - Infinite Discs (Dec 24): every bag row has a cart button straight to the disc's page; the disc sheet says which page it opens. `shopFor()` in `app.js` matches brand and mold loosely (case, spaces, short brand names like Lat 64, a plastic typed into the name). Not in `discs.js`: the brand's page on Infinite Discs if it's in `BRAND_PAGE` (each checked), else a web search of the store. Infinite Discs has no search page a link can open, and a plastic page that doesn't exist for that mold is a 404, so links go to the mold page and the sheet names his plastic to pick there. No affiliate tag.
 - **Tee Off** game with putting practice, from Play on the map.
-- Daily refresh about 5 am Florida time: tournaments, his results and news.
+- Refresh every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time): tournaments, his results, his PDGA rating and news. The app looks again when he comes back after 2 hours.
 
 Tested Dec 20 in Safari's engine at 375 px: a full round with a friend from + to Finish, the way back to an open round, course search, every tab, offline restart, reduced motion, the live map and events.
 
@@ -110,7 +111,8 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 `data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `splash.js` opening animation, `board.js` scoreboard, ruler, icons and flying disc, `../base/dock.js` and `../base/dock.css` the bar, cards and forms (shared with Marsh Light), `tee.js` Tee Off, `game.js` putting, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `dg:`, cache prefix `disc-golf-`. Collections: `favs`, `courses`, `rounds`, `discs`.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
-- `events.json`, `results.json` and `news.json` are made by the deploy and never committed.
+- `events.json`, `results.json`, `player.json` and `news.json` are made by the deploy and never committed.
+- One tournament, one row: a PDGA result and his own logged result for the same event (same id, or same day and mostly the same name) merge in Career, PDGA's numbers first. Signed up on PDGA counts as I'm playing.
 
 ## Review and plan docs
 - Review, Dec 17, both apps, 24 bugs and a change list: https://claude.ai/artifact/PjmSRsGWmJEwCnKDwvX3C4. It is a Claude Doc, private to Brooks; read it with the Claude Docs connector. Most of it is done. What's left is above, and its schedule is out of date.
@@ -131,3 +133,19 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 
 ## AI console (Dec 24)
 Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
+
+## Share plan (Dec 24)
+Brooks asked for this: parents send friends a plan, a Google Maps location plus a light, clear PDF, through the share sheet into iMessage. Friend access may come later.
+- A round card (upcoming, not yet scored) has a Share plan row (in `openRound()`). One tap opens the share sheet with a one-page PDF and a message: the day, time and place, then a Google Maps link.
+- The PDF is made in `../base/share.js` while the card is open (iOS opens the share sheet only straight from a tap). It is drawn on a canvas in the app's light colors and fonts, read from the top-level `:root` rules of `theme.css`, so it follows any new palette and stays light in dark mode. Half-letter page: icon and app name, day and time, place, note, weather card (forecast, the planned hour, sun, plus an app line), Open the map and Directions buttons that are real links in the PDF.
+- Plans have an optional `tee time` (`time`, HH:MM). Old plans without it still work.
+- With no file sharing (some desktop browsers), the PDF downloads and the message is copied.
+
+## Dec 17 ideas (built Dec 24, PR "Dec 17 ideas")
+- **MA60 filter:** the MA60 button at the end of the drive-time row on Tournaments shows only events with someone signed up in MA60 (PDGA amateur 60+). `scripts/fetch-divisions.mjs` reads PDGA event pages in each deploy (10 s apart, at most 15 a run, events within 3 hours, soon ones re-read daily, later ones weekly) and writes `divisions.json`, never committed. PDGA only lists a division once someone registers, so the filter says "signed up", not "offered". The event card lists every division signed up so far.
+- **Wet courses:** rain in the last 48 hours at every course, one Open-Meteo request (kept 3 hours in `dg:wetwx`). About 1 inch reads "Likely soggy", 0.4 "May be wet". Dad's own "Floods or stays muddy" mark (`dg:muddy`, on this phone only) halves those. Shown on the course card and in the list.
+- **Home courses first:** the Keep score picker puts the course he's standing on first, then his starred courses, then distance. Events at a starred course say "Your course".
+- **Group scoring:** up to 6 on a card (`MAXP`), friends he's played with as one-tap chips, "+ Add a player" mid-round (they start on that hole and only owe holes from there), "leads" on the card, winner toast and ties (T2) at the end, standings and "Share the scores" on the round.
+- **Rain alert:** `../base/rain.js`. For rounds and tournaments he's playing, the window is three hours from the tee time, or daylight with no time. When rain is likely in that window within 7 days, a pill shows on the map and a line on the round; new rain also gets a toast. No push: it looks on open, on return and every 30 minutes. Seen and hidden alerts are in `dg:rain`.
+- **Weather Service warnings:** for plans up to 3 days out, the rain alert also checks the National Weather Service's active alerts at the spot (api.weather.gov, free, no key, US only, kept 15 minutes in `nws:`). Flood, storm, wind, fog, tropical and rip current warnings make the pill and a "Weather warning" line, with the warning's name and end time only.
+- Styles for all of this are in `../base/extras.css`.

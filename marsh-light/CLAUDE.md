@@ -51,7 +51,7 @@ Tabs: Map, Birds, +, Calendar, Goals.
 - **Spot card:** a painted sky that follows the real time of day, best months, photo tip, today's weather and rain chance, NOAA tides at 15 coastal spots, recent eBird reports with photos, iNaturalist sightings nearby, her own sightings, directions, Plan an outing, Set photo goals.
 - **Add a place:** name search, "I'm here now" or drop a pin. Kinds: wildlife spot, point in the wild, nest, sea turtles, launch viewing, trains, restaurant, something else (anything interesting in Florida).
 - **Birds tab:** Identify a bird, log a bird, an animal or something else with "I got the photo" (saves that hour's weather), life list with photos, arriving and leaving birds by month.
-- **Field news:** a photo strip on the Birds tab, See all opens the feed with Florida, Birds and Photography filters. Up to 40 stories, mostly from the last 45 days. This week's Florida story leads. Headlines stay readable offline; pictures need signal.
+- **Field news:** a photo strip on the Birds tab, See all opens the feed: search, Florida, Birds, Launches and Photography filters, a source picker and sort. Up to 40 stories, mostly from the last 45 days. This week's Florida story leads. Headlines stay readable offline; pictures need signal.
   - Florida: WLRN, WUSF and WGCU public radio environment desks (wildlife stories only), Everglades National Park.
   - Birds: Audubon (national and Florida, not other states), BirdWatching, American Birding Association (has the weekly Rare Bird Alert).
   - Photography: PetaPixel, Photography Life, Fstoppers, DPReview (wildlife and long lens stories only).
@@ -60,7 +60,7 @@ Tabs: Map, Birds, +, Calendar, Goals.
 - **Goals** (`goals.js`): four seasons with 12 targets each, three weekly challenges, trip lists, 32 badges. The cloud button there opens Backup: private code, file export and import, build version.
 - **Calendar:** first light and golden hour card, outings, festivals through May 2027, 16-day forecast, Cape launches.
 - **Golden Hour** game, from Play on the map.
-- Daily refresh about 5 am Florida time: eBird, launches and news.
+- Refresh every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time): eBird, launches and news. Launches load again when she comes back after 2 hours.
 
 Old sightings have no `kind` or `shot` and must keep working: no `kind` means bird, no `shot` means no photo.
 
@@ -132,3 +132,16 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 
 ## AI console (Dec 24)
 Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.
+
+## Share plan (Dec 24)
+Brooks asked for this: parents send friends a plan, a Google Maps location plus a light, clear PDF, through the share sheet into iMessage. Friend access may come later.
+- An outing card has a Share plan row (in `openPlan()`). One tap opens the share sheet with a one-page PDF and a message: the day, time and place, then a Google Maps link.
+- The PDF is made in `../base/share.js` while the card is open (iOS opens the share sheet only straight from a tap). It is drawn on a canvas in the app's light colors and fonts, read from the top-level `:root` rules of `theme.css`, so it follows any new palette and stays light in dark mode. Half-letter page: icon and app name, day and time, place, note, weather card (forecast, the planned hour, sun, plus an app line), Open the map and Directions buttons that are real links in the PDF.
+- Plans have an optional `time` (`time`, HH:MM). Old plans without it still work.
+- With no file sharing (some desktop browsers), the PDF downloads and the message is copied.
+
+## Dec 17 ideas (built Dec 24, PR "Dec 17 ideas")
+- **Nest log:** `nests.js`. On her own nests (kind `nest`), "Log a visit" saves the day, the stage (building, eggs or sitting, chicks, big young, fledged, empty), how many and a note. Visits live on the place record as `visits`, so backup and Send to Brooks carry them with no new collection. The card works out when to go back from typical incubation and fledging times per bird (osprey, eagle, owls, hawks, stork, herons), says it's a rough guess when the bird isn't set, and offers "Plan the next visit". The latest visit sets the place's Active or Empty.
+- **Rain alert:** `../base/rain.js`. The window is three hours from the outing's time, or daylight with no time. When rain or storms are likely in that window within 7 days, a pill shows on the map and a line on the outing; new rain also gets a toast. No push: it looks on open, on return and every 30 minutes. Seen and hidden alerts are in `ml:rain`.
+- **Weather Service warnings:** for outings up to 3 days out, the rain alert also checks the National Weather Service's active alerts at the spot (api.weather.gov, free, no key, US only, kept 15 minutes in `nws:`). Flood, storm, wind, fog, tropical and rip current warnings make the pill and a "Weather warning" line, with the warning's name and end time only.
+- Styles are in `../base/extras.css`.

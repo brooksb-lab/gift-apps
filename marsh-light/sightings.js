@@ -75,9 +75,8 @@ const strip = cards => '<div class="strip">' + cards.join('') + '</div>';
 /* ---------- news ---------- */
 const newsStrip = () => B.news && B.news.all().length ? '<div class="sec"><h3>Field news<button class="nmore" id="nall">See all</button></h3>' + strip(B.news.mix(8).map(x => B.news.card(x, 'tile'))) + '</div>' : '';
 function openNews(cat){
-  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Field news</h2><div class="meta">Birds, wild Florida and photography</div></div>' + B.X + '</div><div id="nfeed"></div>', b => {
-    const el = b.querySelector('#nfeed'), show = c => { el.innerHTML = B.news.feed(c); B.news.wire(el, show); };
-    show(cat);
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Field news</h2><div class="meta">Birds, wild Florida, launches and photography</div></div>' + B.X + '</div><div id="nfeed"></div>', b => {
+    B.news.view(b.querySelector('#nfeed'), { state: { cat } });
   });
 }
 
