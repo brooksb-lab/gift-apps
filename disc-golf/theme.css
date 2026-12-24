@@ -204,7 +204,7 @@ h1,h2,h3,.sec h3{font-family:var(--font-display);font-weight:800;letter-spacing:
 /* events */
 .reach{display:flex;gap:8px;overflow-x:auto;margin:0 calc(var(--in)*-1) 8px;padding:2px var(--in) 6px;scrollbar-width:none}.reach::-webkit-scrollbar{display:none}
 .reach button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border-radius:14px;background:var(--sel);font-weight:700;font-size:16px;transition:background .3s,color .3s}.reach small{font-size:14px;color:var(--muted)}
-.reach button.on{background:var(--night);color:#fff}.reach button.on small{color:var(--band)}
+.reach button.on{background:var(--night);color:#fff}.reach button.on small{color:inherit;opacity:.8}
 .grp.mhead{font:800 28px/1 var(--font-display);margin:26px 0 10px}
 .evcard{display:flex;gap:14px;width:100%;text-align:left;padding:14px 0;border-top:2px solid var(--ink);align-items:flex-start;transition:background .2s}.evcard:active{background:var(--sel)}
 .dtile{flex:none;width:58px;text-align:left;line-height:1}.dtile b{display:block;font:800 46px/.85 var(--font-display)}.dtile span,.dtile i{font-style:normal;font-weight:700;font-size:14px;color:var(--accent-ink)}.dtile span{margin-right:4px}
