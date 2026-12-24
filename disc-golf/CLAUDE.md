@@ -36,7 +36,7 @@ Choices Claude made, open to change:
 - Career levels, titles, XP and the 18 badges.
 - Tee Off, nine holes with his own discs' flight numbers in live wind. Brooks left Dad's game open ("should be something idk what").
 
-## Motion mockup build (Dec 24, v37, v38). This overrides older notes below
+## Motion mockup build (Dec 24, v37 to v39). This overrides older notes below
 Brooks approved the motion mockup and said to build it.
 - Palette Altgeld: Illini blue, brick and cream. Light and dark follow the phone. Opening: the throw, the drop into the chains, then the disc comes at the screen, drawn at 12 a second.
 - The bar on the map is `base/wx.js` and `base/wx.css`, shared: 5 AM to 9 PM, drag for any hour, arrows for the day before or after, tap the day name for a strip of days (7 back, 15 ahead), Now to come back. Data is Open-Meteo, kept an hour under `dg:wx`. The second line never wraps. The Chains board adds flip digits for wind, a compass and an arrow for each two hours. Tap it at the current time for the calmest hours. Moving wind on the map can be turned off under map options (`dg:wind`).

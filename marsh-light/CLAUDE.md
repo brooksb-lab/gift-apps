@@ -31,7 +31,7 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 
 Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
 
-## Motion mockup build (Dec 24, v33). This overrides older notes below
+## Motion mockup build (Dec 24, v33, v34). This overrides older notes below
 Brooks approved the motion mockup and said to build it.
 - Palette: eggplant (`--pri`) and lagoon (`--accent`), gold only for golden hour. Light and dark follow the phone. Opening: the heron drinks and a flock crosses, drawn at 12 a second.
 - The bar on the map is `base/wx.js` and `base/wx.css`, shared: 5 AM to 9 PM, drag for any hour, arrows for the day before or after, tap the day name for a strip of days (7 back, 15 ahead), Now to come back. Data is Open-Meteo, kept an hour under `ml:wx`. The second line never wraps. The sky color follows the day's real sun (`sky.js`). Rain on the map is a grid of 42 forecast points for that day, weighed by its odds (`ml:wx:g:<date>`, kept two hours). Turn it off under map options (`ml:rain`).

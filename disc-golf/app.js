@@ -1121,7 +1121,7 @@ const IA = B.intro.ART;
 function runSetup(){
   const near = COURSES.slice().sort((a, b) => a.drive - b.drive).slice(0, 8);
   B.intro.setup({ ns: 'dg', onDone: how => { if (how === 'tour') startTour(); }, pages: [
-    { art: '<img src="icons/icon.svg" alt="">', title: 'Welcome to Chains', text: 'Made for you by Brooks. Courses near home, the wind before you go, your scorecard and your bag.', pri: { t: 'Get started' } },
+    { art: '<img src="icons/icon-512.png" alt="">', title: 'Welcome to Chains', text: 'Made for you by Brooks. Courses near home, the wind before you go, your scorecard and your bag.', pri: { t: 'Get started' } },
     { art: IA.star, tall: true, title: 'Your courses', text: 'Star the ones you play. They come first in the list and when you start a round.',
       body: '<div class="ichips">'+near.map(c => '<button class="chip'+(isFav(c) ? ' on' : '')+'" data-c="'+esc(c.id)+'" aria-pressed="'+isFav(c)+'">'+esc(c.short || c.name)+'<small>'+c.drive+' min</small></button>').join('')+'</div>',
       mount: el => el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = near.find(x => x.id === b.dataset.c);

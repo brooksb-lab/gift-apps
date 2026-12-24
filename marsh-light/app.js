@@ -494,7 +494,7 @@ function openData(){
 const IA = B.intro.ART;
 function runSetup(){
   B.intro.setup({ ns: 'ml', onDone: how => { if (how === 'tour') startTour(); }, pages: [
-    { art: '<img src="icons/icon.svg" alt="">', title: 'Welcome to Marsh Light', text: 'Made for you by Brooks. Where the birds are, when the light is good, and a home for everything you see.', pri: { t: 'Get started' } },
+    { art: '<img src="icons/icon-512.png" alt="">', title: 'Welcome to Marsh Light', text: 'Made for you by Brooks. Where the birds are, when the light is good, and a home for everything you see.', pri: { t: 'Get started' } },
     { art: IA.here, title: 'Use where you are', text: 'When you add a place or a sighting out in the field, Marsh Light can fill in where you\'re standing. Your iPhone asks once. It stays on this phone.',
       pri: { t: 'Allow location', run: api => B.intro.askLocation(api, 'Thanks. Location is on.', 'No problem. You can always type a place instead.') }, sec: { t: 'Not now' } },
     B.intro.backupPage(cloud, IA.cloud),
