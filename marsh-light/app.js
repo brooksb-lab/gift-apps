@@ -6,7 +6,7 @@ const CFG = window.APP_CONFIG || {}, ICO = window.MLS.IC;
 const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
 B.watchDay(() => ymd(new Date()));
 
-const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings', 'goals'] });
+const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings', 'goals', 'gear'] });
 const cloud = B.cloud.setup(store, { app: 'marsh-light', ns: 'ml' });
 let places = [], plans = [];
 let seasonOn = false, selId = null, picking = false, gm = null, satOn = false;
@@ -105,7 +105,7 @@ const onMap = () => B.tabs.current() === 'mapview' && !B.sheet.isOpen() && !docu
 
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 9, smooth: true, pad: () => ({ top: $('#skyb').offsetTop + 124, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb, #dock, .mapfoot .right>*', bg: '#B7DAD7',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 9, smooth: true, pad: () => ({ top: $('#skyb').offsetTop + 124, bottom: $('#dock').offsetHeight + 124 }), avoid: '#skyb, #dock, #nearby, .mapfoot .right>*', bg: '#B7DAD7',
       onTap: id => openSpot(id, false) });
     goView('home');
     renderPins();
@@ -134,6 +134,27 @@ function renderPins(){
   }));
   items.unshift({ id:'__home', lat: HOME.lat, lon: HOME.lon, label:'Home', cls:'home', static:true, z:0 });
   gm.setPins(items, selId);
+  drawNear();
+}
+// The closest places to home, as cards along the bottom of the map. Follows the month filter on the map.
+const shotOf = s => { const i = !s.mine && SHOTS[s.id] && window.MLSight ? MLSight.infoOf(SHOTS[s.id]) : null; return i && i.photo ? i : null; };
+const drawNear = B.nearby($('#nearby'), {
+  list: () => allSpots().filter(s => s.region !== 'us' && (!seasonOn || s.mine || inSeason(s))).map(s => [miles(HOME, s), s]).sort((a, b) => a[0] - b[0]).slice(0, 10).map(([d, s]) => { const i = shotOf(s);
+    return { id: s.id, name: s.short || s.name, sub: (d < 1 ? 'Right nearby' : Math.round(d) + ' mi') + (SEASONAL(kindOf(s)) && inSeason(s) ? ' · <em>in season</em>' : ''),
+      thumb: i ? '<img src="' + esc(MLSight.small(i.photo)) + '" alt="" decoding="async" onerror="this.remove()">' : '<i class="nic">' + ICO[KINDS[kindOf(s)].i] + '</i>' }; }),
+  open(id, th){ openSpot(id, true); B.growInto(th, $('#sheet .hero')); }
+});
+// The photo at the top of a card. The drawn sky stays underneath and shows with no signal or no photo.
+function heroPhoto(s, el){
+  const show = (url, cred, link) => { if (!el.isConnected) return; const im = new Image(); im.className = 'hph'; im.alt = '';
+    im.onload = () => { if (!el.isConnected) return; const c = document.createElement(link ? 'a' : 'span'); c.className = 'hcred'; c.textContent = cred; if (link){ c.href = link; c.target = '_blank'; c.rel = 'noopener'; }
+      el.querySelector('canvas').after(im); el.appendChild(c); im.offsetWidth; el.classList.add('ph'); };
+    im.src = url; };
+  const i = shotOf(s);
+  if (i) return show(MLSight.small(i.photo, 'large'), i.n + ' · ' + String(i.credit || '').replace(/^\(c\)/i, '©').replace(/, some rights reserved/i, '').replace(/, uploaded by.*$/i, '') + ' · iNaturalist');
+  // Only places found by name are looked up. Nests and points in the wild are never sent to Google.
+  if (s.mine && (!s.addr || ['nest', 'point'].includes(kindOf(s)))) return;
+  B.placePhoto(CFG.mapsKey, { id: s.id, name: s.name, where: s.mine ? s.addr : s.area, lat: s.lat, lon: s.lon, within: s.mine ? 1 : 15 }).then(p => { if (p && selId === s.id) show(p.url, 'Photo: ' + (p.by || 'Google user') + ' · Google Maps', p.link); });
 }
 
 let MLDrop = '';
@@ -190,7 +211,7 @@ function openSpot(id, fly){
     (window.MLSight && kind !== 'food' && kind !== 'train' ? MLSight.spotBlock(s) : '')+
     '<div class="acts dk"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a>'+(kind !== 'food' && kind !== 'train' ? '<button class="btn pri" id="logbtn">Log a sighting</button>' : '')+'</div>',
     b => {
-      const hc = b.querySelector('.hero canvas'); if (hc) MLS.hero(hc);
+      const hc = b.querySelector('.hero canvas'); if (hc){ MLS.hero(hc); heroPhoto(s, hc.parentNode); }
       b.querySelector('#planbtn').onclick = () => openPlanForm(null, s.id);
       const lg = b.querySelector('#logbtn'); if (lg) lg.onclick = () => MLSight.openForm({ spot: s.id });
       if (window.MLSight && kind !== 'food' && kind !== 'train') MLSight.bindSpot(s, b);
@@ -464,7 +485,7 @@ function openData(){
   const what = parts.length > 1 ? parts.slice(0, -1).join(', ')+' and '+parts[parts.length-1] : parts.join('');
   B.sheet.open('<div class="shead"><h2>Backup</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
-    '<p class="p">This makes one file with every place, outing and sighting you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
+    '<p class="p">This makes one file with every place, outing, sighting and goal you\'ve added, and your packing list. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
@@ -481,8 +502,8 @@ function openData(){
         const text = await B.pickFile(); if (!text) return;
         try {
           const t = store.importData(JSON.parse(text));
-          const n = t.places.added + t.places.updated, o = t.plans.added + t.plans.updated, g = t.sightings ? t.sightings.added + t.sightings.updated : 0;
-          toast(n || o || g ? 'Brought in '+n+' place'+(n===1?'':'s')+', '+o+' outing'+(o===1?'':'s')+' and '+g+' sighting'+(g===1?'':'s') : 'Already up to date');
+          const n = t.places.added + t.places.updated, o = t.plans.added + t.plans.updated, g = t.sightings ? t.sightings.added + t.sightings.updated : 0, rest = ['goals', 'gear'].reduce((x, c) => x + (t[c] ? t[c].added + t[c].updated : 0), 0);
+          toast(n || o || g ? 'Brought in '+n+' place'+(n===1?'':'s')+', '+o+' outing'+(o===1?'':'s')+' and '+g+' sighting'+(g===1?'':'s') : rest ? 'Brought in your goals and packing list' : 'Already up to date');
           B.sheet.close();
         } catch(e){ toast('That file didn\'t work: '+e.message); }
       };
@@ -523,8 +544,9 @@ if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, n
 B.tabs.init();
 MLGoals.init({ store, allSpots, spotById, openSpot, openData, HOME, plans: () => plans, places: () => places });
 MLGear.init({ store, plans: () => plans });
+B.titleBar();
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
-B.tabs.onSwitch = id => { quitPick(); MLS.hide(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'cal') renderCal(); if (id === 'gear') MLGear.render(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
+B.tabs.onSwitch = id => { quitPick(); B.titleFor(id); MLS.hide(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'cal') renderCal(); if (id === 'gear') MLGear.render(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
 store.onChange(loadFromStore);
 loadFromStore();
 if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true));
@@ -532,7 +554,7 @@ MLS.start(HOME, () => MLLight.open(HOME));
 initMap();
 B.registerSW('sw.js');
 B.homeScreenTip('ml', 'Marsh Light');
-B.intro.first({ ns: 'ml', hasData: () => ['places', 'plans', 'sightings', 'goals'].some(k => store.count(k) > 0), run: runSetup });
+B.intro.first({ ns: 'ml', hasData: () => ['places', 'plans', 'sightings', 'goals', 'gear'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
 window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
 })();

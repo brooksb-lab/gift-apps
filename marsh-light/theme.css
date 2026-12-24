@@ -340,9 +340,9 @@ h1,h2,h3,.bbig{font-family:var(--font-display);font-weight:600;letter-spacing:-.
 #sheethead .shead h2{font-size:34px;line-height:1.08}
 .shead .meta{color:var(--muted);font-size:16px;margin-top:4px}
 #sbody{padding-bottom:calc(var(--foot) + 40px + var(--kb))}
-.hero{position:relative;height:210px;overflow:hidden;background:var(--deep)}
+.hero{position:relative;height:250px;overflow:hidden;background:var(--deep)}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hero .ttl{position:absolute;left:20px;right:20px;bottom:14px;color:#fff;text-shadow:0 1px 14px #1E10248c}
+.hero .ttl{z-index:3;position:absolute;left:20px;right:20px;bottom:14px;color:#fff;text-shadow:0 1px 14px #1E10248c}
 .hero .ttl h2{font:600 30px/1.05 var(--font-display);margin:0;max-width:54%}
 .hero .ttl p{margin:4px 0 0;font-weight:600;font-size:15px;opacity:.95}
 .hero .badge{background:var(--first);color:var(--deep);text-shadow:none;margin-left:4px;vertical-align:1px}
@@ -465,3 +465,7 @@ body{background:var(--bg)}
 .gtiles{margin-top:12px}
 .gtile{width:172px;padding:14px;border-radius:20px;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);background:var(--card);box-shadow:var(--lift)}
 .gtile b{font-weight:600;font-size:16px;line-height:1.2}.gtile small{font-size:14px;color:var(--muted);min-height:38px}.gtile span{margin-top:4px;font-size:14px;font-weight:600;color:var(--accent-ink)}
+
+/* ---------- photo header ---------- */
+.hero.ph .ttl{bottom:30px;text-shadow:0 1px 10px #000a}.hero.ph .ttl h2{max-width:none}
+.ncard .nic{display:grid;place-items:center;color:var(--pri)}.ncard .nic svg{width:28px;height:28px}

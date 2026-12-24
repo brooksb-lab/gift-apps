@@ -1,0 +1,28 @@
+/* Shared base: nearby cards, photo and satellite headers, title bar. */
+.nearby{position:absolute;left:0;right:0;bottom:calc(var(--foot) + 34px);z-index:4;display:flex;gap:10px;overflow-x:auto;padding:4px 12px;scroll-padding:0 12px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;transition:opacity .25s,transform .45s var(--ease)}
+.nearby::-webkit-scrollbar{display:none}.nearby[hidden]{display:none}
+.ncard{position:relative;flex:none;display:flex;align-items:center;gap:12px;width:238px;height:72px;padding:7px 14px 7px 7px;border-radius:22px;text-align:left;scroll-snap-align:start;color:var(--ink);background:var(--glass);transition:transform .3s var(--spring)}
+.ncard:active{transform:scale(.97)}
+.ncard .nth{flex:none;width:58px;height:58px;border-radius:15px;overflow:hidden;background:var(--sel)}
+.ncard .nth>*{display:block;width:100%;height:100%;object-fit:cover}
+.ncard .ntx{min-width:0;flex:1}
+.ncard b{display:block;font-size:16px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ncard small{display:block;font-size:14px;color:var(--ink);opacity:.82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ncard em{font-style:normal;font-weight:600;color:var(--accent-ink)}
+.hasnear .mapfoot{bottom:calc(var(--foot) + 118px)}
+.picking .nearby,.driving .nearby{opacity:0;pointer-events:none;transform:translateY(20px)}
+#map .gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--foot) + 4px)!important}
+.grower{position:fixed;z-index:30;object-fit:cover;pointer-events:none}
+/* a photo over the drawn header, faded in once it's here */
+.hero .hph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%;opacity:0;transition:opacity .45s}
+.hero.ph .hph{opacity:1}
+.hero.ph::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0003,#0000 30%,#0000 42%,#000b);pointer-events:none}
+.hcred{position:absolute;right:12px;bottom:8px;left:20px;z-index:3;text-align:right;font-size:11px;line-height:1.25;color:#fffffff0;text-shadow:0 0 4px #000c;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:none}
+.hero.ph .hcred{display:block}
+.minimap{position:absolute!important;inset:0;opacity:0;transition:opacity .5s}.minimap.on{opacity:1}
+.satgo{position:absolute;left:14px;top:16px;z-index:3;height:44px;padding:0 14px 0 11px;border-radius:22px;display:none;align-items:center;gap:7px;font-size:15px;font-weight:600;color:#fff;background:#0F1E36c9}
+.satgo{white-space:nowrap}.hero .satgo svg{flex:none;width:20px;height:20px}.sat .satgo{display:flex}
+.satdot{position:absolute;left:50%;top:50%;z-index:2;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #fff;background:var(--accent);box-shadow:0 1px 6px #0009;display:none;pointer-events:none}.sat .satdot{display:block}
+/* title bar */
+.tbar{position:absolute;left:0;right:0;top:0;z-index:12;height:calc(var(--top) + 46px);padding-top:var(--top);display:flex;align-items:center;justify-content:center;font:600 18px var(--font-display);color:var(--ink);pointer-events:none;visibility:hidden;opacity:var(--p,0);background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 1px 0 var(--line)}
+.tbar.on{visibility:visible}.tbar span{transform:translateY(calc((1 - var(--p,0)) * 8px))}
