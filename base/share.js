@@ -98,7 +98,9 @@ async function draw(o){
   if (w.sun) rows.push(['Sun', 'Up ' + w.sun.rise + ', down ' + w.sun.set]);
   const ex = o.extra ? o.extra(w, hr) : ''; if (ex) rows.push(ex);
   const noFc = !fc ? (w.tooFar ? 'The forecast shows up about two weeks before.' : w.offline ? 'No forecast yet. Check again closer to the day.' : '') : '';
-  const top = fc ? 58 : noFc ? 40 : 14, ch = top + rows.length * 22 + 10;
+  c.font = '500 13px ' + ui;
+  const vals = rows.map(([, v]) => wrap(c, v, CW - 112, 2));
+  const top = fc ? 58 : noFc ? 40 : 14, ch = top + vals.reduce((n, l) => n + 22 + (l.length - 1) * 17, 0) + 10;
   c.fillStyle = card; rr(c, M, y, CW, ch, 16); c.fill(); c.strokeStyle = line; c.lineWidth = 1; c.stroke();
   let cy = y;
   if (fc){
@@ -109,11 +111,11 @@ async function draw(o){
     c.textAlign = 'right'; c.fillText('Weather', W - M - 16, cy + 26); c.textAlign = 'left';
   } else if (noFc){ c.fillStyle = muted; c.font = '500 13px ' + ui; c.fillText(noFc, M + 16, cy + 26); }
   cy += top;
-  for (const [k, v] of rows){
+  rows.forEach(([k], i) => {
     c.fillStyle = muted; c.font = '600 12px ' + ui; c.fillText(k, M + 16, cy + 14);
-    c.fillStyle = ink; c.font = '500 13px ' + ui; c.fillText(wrap(c, v, CW - 112, 1)[0], M + 96, cy + 14);
-    cy += 22;
-  }
+    c.fillStyle = ink; c.font = '500 13px ' + ui; vals[i].forEach((l, j) => c.fillText(l, M + 96, cy + 14 + j * 17));
+    cy += 22 + (vals[i].length - 1) * 17;
+  });
   y += ch;
 
   // getting there: two tappable buttons
