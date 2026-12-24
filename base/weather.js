@@ -62,6 +62,8 @@ async function timezone(lat, lon){
 B.weather = {
   // Sunrise and sunset for any day and place, as times in ms. Null where the sun doesn't rise or set.
   sun: sunUTC,
+  // The place's time zone name (cached), for hours like sunrise in local time.
+  tz: timezone,
   async forDay(lat, lon, date){
     const out = { date, sun: null, fc: null, tooFar: false, past: false, offline: false };
     const days = Math.round((B.parse(date) - B.parse(B.today()))/864e5);

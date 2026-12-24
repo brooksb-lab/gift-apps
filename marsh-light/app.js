@@ -39,13 +39,13 @@ function cleanPlace(d){
   const p = { id:'u_'+d.id, doc:d.id, mine:true, name:str(d.name,80) || 'Untitled', area:str(d.area,80),
     see:str(d.see,600), months, lat, lon, kind: KINDS[d.kind] ? d.kind : 'spot',
     bird:str(d.bird,80), site: NEST_SITE[d.site] ? d.site : '', status: d.status === 'empty' ? 'empty' : d.status === 'active' ? 'active' : '',
-    addr:str(d.addr,160), web: /^https?:\/\//.test(d.web || '') ? str(d.web,300) : '', phone:str(d.phone,30) };
+    addr:str(d.addr,160), web: /^https?:\/\//.test(d.web || '') ? str(d.web,300) : '', phone:str(d.phone,30), visits: window.MLNest ? MLNest.clean(d.visits) : [] };
   p.region = regionFor(p);
   return p;
 }
 function cleanPlan(d){
   if (typeof d.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) return null;
-  return { doc:d.id, spot:String(d.spot||''), spotName:String(d.spotName||'').slice(0,80), date:d.date, note:String(d.note||'').slice(0,200) };
+  return { doc:d.id, spot:String(d.spot||''), spotName:String(d.spotName||'').slice(0,80), date:d.date, note:String(d.note||'').slice(0,200), when: B.rain.WHEN.some(w => w[0] === d.when) ? d.when : '' };
 }
 function loadFromStore(){
   places = store.all('places').map(cleanPlace).filter(Boolean);
@@ -195,6 +195,7 @@ function openSpot(id, fly){
       const lg = b.querySelector('#logbtn'); if (lg) lg.onclick = () => MLSight.openForm({ spot: s.id });
       if (window.MLSight && kind !== 'food' && kind !== 'train') MLSight.bindSpot(s, b);
       if (window.MLLaunch) MLLaunch.bind(b);
+      if (window.MLNest) MLNest.bind(s, b);
       todayHere(s);
       b.querySelectorAll('[data-plan]').forEach(x => x.onclick = () => openPlan(x.dataset.plan));
       if (s.mine){
@@ -211,6 +212,7 @@ function kindBlock(s){
     const bits = [s.bird, s.site ? 'In '+(s.site === 'building' ? 'an abandoned building' : s.site === 'other' ? 'somewhere else' : NEST_SITE[s.site].toLowerCase()) : '', s.status === 'active' ? 'Active' : s.status === 'empty' ? 'Empty last time' : ''].filter(Boolean);
     if (bits.length) h += '<div class="tip"><b>Nest.</b> '+esc(bits.join(' · '))+'</div>';
     h += '<div class="note" style="margin:0 0 8px">Keep a respectful distance. If the birds call or flush, back off.'+(s.site === 'building' ? ' Old buildings can be private or unsafe, so shoot from outside.' : '')+'</div>';
+    if (window.MLNest) h += MLNest.block(s);
   }
   if (k === 'turtle') h += '<div class="tip"><b>Turtle season.</b> Nesting runs March through October here: leatherbacks first, then loggerheads and greens. Hatchlings mostly July to October. No flash or white lights on the beach at night, and stay clear of marked nests.</div>';
   if (k === 'launch' && window.MLLaunch) h += MLLaunch.spotBlock(s);
@@ -345,15 +347,17 @@ function quitPick(){
 // spot === '' means "make her choose" (a festival with no place on the map). doc edits an outing.
 const byNear = () => allSpots().slice().sort((a,b) => (b.mine - a.mine) || miles(HOME,a) - miles(HOME,b));
 function openPlanForm(date, spot, note, doc){
-  const s0 = spot ? spotById(spot) : null, d = { spot: s0 ? s0.id : '', date: date || nextSaturday(), note: note || '' };
+  const was = doc ? plans.find(p => p.doc === doc) : null;
+  const s0 = spot ? spotById(spot) : null, d = { spot: s0 ? s0.id : '', date: date || nextSaturday(), note: note || '', when: (was && was.when) || 'day' };
   B.findForm({ title: doc ? 'Edit outing' : 'Plan an outing', ph: 'Where to?', d, value: s0 ? s0.name : '', picked: !!s0,
     search: q => { const w = q.toLowerCase(); return byNear().filter(s => !w || (s.name+' '+(s.area||'')).toLowerCase().includes(w)).slice(0, 6).map(s => ({ k: s.id, n: s.name, s: s.region === 'us' ? s.area : distLine(s).replace(' · ', ', '), icon: ICO[kindOf(s) === 'spot' ? (inSeason(s) ? 'Season' : 'Map') : KINDS[kindOf(s)].i] })); },
     pick: k => { d.spot = k; },
-    rows: () => '<label class="rowf"><span>Day</span><input type="date" id="qd" value="'+esc(d.date)+'" min="'+TODAY+'"></label>'+B.textRow('note', 'Note', d.note, 'Sunrise, bring the 100-400', { max: 200 })+'<div id="qwx"></div>',
-    wire(rest, F){ if (!F.picked) return; const s = spotById(d.spot), wx = () => { if (s && d.date) weatherSlot(s.lat, s.lon, d.date, 'qwx'); }; rest.querySelector('#qd').onchange = e => { d.date = e.target.value; wx(); F.mark(); }; wx(); },
+    rows: () => '<label class="rowf"><span>Day</span><input type="date" id="qd" value="'+esc(d.date)+'" min="'+TODAY+'"></label>'+B.rain.whenRow(d.when)+B.textRow('note', 'Note', d.note, 'Sunrise, bring the 100-400', { max: 200 })+'<div id="qwx"></div><div id="qrain"></div>',
+    wire(rest, F){ if (!F.picked) return; const s = spotById(d.spot), wx = () => { if (s && d.date){ weatherSlot(s.lat, s.lon, d.date, 'qwx'); B.rain.slot({ lat: s.lat, lon: s.lon, date: d.date, when: d.when }, 'qrain'); } }; rest.querySelector('#qd').onchange = e => { d.date = e.target.value; wx(); F.mark(); }; wx(); },
+    changed: f => { if (f === 'when'){ const s = spotById(d.spot); if (s && d.date) B.rain.slot({ lat: s.lat, lon: s.lon, date: d.date, when: d.when }, 'qrain'); } },
     ready: (d, F) => !F.picked || !d.spot ? 'Pick a place first' : !d.date ? 'Pick a day first' : '',
     save(d, btn){ const s = spotById(d.spot);
-      if (!store.put('plans', doc || null, { spot: s.id, spotName: s.name, date: d.date, note: d.note.trim(), ...(doc ? {} : { created: Date.now() }) })) return;
+      if (!store.put('plans', doc || null, { spot: s.id, spotName: s.name, date: d.date, note: d.note.trim(), when: d.when && d.when !== 'day' ? d.when : '', ...(doc ? {} : { created: Date.now() }) })) return;
       B.saved(btn, () => { B.sheet.close(); const t = parse(d.date); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); calSel = d.date; B.tabs.go('cal'); toast(doc ? 'Saved' : 'On your calendar'); }); } });
 }
 
@@ -444,13 +448,13 @@ function openEvent(id){
 function openPlan(doc){
   const p = plans.find(x => x.doc === doc); if (!p) return;
   const s = spotById(p.spot);
-  B.sheet.open('<div class="shead"><h2>'+esc(s ? s.name : p.spotName)+'</h2><div class="meta">'+fmtDay(p.date, true)+'</div>'+X+'</div>'+
+  B.sheet.open('<div class="shead"><h2>'+esc(s ? s.name : p.spotName)+'</h2><div class="meta">'+fmtDay(p.date, true)+(p.when ? ', '+B.rain.WHEN.find(w => w[0] === p.when)[1].toLowerCase() : '')+'</div>'+X+'</div>'+
     (p.note ? '<p class="p">'+esc(p.note)+'</p>' : '')+
-    (s ? '<div id="plwx"></div>' : '')+
+    (s ? '<div id="plwx"></div><div id="plrain"></div>' : '')+
     '<div class="rows">'+(s ? '<button class="rowb" id="pshow">'+ICO.Map+'<span><b>Show on the map</b></span></button>' : '')+'<button class="rowb warn" id="pdel">'+ICO.Trash+'<span><b>Remove</b></span></button></div>'+
     '<div class="acts dk">'+(s ? '<a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a>' : '')+'<button class="btn pri" id="pedit">Edit</button></div>',
     () => {
-      if (s) weatherSlot(s.lat, s.lon, p.date, 'plwx');
+      if (s){ weatherSlot(s.lat, s.lon, p.date, 'plwx'); B.rain.slot({ lat: s.lat, lon: s.lon, date: p.date, when: p.when }, 'plrain'); }
       const sh = $('#pshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openSpot(s.id, true), 300); };
       $('#pedit').onclick = () => openPlanForm(p.date, s ? s.id : '', p.note, p.doc);
       $('#pdel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'plans', p.doc, 'Outing'); };
@@ -521,6 +525,7 @@ if (B.news) B.news.init({ ns: 'ml:', cats: [['florida', 'Florida'], ['birds', 'B
 if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, note) => openPlanForm(date, spot, note),
   onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); if (B.tabs.current() === 'birds') MLSight.render(); } });
 B.tabs.init();
+if (window.MLNest) MLNest.init({ store, openSpot, reload: loadFromStore, planFor: (date, spot, note) => openPlanForm(date, spot, note), icon: k => ICO[k] || '' });
 MLGoals.init({ store, allSpots, spotById, openSpot, openData, HOME, plans: () => plans, places: () => places });
 MLGear.init({ store, plans: () => plans });
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
@@ -532,7 +537,11 @@ MLS.start(HOME, () => MLLight.open(HOME));
 initMap();
 B.registerSW('sw.js');
 B.homeScreenTip('ml', 'Marsh Light');
+// Rain alert for her coming outings (base/rain.js). No push: it looks when the app opens and comes back.
+const rainWatch = B.rain.watch({ ns: 'ml', foot: () => $('#mapfoot .left'), open: doc => { B.tabs.go('mapview'); openPlan(doc); },
+  plans: () => plans.filter(p => p.date >= TODAY).map(p => { const s = spotById(p.spot); return s ? { id: p.doc, lat: s.lat, lon: s.lon, date: p.date, when: p.when, name: s.short || s.name } : null; }).filter(Boolean) });
+let rainT = 0; store.onChange(() => { clearTimeout(rainT); rainT = setTimeout(rainWatch.run, 2000); });
 B.intro.first({ ns: 'ml', hasData: () => ['places', 'plans', 'sightings', 'goals'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
-window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
+window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, openPlan, openPlanForm, spotCount: () => allSpots().length };
 })();

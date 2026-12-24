@@ -1,0 +1,61 @@
+/* Shared base: the Dec 17 ideas. Rain alert (both apps), nest log (Marsh Light),
+   MA60 filter, wet courses and group scoring (Chains). Colors come from each theme's variables,
+   so light and dark follow the phone. Loaded before theme.css, so a theme can restyle any of it. */
+
+/* rain alert: the pill on the map and the line on a plan */
+.rainwrap{display:flex;align-items:flex-start;gap:6px;max-width:100%}
+.rainwrap:empty{display:none}
+.rainpill{flex:1;min-width:0}
+.rainpill .ni{background:var(--water,#2E5E8E);color:#fff}
+.rainpill span:last-child{min-width:0}
+.rainx{flex:none;width:34px;height:34px;margin-top:8px;border-radius:50%;background:var(--card);color:var(--muted);font-size:20px;line-height:1;box-shadow:var(--float)}
+.tip.rainline.l2{background:color-mix(in srgb,var(--water,#2E5E8E) 16%,var(--card))}
+.tip.rainline.l2 b{color:var(--water,#2E5E8E)}
+.note.rainline{text-align:left;margin:10px 0 0}
+
+/* Chains: MA60 */
+.reach .div60{gap:5px}
+.reach .div60.on{background:var(--hot,var(--accent));color:#240C00}
+.reach .div60.on small{color:#240C00b0}
+.divnote{text-align:left;margin:0 0 10px}
+.tags em.d60{color:var(--accent-ink,var(--accent));font-weight:700}
+.tags em.home{color:var(--pri);font-weight:600}
+.divs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.divs span{display:inline-flex;gap:6px;align-items:baseline;padding:5px 10px;border-radius:10px;background:var(--sel,var(--bg));font-size:15px;color:var(--muted)}
+.divs span b{color:var(--ink)}
+.divs span.d60{background:var(--accentsoft,var(--bg))}
+.divs span.d60 b{color:var(--accent-ink,var(--ink))}
+
+/* Chains: wet courses */
+.tip.wet.l1{background:color-mix(in srgb,var(--water,#2E5E8E) 10%,var(--card))}
+.tip.wet.l2{background:color-mix(in srgb,var(--water,#2E5E8E) 18%,var(--card))}
+.tip.wet b{color:var(--water,#2E5E8E)}
+.tip.wet.l0 b{color:var(--ink)}
+.rowb.tog.on{color:var(--water,#2E5E8E)}
+em.wetx{font-style:normal;font-weight:600;color:var(--water,#2E5E8E)}
+
+/* Chains: group scoring */
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.fchips:empty{display:none}
+.fchips .mlabel{flex-basis:100%;margin:6px 0 0}
+.rowf .plx{flex:none;width:34px;height:34px;border-radius:50%;color:var(--muted);font-size:22px;line-height:1}
+.grow.lead .gname small{color:var(--accent-ink,var(--accent));font-weight:600}
+.addp{display:block;width:100%;min-height:48px;margin-top:6px;border-radius:14px;color:var(--pri);font-weight:700;font-size:16px;text-align:left;padding:0 4px}
+.addp.solo{margin-top:2px;text-align:center}
+.standings span{display:inline-flex;align-items:baseline;gap:6px}
+.standings i{font-style:normal;font-weight:700;color:var(--muted);min-width:1.1em}
+.standings span.me b{color:var(--accent-ink,var(--ink))}
+
+/* Marsh Light: nest log */
+.nestlog{margin:6px 0 4px}
+.nestgo b{color:var(--pri)}
+.nestv{display:flex;flex-direction:column;margin:8px 0 4px;border-left:2px solid var(--line);padding-left:12px}
+.nv{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:baseline;text-align:left;padding:8px 0;min-height:44px;position:relative}
+.nv::before{content:'';position:absolute;left:-18px;top:15px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--pri)}
+.nv .nd{font-size:14px;color:var(--muted);white-space:nowrap}
+.nv .ns{font-weight:600}
+.nv small{grid-column:2;color:var(--muted);font-size:14px}
+.nv .s-fledged,.nv .s-empty{color:var(--muted)}
+.nstages{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.nstages .chip,.fchips .chip{transition:background .2s,color .2s,transform .2s var(--ease)}
+.nstages .chip.on{background:var(--pri);color:var(--on-pri,#fff)}

@@ -9,7 +9,7 @@ B.watchDay(() => ymd(new Date()));
 const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs'] });
 const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
 let mine = [], stops = [], rounds = [], favs = new Set(), events = [], eventsAt = null, results = [], pdgaNum = '';
-let calMode = 'events', evReach = 120, evOnMap = false;
+let calMode = 'events', evReach = 120, evOnMap = false, divs = {}, ma60 = localStorage.getItem('dg:ma60') === '1';
 let favOnly = false, selId = null, picking = false, gm = null, satOn = false;
 
 /* ---------- data helpers ---------- */
@@ -35,13 +35,14 @@ function cleanStop(d){
 }
 // A card: par per hole, s = Dad's throws per hole. With friends, p = player names
 // (p[0] is Dad) and o = { '1': [...], '2': [...], '3': [...] } for the others' throws.
+const MAXP = 6; // Dad plus up to five friends on one card
 const cleanThrows = (a, n) => Array.from({ length: n }, (_, i) => a && a[i] != null ? Math.max(1, Math.min(15, +a[i] || 0)) || null : null);
 function cleanCard(c){
   if (!c || !Array.isArray(c.par) || !Array.isArray(c.s)) return null;
   const n = Math.min(36, c.par.length);
   const out = { par: c.par.slice(0, n).map(x => Math.max(2, Math.min(6, +x || 3))), s: cleanThrows(c.s, n) };
   if (Array.isArray(c.p) && c.p.length > 1){
-    out.p = c.p.slice(0, 4).map(x => String(x || '').slice(0, 20) || 'Player');
+    out.p = c.p.slice(0, MAXP).map(x => String(x || '').slice(0, 20) || 'Player');
     out.o = {};
     for (let k = 1; k < out.p.length; k++) out.o[k] = cleanThrows(c.o && c.o[k], n);
   }
@@ -65,7 +66,7 @@ function cleanRound(d){
   return { doc:d.id, course:String(d.course||''), courseName:String(d.courseName||'').slice(0,80), date:d.date,
     layout:String(d.layout||'').slice(0,60), note:String(d.note||'').slice(0,200), score:String(d.score||'').slice(0,12),
     card: cleanCard(d.card), wx: d.wx && typeof d.wx === 'object' ? d.wx : null, done: !!d.done,
-    ev: typeof d.ev === 'string' ? d.ev.slice(0, 80) : '', place: +d.place || null, field: +d.field || null, div: String(d.div || '').slice(0, 30) };
+    ev: typeof d.ev === 'string' ? d.ev.slice(0, 80) : '', when: B.rain.WHEN.some(w => w[0] === d.when) ? d.when : '', place: +d.place || null, field: +d.field || null, div: String(d.div || '').slice(0, 30) };
 }
 function loadFromStore(){
   // Places that aren't courses share the collection and carry a kind, so cloud backup and older files need no change.
@@ -107,7 +108,19 @@ async function loadEvents(){
     pdgaNum = String(j.player || '');
     if (B.tabs.current() === 'career') renderCareer();
   } catch(e){}
+  // Who has signed up in each division, from the PDGA event pages (scripts/fetch-divisions.mjs).
+  try {
+    const r = await fetch('divisions.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const j = await r.json();
+    divs = j && j.events && typeof j.events === 'object' ? j.events : {};
+    if (B.tabs.current() === 'cal' && calMode === 'events') renderEvents();
+  } catch(e){}
 }
+// MA60 is the PDGA amateur division for players 60 and over. PDGA lists a division once someone registers in it.
+const SENIOR = 'MA60';
+const divsOf = e => (divs[e.id] && divs[e.id].d) || null;
+const seniorCount = e => { const d = divsOf(e); return d && d[SENIOR] ? d[SENIOR] : 0; };
+const evShown = (e, reach) => (e.drive || 999) <= reach && (!ma60 || seniorCount(e) > 0);
 // Send to Tesla: the iPhone share sheet with the course name and a map link.
 // The Tesla app shows up in that list and sends it to the car's navigation.
 function sendToCar(c){
@@ -295,6 +308,46 @@ function windSlot(lat, lon, date, id){
   });
 }
 
+/* ---------- wet courses ---------- */
+// How much rain fell at each course in the last 48 hours (Open-Meteo, one request for all, kept 3 hours).
+// Over about an inch reads as soggy; Dad can mark a course that floods or stays muddy, and then less rain counts.
+const WETKEY = 'dg:wetwx', MUDKEY = 'dg:muddy';
+let wet = (() => { try { return JSON.parse(localStorage.getItem(WETKEY)) || null; } catch(e){ return null; } })();
+const muddy = new Set((() => { try { return JSON.parse(localStorage.getItem(MUDKEY)) || []; } catch(e){ return []; } })());
+const isMuddy = c => muddy.has(c.id);
+function setMuddy(c, on){ if (on) muddy.add(c.id); else muddy.delete(c.id); try { localStorage.setItem(MUDKEY, JSON.stringify([...muddy])); } catch(e){} }
+const rainAt = c => wet && wet.v && wet.v[c.id] != null ? wet.v[c.id] : null;
+// 0 dry, 1 may be wet, 2 likely soggy
+function wetLevel(c){
+  const r = rainAt(c); if (r == null) return 0;
+  const k = isMuddy(c) ? 0.5 : 1;
+  return r >= 1 * k ? 2 : r >= 0.4 * k ? 1 : 0;
+}
+const WETWORD = ['', 'May be wet', 'Likely soggy'];
+async function loadWet(force){
+  if (!force && wet && Date.now() - wet.at < 3 * 36e5) return;
+  const cs = allCourses().filter(c => isFinite(c.lat) && isFinite(c.lon));
+  const v = {};
+  try {
+    for (let i = 0; i < cs.length; i += 50){
+      const part = cs.slice(i, i + 50), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
+      const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude='+part.map(c => c.lat.toFixed(3)).join(',')+'&longitude='+part.map(c => c.lon.toFixed(3)).join(',')+
+        '&hourly=precipitation&past_hours=48&forecast_hours=1&precipitation_unit=inch&timezone=America%2FNew_York', { signal: ctl.signal }).finally(() => clearTimeout(t));
+      if (!r.ok) return;
+      let j = await r.json(); if (!Array.isArray(j)) j = [j];
+      j.forEach((x, k) => { const a = x && x.hourly && x.hourly.precipitation; if (a) v[part[k].id] = Math.round(a.slice(0, 48).reduce((m, y) => m + (+y || 0), 0) * 100) / 100; });
+    }
+    wet = { at: Date.now(), v };
+    try { localStorage.setItem(WETKEY, JSON.stringify(wet)); } catch(e){}
+  } catch(e){}
+}
+function wetHTML(c){
+  const r = rainAt(c), l = wetLevel(c);
+  const fmt = x => x < 0.05 ? 'no rain' : (x < 0.1 ? 'a trace' : x.toFixed(x < 1 ? 2 : 1)+' in') + ' of rain';
+  return (r != null ? '<div class="tip wet l'+l+'">'+(l ? '<b>'+WETWORD[l]+'.</b> ' : '<b>Dry enough.</b> ')+'About '+fmt(r)+' here in the last two days.'+(l === 2 ? ' Expect puddles on low fairways and muddy tee pads.' : '')+'</div>' : '')+
+    '<button class="rowb tog'+(isMuddy(c) ? ' on' : '')+'" id="mudbtn" aria-pressed="'+isMuddy(c)+'">'+ICO.Place+'<span><b>Floods or stays muddy</b><small>'+(isMuddy(c) ? 'Marked. Less rain counts as soggy here.' : 'Mark it if this course holds water')+'</small></span></button>';
+}
+
 /* ---------- sheet ---------- */
 B.sheet.init();
 B.sheet.onClose = () => { if (selId){ selId = null; renderPins(); } };
@@ -335,7 +388,7 @@ function openCourse(id, fly){
       (c.rating ? '<div><b>'+c.rating.toFixed(1)+'</b><small>rating of 5</small></div>' : '<div><b>'+c.drive+'</b><small>min away</small></div>')+'</div>'+
     (c.note ? '<p class="p">'+esc(c.note)+'</p>' : '')+
     myRounds+ evHere +
-    '<div class="mlabel">Wind today</div><div id="cwx"></div>'+
+    '<div class="mlabel">Wind today</div><div id="cwx"></div><div id="cwet">'+wetHTML(c)+'</div>'+
     (lays ? '<div class="mlabel">Tees and length</div><div class="lays">'+lays+'</div>' : '')+
     (bits.length ? '<div class="small">'+bits.join(' · ')+'</div>' : '')+
     (c.udisc ? '<div class="small">Rated by '+(c.ratings||0).toLocaleString('en-US')+' players. <a href="https://udisc.com/courses/'+esc(c.udisc)+'" target="_blank" rel="noopener">Hole maps on UDisc</a></div>' : '')+
@@ -344,6 +397,8 @@ function openCourse(id, fly){
     '<div class="acts dk"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a><button class="btn pri" id="playbtn">Keep score</button></div>',
     b => {
       windSlot(c.lat, c.lon, TODAY, 'cwx');
+      const wire = () => { const m = b.querySelector('#mudbtn'); if (m) m.onclick = () => { setMuddy(c, !isMuddy(c)); b.querySelector('#cwet').innerHTML = wetHTML(c); wire(); renderPins(); }; };
+      wire(); loadWet().then(() => { const w = b.querySelector('#cwet'); if (w && w.isConnected){ w.innerHTML = wetHTML(c); wire(); } });
       b.querySelectorAll('[data-stop]').forEach(x => x.onclick = () => openStop(x.dataset.stop, true));
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); const f = b.querySelector('#favbtn'); f.classList.toggle('on', isFav(c)); f.setAttribute('aria-pressed', isFav(c)); };
       b.querySelector('#planbtn').onclick = () => openRoundForm(null, c.id);
@@ -383,9 +438,10 @@ function openStop(id, fly){
 }
 /* ---------- list ---------- */
 function openList(){
+  if (!wet || Date.now() - wet.at > 3 * 36e5) loadWet().then(() => { if (B.sheet.isOpen() && $('#sbody .grp')) openList(); });
   const all = allCourses().slice().sort((a,b) => a.drive - b.drive);
   const row = c => '<button class="row" data-id="'+esc(c.id)+'"><span class="mk" style="background:var(--'+({ fav:'accent', mine:'mine', short:'short', full:'pri' })[pinCls(c)]+')"></span>'+
-    '<span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span><span class="dt">'+c.drive+' min</span></button>';
+    '<span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+(wetLevel(c) ? ' · <em class="wetx l'+wetLevel(c)+'">'+WETWORD[wetLevel(c)]+'</em>' : '')+'</span></span><span class="dt">'+c.drive+' min</span></button>';
   const grp = (xs, title) => xs.length ? '<div class="grp">'+title+'</div><div class="list">'+xs.map(row).join('')+'</div>' : '';
   const fav = all.filter(isFav), rest = all.filter(c => !isFav(c));
   B.sheet.open('<div class="shead"><h2>'+(stops.length ? 'Courses and places' : 'All courses')+'</h2><div class="meta">Closest first, without traffic</div>'+X+'</div>'+
@@ -413,12 +469,14 @@ $('#plus').onclick = () => { quitPick(); B.dock.menu([
 function pickToScore(){
   const n = {}; rounds.forEach(r => n[r.course] = (n[r.course] || 0) + 1);
   const show = (xs, note) => { const el = document.getElementById('pscore'); if (!el) return;
-    el.innerHTML = '<div class="meta">'+note+'</div><div class="list">'+xs.slice(0, 12).map(c => '<button class="row" data-id="'+esc(c.id)+'"><span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span></button>').join('')+'</div>';
+    el.innerHTML = '<div class="meta">'+note+'</div><div class="list">'+xs.slice(0, 12).map(c => '<button class="row" data-id="'+esc(c.id)+'">'+(isFav(c) ? '<span class="mk" style="background:var(--accent)"></span>' : '')+'<span class="tx"><span class="t">'+esc(c.name)+'</span><br><span class="s">'+(c.holes ? c.holes+' holes · ' : '')+esc(c.city)+'</span></span></button>').join('')+'</div>';
     el.querySelectorAll('.row').forEach(r => r.onclick = () => startScore(courseById(r.dataset.id))); };
   B.sheet.open('<div class="shead"><h2>Which course?</h2>'+X+'</div><div id="pscore"></div>');
   show(allCourses().slice().sort((a, b) => (isFav(b) - isFav(a)) || (n[b.id] || 0) - (n[a.id] || 0) || a.drive - b.drive), 'Favorites and most played first');
   if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { const at = { lat: p.coords.latitude, lon: p.coords.longitude };
-    show(allCourses().slice().sort((a, b) => B.miles(at, a) - B.miles(at, b)), 'Closest to you first'); }, () => {}, { timeout: 8000, maximumAge: 120000 });
+    // The course he's standing on first, then his home courses, then the rest by distance.
+    const d = c => B.miles(at, c), here = c => d(c) < 0.6;
+    show(allCourses().slice().sort((a, b) => (here(b) - here(a)) || (isFav(b) - isFav(a)) || d(a) - d(b)), allCourses().some(here) ? 'Where you are, then your courses' : 'Your courses, then closest to you'); }, () => {}, { timeout: 8000, maximumAge: 120000 });
 }
 
 /* ---------- add / edit a course ---------- */
@@ -470,16 +528,17 @@ function quitPick(){
 /* ---------- plan a round ---------- */
 const byPlay = () => allCourses().slice().sort((a, b) => (isFav(b) - isFav(a)) || a.drive - b.drive);
 function openRoundForm(date, course){
-  const c0 = courseById(course), d = { course: c0 ? c0.id : '', date: date || nextSaturday(), layout: '', note: '' };
+  const c0 = courseById(course), d = { course: c0 ? c0.id : '', date: date || nextSaturday(), layout: '', note: '', when: 'day' };
   const tees = c => (c && c.layouts || []).length > 1 ? B.pickRow('layout', 'Tees', c.layouts.map(l => [l.n, l.n]), d.layout, 'Any') : '';
   B.findForm({ title: 'Plan a round', ph: 'Which course?', d, value: c0 ? c0.name : '', picked: !!c0,
     search: q => { const w = q.toLowerCase(); return byPlay().filter(c => !w || (c.name+' '+c.city).toLowerCase().includes(w)).slice(0, 6).map(c => ({ k: c.id, n: c.name, s: [c.holes && c.holes+' holes', c.city].filter(Boolean).join(', '), right: driveText(c.drive), icon: ICO[isFav(c) ? 'Star' : 'Courses'] })); },
     pick: k => { d.course = k; d.layout = ''; },
-    rows: () => '<label class="rowf"><span>Day</span><input type="date" id="qd" value="'+esc(d.date)+'" min="'+TODAY+'"></label>'+tees(courseById(d.course))+B.textRow('note', 'Note', d.note, 'With Brooks, tee off at 8', { max: 200 })+'<div id="qwx"></div>',
-    wire(rest, F){ if (!F.picked) return; const c = courseById(d.course), wx = () => { if (c && d.date) windSlot(c.lat, c.lon, d.date, 'qwx'); }; rest.querySelector('#qd').onchange = e => { d.date = e.target.value; wx(); F.mark(); }; wx(); },
+    rows: () => '<label class="rowf"><span>Day</span><input type="date" id="qd" value="'+esc(d.date)+'" min="'+TODAY+'"></label>'+tees(courseById(d.course))+B.rain.whenRow(d.when)+B.textRow('note', 'Note', d.note, 'With Brooks, tee off at 8', { max: 200 })+'<div id="qwx"></div><div id="qrain"></div>',
+    wire(rest, F){ if (!F.picked) return; const c = courseById(d.course), wx = () => { if (c && d.date){ windSlot(c.lat, c.lon, d.date, 'qwx'); B.rain.slot({ lat: c.lat, lon: c.lon, date: d.date, when: d.when }, 'qrain'); } }; rest.querySelector('#qd').onchange = e => { d.date = e.target.value; wx(); F.mark(); }; wx(); },
+    changed: f => { if (f === 'when'){ const c = courseById(d.course); if (c && d.date) B.rain.slot({ lat: c.lat, lon: c.lon, date: d.date, when: d.when }, 'qrain'); } },
     ready: (d, F) => !F.picked || !d.course ? 'Pick a course first' : !d.date ? 'Pick a day first' : '',
     save(d, btn){ const c = courseById(d.course);
-      if (!store.put('rounds', null, { course: c.id, courseName: c.name, date: d.date, layout: d.layout, note: d.note.trim(), created: Date.now() })) return;
+      if (!store.put('rounds', null, { course: c.id, courseName: c.name, date: d.date, layout: d.layout, note: d.note.trim(), when: d.when && d.when !== 'day' ? d.when : '', created: Date.now() })) return;
       B.saved(btn, () => { B.sheet.close(); const t = parse(d.date); calMonth = new Date(t.getFullYear(), t.getMonth(), 1); calSel = d.date; calMode = 'cal'; B.tabs.go('cal'); toast(fmtDay(d.date)+' at '+(c.short || c.name)); }); } });
 }
 
@@ -524,12 +583,13 @@ const playing = () => rounds.filter(r => r.ev);
 const isPlaying = e => playing().some(r => r.ev === e.id);
 const REACH = [[60, '1 hr'], [120, '2 hrs'], [180, '3 hrs'], [999, 'All Florida']];
 const driveText = m => m < 60 ? m+' min' : Math.floor(m/60)+' hr'+(m % 60 ? ' '+(m % 60)+' min' : '');
+const evHome = e => { const c = e.course && courseById(e.course); return !!(c && isFav(c)); };
 function evCard(e){
   const d = parse(e.start), go = isPlaying(e);
   const bits = [TIER[e.tier] || (e.cls === 'Local' ? 'Local' : ''), e.format && !/^\d/.test(e.format) ? e.format : ''].filter(Boolean);
   return '<button class="evcard'+(go ? ' going' : '')+'" data-ev="'+esc(e.id)+'"><span class="dtile"><b>'+d.getDate()+'</b><span>'+B.MS[d.getMonth()]+'</span><i>'+d.toLocaleDateString('en-US',{weekday:'short'})+'</i></span>'+
     '<span class="tx"><span class="t">'+esc(e.name)+'</span><span class="s">'+esc(e.venue || e.city)+(e.venue ? ', '+esc(e.city) : '')+'</span>'+
-    '<span class="tags">'+bits.map(b => '<em>'+esc(b)+'</em>').join('')+'<em class="dr">'+driveText(e.drive)+'</em>'+(e.players ? '<em>'+e.players+' signed up</em>' : '')+(go ? '<em class="go">You\'re playing</em>' : '')+'</span></span></button>';
+    '<span class="tags">'+bits.map(b => '<em>'+esc(b)+'</em>').join('')+'<em class="dr">'+driveText(e.drive)+'</em>'+(e.players ? '<em>'+e.players+' signed up</em>' : '')+(seniorCount(e) ? '<em class="d60">'+seniorCount(e)+' in '+SENIOR+'</em>' : '')+(evHome(e) ? '<em class="home">Your course</em>' : '')+(go ? '<em class="go">You\'re playing</em>' : '')+'</span></span></button>';
 }
 let newsCat = 'all';
 function renderNews(){
@@ -540,7 +600,7 @@ function renderNews(){
 }
 function renderEvents(){
   const c = $('#cal');
-  const list = events.filter(e => (e.drive || 999) <= evReach);
+  const list = events.filter(e => evShown(e, evReach));
   const mine = events.filter(isPlaying).sort((a, b) => a.start.localeCompare(b.start));
   const next = mine.find(e => (e.end || e.start) >= TODAY);
   let h = segHTML();
@@ -549,15 +609,18 @@ function renderEvents(){
     h += '<button class="evhero" data-ev="'+esc(next.id)+'"><span class="k">Next up</span><b>'+esc(next.name)+'</b><span>'+esc(next.venue || next.city)+' · '+driveText(next.drive)+'</span>'+
       '<span class="count"><b>'+(days <= 0 ? 'Today' : days)+'</b>'+(days > 0 ? (days === 1 ? 'day' : 'days') : '')+'</span></button>';
   }
-  h += '<div class="reach">'+REACH.map(([m, t]) => { const n = events.filter(e => (e.drive || 999) <= m).length;
-    return '<button class="'+(evReach === m ? 'on' : '')+'" data-r="'+m+'">'+t+'<small>'+n+'</small></button>'; }).join('')+'</div>';
-  if (!list.length) h += '<div class="empty">'+(events.length ? 'Nothing posted this close yet. Try a longer drive.' : 'The tournament list didn\'t load. It needs a signal.')+'</div>';
+  h += '<div class="reach">'+REACH.map(([m, t]) => { const n = events.filter(e => evShown(e, m)).length;
+    return '<button class="'+(evReach === m ? 'on' : '')+'" data-r="'+m+'">'+t+'<small>'+n+'</small></button>'; }).join('')+
+    '<button class="div60'+(ma60 ? ' on' : '')+'" id="ma60" aria-pressed="'+ma60+'" aria-label="Only tournaments with MA60 players signed up">'+SENIOR+'<small>60+</small></button></div>';
+  if (ma60) h += '<div class="note divnote">Tournaments with someone already signed up in MA60, the amateur division for 60 and over. PDGA lists a division once a player registers, so new events can still add it.</div>';
+  if (!list.length) h += '<div class="empty">'+(!events.length ? 'The tournament list didn\'t load. It needs a signal.' : ma60 ? 'No MA60 sign-ups this close yet. Try a longer drive, or check back as events fill.' : 'Nothing posted this close yet. Try a longer drive.')+'</div>';
   let month = '';
   list.forEach(e => { const mk = e.start.slice(0, 7); if (mk !== month){ month = mk; const d = parse(e.start); h += '<div class="grp mhead">'+MF[d.getMonth()]+(d.getFullYear() !== NOW.getFullYear() ? ' '+d.getFullYear() : '')+'</div>'; } h += evCard(e); });
   h += '<div class="note">From PDGA and Disc Golf Scene'+(eventsAt ? ', updated '+fmtDay(eventsAt.slice(0,10)) : '')+'. Drive times are estimates from home.</div>';
   c.innerHTML = h;
   wireSeg(c);
-  c.querySelectorAll('.reach button').forEach(b => b.onclick = () => { evReach = +b.dataset.r; renderEvents(); });
+  c.querySelectorAll('.reach button[data-r]').forEach(b => b.onclick = () => { evReach = +b.dataset.r; renderEvents(); });
+  $('#ma60').onclick = () => { ma60 = !ma60; try { localStorage.setItem('dg:ma60', ma60 ? '1' : '0'); } catch(e){} renderEvents(); };
   c.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => openEvent(b.dataset.ev));
 }
 function renderCal(){
@@ -606,6 +669,13 @@ function evRow(e){
   return '<button class="row" data-ev="'+esc(e.id)+'"><span class="mk" style="background:var(--accent)"></span><span class="tx"><span class="t">'+esc(e.name)+'</span><br>'+
     '<span class="s">'+(TIER[e.tier] ? TIER[e.tier]+' · ' : '')+evWhere(e)+'</span></span><span class="dt">'+fmtDay(e.start)+'</span></button>';
 }
+function divLine(e){
+  const d = divsOf(e); if (!d) return '';
+  const ks = Object.keys(d).sort((a, b) => (b === SENIOR) - (a === SENIOR) || d[b] - d[a]);
+  if (!ks.length) return '';
+  return '<div class="mlabel">Signed up so far</div><div class="divs">'+ks.map(k => '<span class="'+(k === SENIOR ? 'd60' : '')+'"><b>'+esc(k)+'</b>'+d[k]+'</span>').join('')+'</div>'+
+    (d[SENIOR] ? '' : '<div class="small">No one in '+SENIOR+' yet. PDGA shows a division once someone signs up for it.</div>');
+}
 function openEvent(id){
   const e = events.find(x => x.id === id); if (!e) return;
   const c = evCourse(e);
@@ -614,7 +684,7 @@ function openEvent(id){
   const lat = e.lat || (c && c.lat), lon = e.lon || (c && c.lon);
   B.sheet.open('<div class="shead"><h2>'+esc(e.name)+'</h2><div class="meta">'+evRange(e)+(TIER[e.tier] ? ', '+TIER[e.tier] : e.cls === 'Local' ? ', local event' : '')+'</div>'+X+'</div>'+
     '<div class="evfacts"><div><b>'+driveText(e.drive)+'</b><span>drive</span></div>'+(e.players ? '<div><b>'+e.players+'</b><span>signed up</span></div>' : '')+(e.format ? '<div><b>'+esc(e.format)+'</b><span>format</span></div>' : '')+'</div>'+
-    '<p class="p">'+where+'.'+(!e.course && c ? ' Nearest course in the app: '+esc(c.name)+'.' : '')+'</p>'+
+    '<p class="p">'+where+'.'+(!e.course && c ? ' Nearest course in the app: '+esc(c.name)+'.' : '')+'</p>'+divLine(e)+
     (lat && e.start <= ymd(new Date(Date.now() + 15*864e5)) && !over ? '<div class="mlabel">Wind that day</div><div id="ewx"></div>' : '')+
     (mineR && mineR.place ? '<div class="resline">You finished <b>'+ord(mineR.place)+'</b>'+(mineR.field ? ' of '+mineR.field : '')+(mineR.div ? ' in '+esc(mineR.div) : '')+(mineR.score ? ' · '+esc(mineR.score) : '')+'</div>' : '')+
     '<div class="rows">'+(lat ? '<a class="rowb" href="'+B.directions(lat, lon, e.venue ? e.venue+', '+e.city+', FL' : null)+'" target="_blank" rel="noopener">'+ICO.Go+'<span><b>Directions</b></span></a>' : '')+
@@ -662,7 +732,7 @@ function cardSummary(r){
   return '<div class="cardsum"><div><b>'+relText(t.rel)+'</b><span>'+t.strokes+' throws · '+t.played+' of '+r.card.s.length+' holes</span></div>'+
     (r.wx ? '<div class="wxsnap">'+r.wx.wind+' mph '+(B.weather.compass(r.wx.dir)||'')+' · '+r.wx.t+'°</div>' : '')+
     '<div class="holedots">'+dots+'</div>'+
-    (r.card.p ? '<div class="others">'+r.card.p.map((nm, k) => { const t = totalsOf(r.card, k); return '<span><b>'+esc(nm)+'</b> '+(t.played ? relText(t.rel)+' <small>('+t.strokes+')</small>' : '–')+'</span>'; }).join('')+'</div>' : '')+(best && best.doc === r.doc && t.played === r.card.s.length && rounds.filter(x => x.course === r.course && x.card && x.card.s.every(Boolean)).length > 1 ? '<div class="pb">Personal best here</div>' : '')+'</div>';
+    (r.card.p ? '<div class="others standings">'+standings(r.card).map(x => '<span class="'+(x.k === 0 ? 'me' : '')+'"><i>'+(x.tied ? 'T' : '')+x.place+'</i><b>'+esc(x.nm)+'</b> '+relText(x.rel)+' <small>('+x.strokes+')</small></span>').join('')+'</div>' : '')+(best && best.doc === r.doc && t.played === r.card.s.length && rounds.filter(x => x.course === r.course && x.card && x.card.s.every(Boolean)).length > 1 ? '<div class="pb">Personal best here</div>' : '')+'</div>';
 }
 function scoreCls(x, p){ if (!x) return ''; const d = x - p; return x === 1 ? 'ace' : d <= -1 ? 'birdie' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'double'; }
 function bestFor(courseId, except){
@@ -685,27 +755,90 @@ function parsFor(courseId, n){
   return Array.from({ length: n }, (_, i) => lp[i % lp.length] || 3);
 }
 const PKEY = 'dg:players';
+// Friends he has played with, most recent first, for one-tap picks.
+function knownFriends(){
+  const seen = [], add = n => { n = String(n || '').trim(); if (n && n !== 'You' && !seen.some(x => x.toLowerCase() === n.toLowerCase())) seen.push(n); };
+  try { (JSON.parse(localStorage.getItem(PKEY)) || []).forEach(add); } catch(e){}
+  rounds.filter(r => r.card && r.card.p).sort((a, b) => b.date.localeCompare(a.date)).forEach(r => r.card.p.slice(1).forEach(add));
+  return seen.slice(0, 16);
+}
 function startScore(c){
   // Reuse today's round at this course if there is one, else ask who's playing.
   const r = rounds.find(x => x.course === c.id && x.date === TODAY && !x.done);
   if (r && r.card) return openCard(r.doc);
-  let friends = []; try { friends = JSON.parse(localStorage.getItem(PKEY)) || []; } catch(e){}
-  const nine = (c.holes || 18) === 9;
-  B.sheet.open('<div class="shead"><h2>Who\'s playing?</h2><div class="meta">'+esc(c.name)+'</div>'+X+'</div>'+
-    '<div class="rowf"><span>Player 1</span><b>You</b></div>'+[0,1,2].map(k => '<label class="rowf"><span>Player '+(k + 2)+'</span><input class="rin" id="pl'+k+'" placeholder="Add a friend" maxlength="20" autocapitalize="words" autocomplete="off" value="'+esc(friends[k] || '')+'"></label>').join('')+
-    (friends.length ? '<button class="rowb" id="plclr"><span><b>Just me today</b></span></button>' : '')+
+  let last = []; try { last = JSON.parse(localStorage.getItem(PKEY)) || []; } catch(e){}
+  const known = knownFriends(), nine = (c.holes || 18) === 9;
+  let crew = last.slice(0, MAXP - 1);
+  B.sheet.open('<div class="shead"><h2>Who\'s playing?</h2><div class="meta">'+esc(c.name)+', up to '+MAXP+' on one card</div>'+X+'</div>'+
+    '<div class="rowf"><span>Player 1</span><b>You</b></div><div id="plrows"></div><div class="fchips" id="plknown"></div>'+
     (nine ? B.pickRow('n', 'Holes', [['9', '9'], ['18', '18, twice around']], '9') : '')+
     '<div class="acts dk"><button class="btn" data-close style="flex:.6">Cancel</button><button class="btn pri" id="plgo">Tee off</button></div>',
     b => {
       let n = c.holes || 18;
       const hs = $('#sbody .opts'); if (hs) hs.addEventListener('choose', e => { n = +e.detail.k; });
-      const clr = b.querySelector('#plclr'); if (clr) clr.onclick = () => [0,1,2].forEach(k => b.querySelector('#pl'+k).value = '');
+      // What's typed in the rows right now, kept in crew so a repaint never loses it.
+      const read = () => { crew = [...b.querySelectorAll('#plrows input')].map(i => i.value.trim()).filter(Boolean).slice(0, MAXP - 1); return crew; };
+      // The friends' rows: the ones on the card, then one empty row to add another, up to the limit.
+      const paint = focusLast => {
+        const rows = crew.concat(crew.length < MAXP - 1 ? [''] : []);
+        b.querySelector('#plrows').innerHTML = rows.map((v, k) => '<label class="rowf"><span>Player '+(k + 2)+'</span><input class="rin" placeholder="'+(k ? 'Add another' : 'Add a friend')+'" maxlength="20" autocapitalize="words" autocomplete="off" value="'+esc(v)+'">'+
+          (v ? '<button class="plx" type="button" data-k="'+k+'" aria-label="Take '+esc(v)+' off the card">×</button>' : '')+'</label>').join('')+
+          (crew.length ? '<button class="rowb" id="plclr"><span><b>Just me today</b></span></button>' : '');
+        const on = new Set(crew.map(x => x.toLowerCase())), rest = known.filter(x => !on.has(x.toLowerCase()));
+        b.querySelector('#plknown').innerHTML = rest.length && crew.length < MAXP - 1 ? '<div class="mlabel">Played with before</div>'+rest.map(x => '<button class="chip" type="button" data-n="'+esc(x)+'">+ '+esc(x)+'</button>').join('') : '';
+        const ins = b.querySelectorAll('#plrows input'), lastIn = ins[ins.length - 1];
+        ins.forEach(i => i.addEventListener('change', () => { read(); paint(); }));
+        // Typing in the empty row opens the next one, so names can be entered one after another.
+        if (lastIn && !lastIn.value) lastIn.addEventListener('input', () => { if (lastIn.value.trim() && crew.length < MAXP - 2){ read(); paint(true); } }, { once: true });
+        b.querySelectorAll('.plx').forEach(x => x.onclick = e => { e.preventDefault(); read(); crew.splice(+x.dataset.k, 1); paint(); });
+        b.querySelectorAll('#plknown .chip').forEach(x => x.onclick = () => { read(); if (crew.length < MAXP - 1) crew.push(x.dataset.n); paint(); });
+        const clr = b.querySelector('#plclr'); if (clr) clr.onclick = () => { crew = []; paint(); };
+        if (focusLast){ const all = b.querySelectorAll('#plrows input'), i = all[all.length - 2]; if (i){ i.focus(); const L = i.value.length; try { i.setSelectionRange(L, L); } catch(e){} } }
+      };
+      paint();
       b.querySelector('#plgo').onclick = () => {
-        const names = [0,1,2].map(k => b.querySelector('#pl'+k).value.trim()).filter(Boolean);
-        if (names.length) try { localStorage.setItem(PKEY, JSON.stringify(names)); } catch(e){}
-        beginCard(c, r, n, names);
+        const ns = read();
+        try { localStorage.setItem(PKEY, JSON.stringify(ns)); } catch(e){}
+        beginCard(c, r, n, ns);
       };
     });
+}
+// Someone joins partway through: they start at this hole, earlier holes stay blank for them.
+function addPlayer(doc, hole){
+  B.sheet.open('<div class="shead"><h2>Add a player</h2><div class="meta">They start on hole '+(hole + 1)+'</div>'+X+'</div>'+
+    '<label class="rowf"><span>Name</span><input class="rin" id="apn" placeholder="Their name" maxlength="20" autocapitalize="words" autocomplete="off"></label>'+
+    '<div class="fchips">'+knownFriends().slice(0, 8).map(x => '<button class="chip" type="button" data-n="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>'+
+    '<div class="acts dk"><button class="btn" id="apno" style="flex:.6">Back</button><button class="btn pri" id="apgo">Add to the card</button></div>', b => {
+      const i = b.querySelector('#apn');
+      b.querySelectorAll('.chip').forEach(x => x.onclick = () => { i.value = x.dataset.n; });
+      b.querySelector('#apno').onclick = () => openCard(doc, hole);
+      b.querySelector('#apgo').onclick = () => {
+        const nm = i.value.trim().slice(0, 20); if (!nm) return toast('Type a name first');
+        const rec = store.get('rounds', doc), card = rec && cleanCard(rec.card); if (!card) return;
+        if (!card.p){ card.p = ['You']; card.o = {}; }
+        if (card.p.length >= MAXP) return toast('The card holds '+MAXP+' players');
+        card.p.push(nm); card.o[card.p.length - 1] = Array(card.s.length).fill(null);
+        if (!store.put('rounds', doc, { card })) return;
+        loadFromStore(); B.dock.show('tabs'); toast(nm+' is on the card'); openCard(doc, hole);
+      };
+    });
+}
+// Standings for a group card: lowest against par first, then fewest throws. Players with no holes yet are left out.
+function standings(card){
+  const st = card.p.map((nm, k) => Object.assign({ nm, k }, totalsOf(card, k))).filter(x => x.played).sort((a, b) => a.rel - b.rel || b.played - a.played || a.strokes - b.strokes);
+  // Same score over the same holes, same place: "T2". Someone who joined late ranks after a full card at the same score.
+  const same = (x, y) => x.rel === y.rel && x.played === y.played && x.strokes === y.strokes;
+  st.forEach(x => { x.place = st.findIndex(y => same(x, y)) + 1; x.tied = st.filter(y => same(x, y)).length > 1; });
+  return st;
+}
+// The scores as plain text through the share sheet, ready for the group's text thread.
+function shareCard(r){
+  const c = courseById(r.course), card = r.card, lines = [(c ? c.name : r.courseName)+', '+fmtDay(r.date)];
+  if (card.p) standings(card).forEach(x => lines.push((x.tied ? 'T' : '')+x.place+'. '+x.nm+' '+relText(x.rel)+' ('+x.strokes+')'+(x.played < card.s.length ? ', '+x.played+' holes' : '')));
+  else { const t = cardTotals(card); lines.push(relText(t.rel)+' ('+t.strokes+')'); }
+  const text = lines.join('\n');
+  if (navigator.share) navigator.share({ text }).catch(() => {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => toast('Copied the scores'), () => {});
 }
 async function beginCard(c, r, n, names){
   let id = r ? r.doc : null;
@@ -753,12 +886,14 @@ function openCard(doc, hole){
   const draw = fresh => {
     const i = cardHole, p = card.par[i], x = card.s[i], t = cardTotals(card), v = x || p;
     $('#sc').innerHTML = '<div class="sctop"><div class="h">'+(i + 1)+'</div><div class="r"><b>'+relText(t.rel)+'</b>'+(t.played ? 'through '+t.played : 'Let\'s go')+'<button id="scpar" aria-label="Par '+p+'. Tap to change">Par '+p+'</button></div></div>'+
-      (card.p ? '<div class="crew">'+card.p.map((nm, k) => { const y = throwsOf(card, k)[i], q = totalsOf(card, k); return '<div class="grow"><div class="gname"><b>'+esc(nm)+'</b><small>'+(q.played ? relText(q.rel) : 'even')+'</small></div><button class="gb" data-k="'+k+'" data-d="-1" aria-label="One less for '+esc(nm)+'">−</button><span class="gn '+(y ? scoreCls(y, p) : 'idle')+'">'+(y || p)+'</span><button class="gb" data-k="'+k+'" data-d="1" aria-label="One more for '+esc(nm)+'">+</button></div>'; }).join('')+'</div>'
-        : '<div class="word '+(x ? scoreCls(x, p) : 'idle')+'" id="scword"><span>'+say(v, p)+'</span></div>')+grid(i);
+      (card.p ? '<div class="crew">'+card.p.map((nm, k) => { const y = throwsOf(card, k)[i], q = totalsOf(card, k), st = standings(card), lead = st.length > 1 && st[0].k === k && !st[0].tied;
+        return '<div class="grow'+(lead ? ' lead' : '')+'"><div class="gname"><b>'+esc(nm)+'</b><small>'+(q.played ? relText(q.rel) : 'even')+(lead ? ' · leads' : '')+'</small></div><button class="gb" data-k="'+k+'" data-d="-1" aria-label="One less for '+esc(nm)+'">−</button><span class="gn '+(y ? scoreCls(y, p) : 'idle')+'">'+(y || p)+'</span><button class="gb" data-k="'+k+'" data-d="1" aria-label="One more for '+esc(nm)+'">+</button></div>'; }).join('')+(card.p.length < MAXP ? '<button class="addp" id="addp" type="button">+ Add a player</button>' : '')+'</div>'
+        : '<div class="word '+(x ? scoreCls(x, p) : 'idle')+'" id="scword"><span>'+say(v, p)+'</span></div><button class="addp solo" id="addp" type="button">+ Add a player</button>')+grid(i);
     if (fresh && !B.calm()) $('#sc .h').animate([{ transform:'translateX(70px)', opacity:0 }, { transform:'none', opacity:1 }], { duration:420, easing:'cubic-bezier(.16,1,.3,1)' });
     const last = i === n - 1, nx = last ? 'Finish' : 'Next hole';
     $('#scpar').onclick = () => { card.par[i] = p >= 5 ? 3 : p + 1; save(); draw(); };
     $$('#sc .card9 button').forEach(b => b.onclick = () => go(+b.dataset.h));
+    const ap = $('#addp'); if (ap) ap.onclick = () => addPlayer(doc, cardHole);
     $$('#sc .gb').forEach(b => b.onclick = () => { const a = throwsOf(card, +b.dataset.k); a[i] = step(a, i, +b.dataset.d, p); save(); draw(); });
     if (card.p){ const b = $('#scgo'); if (b){ b.textContent = nx; b.onclick = next; } const k = $('#scback'); if (k){ k.disabled = !i; k.onclick = () => go(i - 1); } return; }
     flip($('#scflap .flap'), v); $('#scnext').textContent = nx; $('#scnext').onclick = next;
@@ -771,7 +906,10 @@ function finishCard(doc, c, fill){
   const rec = store.get('rounds', doc); if (!rec) return;
   const card = cleanCard(rec.card); if (!card) return;
   const players = card.p ? card.p.length : 1;
-  const empty = card.s.map((_, i) => i).filter(i => [...Array(players).keys()].some(k => !throwsOf(card, k)[i]));
+  // A friend who joined partway through only owes the holes from where they started.
+  const joined = k => { if (!k) return 0; const a = throwsOf(card, k), f = a.findIndex(Boolean); return f < 0 ? 0 : f; };
+  const owes = (k, i) => i >= joined(k) && !throwsOf(card, k)[i];
+  const empty = card.s.map((_, i) => i).filter(i => [...Array(players).keys()].some(k => owes(k, i)));
   if (empty.length && fill == null){
     const list = empty.map(i => i + 1).join(', ');
     B.sheet.open('<div class="shead"><h2>'+(empty.length === 1 ? 'Hole '+list+' has' : empty.length+' holes have')+' no score</h2>'+X+'</div>'+
@@ -784,11 +922,20 @@ function finishCard(doc, c, fill){
       });
     return;
   }
-  if (fill){ for (let k = 0; k < players; k++){ const a = throwsOf(card, k); a.forEach((x, i) => { if (!x) a[i] = card.par[i]; }); } }
+  if (fill){ for (let k = 0; k < players; k++){ const a = throwsOf(card, k), j = joined(k); a.forEach((x, i) => { if (!x && i >= j) a[i] = card.par[i]; }); } }
   store.put('rounds', doc, { card, score: relText(cardTotals(card).rel), done: true });
   const best = bestFor(rec.course);
   const isBest = best && best.doc === doc && rounds.filter(r => r.course === rec.course && r.card && r.card.s.every(Boolean)).length > 1;
   if (isBest) celebrate('Personal best!', 50);
+  if (card.p){
+    const st = standings(card), top = st[0], tie = st.length > 1 && st[1].tied && st[1].place === 1;
+    if (st.length > 1 && !tie){ const by = st[1].rel - top.rel || st[1].strokes - top.strokes;
+      if (top.k === 0){ if (!isBest) celebrate('You won!', 36); toast('You won by '+by+(by === 1 ? ' throw' : ' throws')); }
+      else { const me = st.find(x => x.k === 0); toast(top.nm+' won by '+by+'.'+(me ? ' You came '+(me.tied ? 'tied for ' : '')+ord(me.place)+'.' : '')); } }
+    else if (tie) toast('A tie at the top: '+st.filter(x => x.place === 1).map(x => x.nm).join(' and '));
+    else toast('Round saved: '+relText(cardTotals(card).rel));
+    openRound(doc); setTimeout(checkBadges, 1400); return;
+  }
   toast(isBest ? 'New personal best at '+(c ? c.short || c.name : 'this course') : 'Round saved: '+relText(cardTotals(card).rel));
   openRound(doc);
   setTimeout(checkBadges, 1400);
@@ -825,15 +972,16 @@ function openRound(doc){
   const c = courseById(r.course), done = r.date <= TODAY;
   B.sheet.open('<div class="shead"><h2>'+esc(c ? c.name : r.courseName)+'</h2><div class="meta">'+fmtDay(r.date, true)+(r.layout?', '+esc(r.layout):'')+'</div>'+X+'</div>'+
     (r.note ? '<p class="p">'+esc(r.note)+'</p>' : '')+
-    (c && r.date >= TODAY ? '<div id="rwx"></div>' : '')+
+    (c && r.date >= TODAY ? '<div id="rwx"></div><div id="rrain"></div>' : '')+
     (r.card ? cardSummary(r) : '')+
     (done && !r.card ? '<div class="rowf"><span>Just the total</span><input class="rin" id="rsc" aria-label="Total score" value="'+esc(r.score)+'" placeholder="+3" maxlength="12"><button class="btn small" id="rss">Save</button></div>' : '')+
-    '<div class="rows">'+(c ? rowb('rshow', 'Place', 'Show on the map')+rowb('rcar', 'Car', 'Send to Tesla') : '')+rowb('rdel', 'Trash', 'Remove', '', 'warn')+'</div>'+
+    '<div class="rows">'+(r.card && cardTotals(r.card).played ? rowb('rshare', 'Go', 'Share the scores', r.card.p ? 'Standings for the group text' : '') : '')+(c ? rowb('rshow', 'Place', 'Show on the map')+rowb('rcar', 'Car', 'Send to Tesla') : '')+rowb('rdel', 'Trash', 'Remove', '', 'warn')+'</div>'+
     (c ? '<div class="acts dk"><a class="btn'+(done ? '' : ' pri')+'" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a>'+(done ? '<button class="btn pri" id="rcard">'+(r.card ? (r.done ? 'Scorecard' : 'Keep scoring') : 'Keep score')+'</button>' : '')+'</div>' : ''),
     () => {
-      if (c && r.date >= TODAY) windSlot(c.lat, c.lon, r.date, 'rwx');
+      if (c && r.date >= TODAY){ windSlot(c.lat, c.lon, r.date, 'rwx'); if (!r.done) B.rain.slot({ lat: c.lat, lon: c.lon, date: r.date, when: r.when }, 'rrain'); }
       const sh = $('#rshow'); if (sh) sh.onclick = () => { B.sheet.close(); B.tabs.go('mapview'); setTimeout(() => openCourse(c.id, true), 300); };
       const rc = $('#rcar'); if (rc) rc.onclick = () => sendToCar(c);
+      const rsh = $('#rshare'); if (rsh) rsh.onclick = () => shareCard(r);
       const rk = $('#rcard'); if (rk) rk.onclick = () => openCard(r.doc);
       const ss = $('#rss'); if (ss) ss.onclick = () => { if (store.put('rounds', r.doc, { score: $('#rsc').value.trim() })){ toast('Saved'); B.sheet.close(); } };
       $('#rdel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'rounds', r.doc, 'Round'); };
@@ -1155,6 +1303,12 @@ loadEvents();
 if (B.news) B.news.init({ ns: 'dg:', cats: [['news', 'Tour and PDGA'], ['video', 'Watch'], ['discs', 'Discs']], onLoad: () => { if (B.tabs.current() === 'cal' && calMode === 'news') renderNews(); } });
 B.registerSW('sw.js');
 B.homeScreenTip('dg', 'Chains');
+// Rain alert for coming rounds and tournaments he's playing (base/rain.js). No push: it looks when the app opens.
+const rainWatch = B.rain.watch({ ns: 'dg', foot: () => $('#mapfoot .left'), open: doc => { B.tabs.go('mapview'); openRound(doc); },
+  plans: () => rounds.filter(r => !r.done && r.date >= TODAY).map(r => { const c = courseById(r.course), e = r.ev && events.find(x => x.id === r.ev);
+    const lat = c ? c.lat : e && e.lat, lon = c ? c.lon : e && e.lon;
+    return lat && lon ? { id: r.doc, lat, lon, date: r.date, when: r.when, name: c ? c.short || c.name : r.note || r.courseName } : null; }).filter(Boolean) });
+let rainT = 0; store.onChange(() => { clearTimeout(rainT); rainT = setTimeout(rainWatch.run, 2000); });
 B.intro.first({ ns: 'dg', hasData: () => ['favs', 'courses', 'rounds', 'discs'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
 window.DG = { store, cloud, initMap, openCourse, openStop, openStopForm, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard, renderCareer, careerStats, checkBadges } };
