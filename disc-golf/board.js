@@ -2,7 +2,7 @@
 (function(){
 const B = window.Base, { $, $$, clamp: cl, lerp } = B;
 const bold = d => '<svg class="ic" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-const H = 'fill="#FF6A21" stroke="none"', F = 'fill="currentColor" stroke="none"';
+const H = 'fill="#DB6538" stroke="none"', F = 'fill="currentColor" stroke="none"';
 const IC = {
   Courses:bold('<path d="M6 2.8h14v3.6H6z" '+F+'/><path d="M7.6 7l4 8M18.4 7l-4 8M13 7v18" stroke-width="1.8"/><path d="M4.6 15.2h16.8v5.6H4.6z"/><ellipse cx="8" cy="11" rx="4.6" ry="1.9" '+H+' transform="rotate(-10 8 11)"/>'),
   Events:bold('<path d="M6 2v23"/><path d="M6 4h14l-4 4.6 4 4.6H6z" fill="currentColor"/><circle cx="11" cy="8.6" r="2" '+H+'/>'),
@@ -13,16 +13,16 @@ const IC = {
   Place:bold('<path d="M13 24S4.6 16.4 4.6 10a8.4 8.4 0 0 1 16.8 0c0 6.4-8.4 14-8.4 14z"/><circle cx="13" cy="10" r="3" '+H+'/>'),
   Wind:bold('<path d="M2 9h13a3.4 3.4 0 1 0-3.2-4.6M2 14h18a3.4 3.4 0 1 1-3.2 4.6"/><circle cx="5" cy="19.6" r="1.9" '+H+'/>'),
   Food:bold('<path d="M7 2v7a3 3 0 0 0 3 3v12M4 2v7a3 3 0 0 0 3 3M10 2v6M19 24V3c-4 2-5 7-4.4 12H19"/>'),
-  Shop:bold('<path d="M3 9l2.4-6h15.2L23 9v3H3zM5 12v12h16V12"/><path d="M10 24v-7h6v7" stroke="#FF6A21"/>'),
+  Shop:bold('<path d="M3 9l2.4-6h15.2L23 9v3H3zM5 12v12h16V12"/><path d="M10 24v-7h6v7" stroke="#DB6538"/>'),
   Stay:bold('<path d="M2.6 5v17M2.6 17.6h20.8V22M23.4 17.6V14a4 4 0 0 0-4-4H11v7.6"/><circle cx="6.8" cy="12.4" r="2" '+H+'/>'),
   Go:bold('<path d="M3 12.4 23 3l-9.4 20-2.4-8.2z" fill="currentColor"/>'),
   Plan:bold('<path d="M3.5 5.500h19v17.500h-19zM3.500 11h19M8.500 2.500v5M17.500 2.500v5"/><circle cx="13" cy="17" r="2.400" '+H+'/>'),
   Car:bold('<path d="M3 20v-6l3-7.500h14l3 7.500v6zM3 14h20M6 20v3M20 20v3"/><circle cx="7.500" cy="17" r="1.500" '+H+'/><circle cx="18.500" cy="17" r="1.500" '+H+'/>'),
   List:bold('<path d="M9 6h14M9 13h14M9 20h14"/><circle cx="4" cy="6" r="2" '+H+'/><circle cx="4" cy="13" r="2" '+H+'/><circle cx="4" cy="20" r="2" '+H+'/>'),
-  Layers:bold('<path d="M13 3 2.500 9 13 15l10.500-6z"/><path d="M2.500 15 13 21l10.500-6" stroke="#FF6A21"/>'),
+  Layers:bold('<path d="M13 3 2.500 9 13 15l10.500-6z"/><path d="M2.500 15 13 21l10.500-6" stroke="#DB6538"/>'),
   Star:bold('<path d="m13 2.800 3.200 6.600 7.200 1-5.200 5 1.300 7.200L13 19.200l-6.500 3.400 1.300-7.200-5.200-5 7.200-1z" fill="currentColor"/>'),
   Play:bold('<path d="M6 3.500v19L22 13z" fill="currentColor"/>'),
-  Edit:bold('<path d="M4 22l1.200-5.600L17.600 4l4.400 4.400L9.600 20.800z"/><path d="M14.500 7l4.500 4.500" stroke="#FF6A21"/>'),
+  Edit:bold('<path d="M4 22l1.200-5.600L17.600 4l4.400 4.400L9.600 20.800z"/><path d="M14.500 7l4.500 4.500" stroke="#DB6538"/>'),
   Trash:bold('<path d="M3 7h20M10 7V3h6v4M5.500 7l1.300 16h12.400l1.300-16"/>'),
   Phone:bold('<path d="M8 2.500h10v21H8zM11.500 20h3"/>'), Web:bold('<circle cx="13" cy="13" r="10"/><path d="M3 13h20M13 3c-6 6-6 14 0 20M13 3c6 6 6 14 0 20" stroke-width="1.800"/>'),
 };
@@ -51,7 +51,7 @@ function paint(){
   const ink = getComputedStyle(el).color; c.textAlign = 'center'; c.font = '700 15px Barlow, sans-serif';
   for (let m = LO; m <= HI; m += 5){ const x = w / 2 + (m - val) * PX; if (x < -40 || x > w + 40) continue; const big = m % 15 === 0, k = 1 - Math.min(1, Math.abs(x - w / 2) / (w * .56));
     c.globalAlpha = .3 + .7 * k; c.fillStyle = ink; c.fillRect(x - 1.25, h - (big ? 22 : 12) - 8, 2.5, big ? 22 : 12); if (big) c.fillText(tlab(m), x, 22); }
-  c.globalAlpha = 1; c.fillStyle = '#FF6A21'; c.fillRect(w / 2 - 2, h - 36, 4, 34);
+  c.globalAlpha = 1; c.fillStyle = '#DB6538'; c.fillRect(w / 2 - 2, h - 36, 4, 34);
 }
 function set(v){ val = v; paint(); onRange(v); }
 function snap(to, v){ if (vs) vs.stop(); vs = B.spring(val, to, set, { k: 170, c: 24, v }); }

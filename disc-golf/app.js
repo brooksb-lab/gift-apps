@@ -144,40 +144,40 @@ const inReach = c => range >= 120 || c.drive <= range;
 let range = 30, shown = '';
 const mapPad = () => ({ top: $('#board').offsetHeight + 14, bottom: $('#dock').offsetHeight + 44 });
 const MAP_STYLE = [
-  { elementType:'geometry', stylers:[{ color:'#E9EEE4' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3EADC' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#C3DAE2' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5F8794' }] },
+  { elementType:'geometry', stylers:[{ color:'#EBE8E0' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3E4DB' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#C2D6E2' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#547C96' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#CFE0BF' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#D3DFCF' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
   { featureType:'road', elementType:'geometry', stylers:[{ color:'#FFFFFF' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#F6E7D6' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#F2DFD3' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#BFCAB8' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#66736B' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#EEF1EA' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#C3C1BC' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#62697A' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#F7F3EC' }, { weight:3 }] },
 ];
 const MAP_DARK = [
-  { elementType:'geometry', stylers:[{ color:'#161D19' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#18211C' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#0E2329' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5D8794' }] },
+  { elementType:'geometry', stylers:[{ color:'#1C222D' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#1B242D' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#14223A' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#6A8FB5' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1C2D22' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1C2C2E' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
-  { featureType:'road', elementType:'geometry', stylers:[{ color:'#27312B' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#36352C' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#2D3542' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#403C44' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#36423B' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#97A39B' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#0E1411' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#3E4757' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#A3A6AF' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#10131A' }, { weight:3 }] },
 ];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#0E2329', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#BFD9DE',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14223A', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#C2D6E2',
       onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
     ruler(DGB.range(), true);
   } catch(e){
@@ -195,7 +195,7 @@ function ruler(v, now){
   const n = Math.max(10, Math.min(120, Math.round(v / 5) * 5)); range = v >= 117.5 ? 120 : v + .5;
   const k = allCourses().filter(inReach).length; DGB.text(null, k + (k === 1 ? ' course' : ' courses') + (range >= 120 ? ' in all' : ' within ' + tlab(n)));
   if (!gm) return;
-  const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#FF6A21', strokeWeight: 2.5, strokeOpacity: .9 });
+  const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#C8552D', strokeWeight: 2.5, strokeOpacity: .9 });
   const key = allCourses().concat(stops).filter(inReach).map(c => c.id).join(); if (now || key !== shown){ shown = key; renderPins(); }
 }
 function renderPins(){
@@ -227,7 +227,7 @@ $('#mapopts').onclick = () => quitPick() || B.dock.menu([
     if (!events.length) return toast('No tournaments posted right now');
     evOnMap = !evOnMap; mapFlags(); renderPins(); if (evOnMap && gm) gm.fitBox(boxOf(events.filter(e => e.lat && e.drive <= 180).map(e => ({ lat: e.lat, lon: e.lon })))); } },
   { icon: ICO.Layers, t: satOn ? 'Plain map' : 'Satellite', s: satOn ? 'Roads and water' : 'See the fairways from above', run(){ satOn = !satOn; mapFlags(); if (gm) gm.setSatellite(satOn); } },
-], '<div class="key"><span><i style="background:#2F8A5F"></i>18 holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--hot)"></i>Favorite</span></div>');
+], '<div class="key"><span><i style="background:var(--pri)"></i>18 holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--hot)"></i>Favorite</span></div>');
 $('#listbtn').onclick = openList;
 
 /* ---------- wind-first weather ---------- */
@@ -805,7 +805,7 @@ function chime(level){
 }
 function celebrate(text, n){
   const box = document.createElement('div'); box.className = 'confetti';
-  const colors = ['#E8682A', '#2F6B45', '#8FA86A', '#F3C14B', '#2E5E8E'];
+  const colors = ['#C8552D', '#1D3557', '#6B8CB3', '#F2C14E', '#F4EFE6'];
   for (let k = 0; k < n; k++){
     const i = document.createElement('i');
     i.style.cssText = 'left:'+(10 + Math.random()*80)+'%;background:'+colors[k % colors.length]+';animation-delay:'+(Math.random()*0.25)+'s;--dx:'+((Math.random()-0.5)*160)+'px;--r:'+(Math.random()*720-360)+'deg';

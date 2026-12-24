@@ -69,42 +69,42 @@ const kindMark = s => { const k = kindOf(s); return k !== 'spot' ? '<span class=
 const BOX = { home: [[-80.30,26.34],[-80.02,27.02]], fl: [[-87.4,24.5],[-80.0,30.9]], us: [[-124.6,24.6],[-67.0,49.2]] };
 const ZOOM_FOR = { home: 13, fl: 12, us: 11 };
 const MAP_STYLE = [
-  { elementType:'geometry', stylers:[{ color:'#ECE4D2' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E6DECA' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#C6DCD6' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#6F918A' }] },
+  { elementType:'geometry', stylers:[{ color:'#ECE8E4' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E5E3DC' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#B7DAD7' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#4A807E' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#D9E2C6' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#D8E3D8' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
-  { featureType:'road', elementType:'geometry', stylers:[{ color:'#F8F3E8' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#F0E2C4' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#FFFFFF' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#EBDDE6' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#CDBF9F' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#6E7C74' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#F5F1E8' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#C6B9C8' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#6E6470' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#F7F4F3' }, { weight:3 }] },
 ];
 const MAP_DARK = [
-  { elementType:'geometry', stylers:[{ color:'#18211F' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#1B2523' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#0E2A2B' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5E918A' }] },
+  { elementType:'geometry', stylers:[{ color:'#211E26' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#1F2226' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#14292D' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#6FA9A6' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1F2E26' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1C2C2B' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
-  { featureType:'road', elementType:'geometry', stylers:[{ color:'#2A3431' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#3B3A30' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#332F39' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#463C4D' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#3A4542' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#9DA8A3' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#101715' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#4A4152' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#A59CA8' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#121014' }, { weight:3 }] },
 ];
 let curView = 'home';
 
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#0E2A2B', center: HOME, zoom: 10, labelZoom: 10, smooth: true, pad: () => ({ top: 150, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb .skt, #dock, .mapfoot .right>*', bg: '#D3E3DF',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 10, smooth: true, pad: () => ({ top: 150, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb .skt, #dock, .mapfoot .right>*', bg: '#B7DAD7',
       onTap: id => openSpot(id, false) });
     goView('home');
     renderPins();
