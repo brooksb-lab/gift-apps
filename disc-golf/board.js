@@ -67,7 +67,7 @@ B.say = (text, o) => !bar || el.classList.contains('off') || B.tabs.current() !=
 function hourPaint(h, w, now){
   flip($('#bwind .flap'), w.none ? '–' : w.wind); $('#compass').classList.toggle('off', !!w.none);
   if (!w.none){ const to = w.dir + 180; turn += ((to - turn) % 360 + 540) % 360 - 180; $('#bneedle').style.transform = 'rotate(' + turn.toFixed(1) + 'deg)'; }
-  el.querySelector('.bt2').textContent = w.none ? (wx.ready ? 'No forecast' : 'No signal') : now ? new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : wx.time(h);
+  el.querySelector('.bt2').textContent = w.none ? 'No forecast' : now ? new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : wx.time(h);
 }
 $('#drivepill').onclick = () => DGB.drive(true); $('#drivex').onclick = () => DGB.drive(false);
 addEventListener('resize', paint); if (B.onDark) B.onDark(() => requestAnimationFrame(paint)); if (document.fonts) document.fonts.ready.then(paint);

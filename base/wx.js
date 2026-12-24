@@ -116,7 +116,7 @@ function bar({ el, kind, paint, onNow, label }){
   subs.push(() => { if (D && D !== bar._d){ bar._d = D; fresh(); } });
   // Left alone, it goes back to now. A new day starts the row again.
   const tick = () => { if (document.visibilityState !== 'visible') return; if (base !== B.today()){ base = B.today(); DAY = 0; live = true; fresh(); } load(); if (dn || open) return; if (!isNow() && Date.now() - idle > 12e4) toNow(); else if (isNow()) draw(nowH()); };
-  setInterval(tick, 3e4); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - idle > 6e5 && !isNow()) toNow(); tick(); });
+  setInterval(tick, 3e4); addEventListener('online', () => { failAt = 0; tick(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - idle > 6e5 && !isNow()) toNow(); tick(); });
   fresh();
   return { say, draw, toNow, setDay, hour: () => hour, isNow, close: () => toggle(false), refresh: fresh };
 }
@@ -131,15 +131,16 @@ function loop(gm, fps, active, draw){
   requestAnimationFrame(f); return L;
 }
 // Forecast rain: a grid of real points around home for the day on the bar. The edges are roughened so it reads as rain, not tiles.
-const GX = 6, GY = 7, GS = .2; let grid = {}, want = '', gt = 0;
+const GX = 6, GY = 7, GS = .2; let grid = {}, want = '', gt = 0, failAt = 0;
 const gkey = d => KEY + ':g:' + dayStr(d);
+// Rain is weighed by its odds, so a downpour at 10% shows lightly.
 async function loadGrid(){
-  const d = DAY, k = dayStr(d); if (want === k && grid[k]) return; want = k; const hit = grid[k] || read(gkey(d)); if (hit) grid[k] = hit; if (hit && Date.now() - hit.at < 2 * 36e5) return;
+  if (Date.now() - failAt < 6e4) return; const d = DAY, k = dayStr(d); if (want === k && grid[k]) return; want = k; const hit = grid[k] || read(gkey(d)); if (hit) grid[k] = hit; if (hit && Date.now() - hit.at < 2 * 36e5) return;
   clearTimeout(gt); gt = setTimeout(async () => { try {
     const la = [], lo = []; for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++){ la.push((HOME.lat + (j - (GY - 1) / 2) * GS).toFixed(2)); lo.push((HOME.lon + (i - (GX - 1) / 2) * GS).toFixed(2)); }
     const r = await json('https://api.open-meteo.com/v1/forecast?latitude=' + la + '&longitude=' + lo + '&hourly=precipitation,precipitation_probability&timezone=auto&start_date=' + k + '&end_date=' + k);
-    grid[k] = { at: Date.now(), q: r.map(x => x.hourly.precipitation.map((v, i) => { const p = x.hourly.precipitation_probability[i]; return Math.round(Math.min(v || 0, 8) * (k < base || p == null ? 1 : Math.pow(p / 100, .8)) * 100) / 100; })) // a downpour at 10% odds shows lightly }; for (const n of Object.keys(localStorage)) if (n.startsWith(KEY + ':g:') && n.slice(-10) < base) localStorage.removeItem(n); save(gkey(d), grid[k]);
-  } catch(e){ want = ''; } }, 450);
+    grid[k] = { at: Date.now(), q: r.map(x => x.hourly.precipitation.map((v, i) => { const p = x.hourly.precipitation_probability[i]; return Math.round(Math.min(v || 0, 8) * (k < base || p == null ? 1 : Math.pow(p / 100, .8)) * 100) / 100; })) }; for (const n of Object.keys(localStorage)) if (n.startsWith(KEY + ':g:') && n.slice(-10) < base) localStorage.removeItem(n); save(gkey(d), grid[k]);
+  } catch(e){ want = ''; failAt = Date.now(); } }, 450);
 }
 const RAMP = [[.3, [111, 209, 204], 0], [.42, [111, 209, 204], .3], [.62, [46, 160, 154], .42], [.85, [46, 120, 150], .52], [1.05, [80, 70, 150], .6], [1.3, [110, 58, 128], .66]];
 const col = v => { if (v < RAMP[0][0]) return null; for (let i = 1; i < RAMP.length; i++) if (v < RAMP[i][0]){ const a = RAMP[i - 1], b = RAMP[i], t = (v - a[0]) / (b[0] - a[0]); return [lerp(a[1][0], b[1][0], t), lerp(a[1][1], b[1][1], t), lerp(a[1][2], b[1][2], t), lerp(a[2], b[2], t)]; } return [...RAMP[5][1], .66]; };

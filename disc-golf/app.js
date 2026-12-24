@@ -1138,9 +1138,10 @@ function runSetup(){
 function startTour(){
   quitPick(); B.tabs.go('mapview');
   setTimeout(() => B.intro.tour({ stops: [
-    { el: '#board', title: 'The board', text: 'Wind and weather for today, and how far you\'re willing to drive. Drag the ruler to show closer or farther courses.', pad: 4 },
+    { el: '#board', title: 'The board', text: 'Wind and temperature. Drag across it for any hour. The arrows change the day, and the round button brings you back to now.', pad: 4 },
+    { el: '#drivepill', title: 'How far to drive', text: 'Tap to show closer or farther courses.', round: 28 },
     { el: '#listbtn', title: 'All courses', text: 'Your favorites first, then the closest.' },
-    { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, and more.' },
+    { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, moving wind, and more.' },
     { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', round: 28 },
     { el: '#plus', title: 'Start a round', text: 'Keep score hole by hole, or add a course, a place or a disc.', round: 40 },
     { el: '[data-tab=career]', title: 'Career', text: 'Levels, badges and tournament results. The cloud button at the top of Career is Backup, and this tour is in there too.', round: 28 },

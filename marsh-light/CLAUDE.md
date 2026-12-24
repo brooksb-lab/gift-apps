@@ -1,6 +1,6 @@
 # Marsh Light: start here
 
-Mom's app: wildlife and bird photography in Florida. As of Sun Dec 20 2026. Update this file whenever something here changes.
+Mom's app: wildlife and bird photography in Florida. As of Thu Dec 24 2026. Update this file whenever something here changes.
 
 The repo rules in `../CLAUDE.md` and the reference in `../README.md` apply too. The sister app is Chains, Dad's, in `../disc-golf/`.
 
@@ -30,6 +30,15 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 - Mark: a heron in silhouette in front of a low sun, the whole bird inside the sun's circle (Brooks's rule). Wordmark in Apple's New York (`ui-serif`, Source Serif 4 as the web fallback) with the sun as the dot on the i. Brooks dropped Gloock Dec 20: too hard to read. All serif text uses the same stack, weight 600.
 
 Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
+
+## Motion mockup build (Dec 24, v33). This overrides older notes below
+Brooks approved the motion mockup and said to build it.
+- Palette: eggplant (`--pri`) and lagoon (`--accent`), gold only for golden hour. Light and dark follow the phone. Opening: the heron drinks and a flock crosses, drawn at 12 a second.
+- The bar on the map is `base/wx.js` and `base/wx.css`, shared: 5 AM to 9 PM, drag for any hour, arrows for the day before or after, tap the day name for a strip of days (7 back, 15 ahead), Now to come back. Data is Open-Meteo, kept an hour under `ml:wx`. The second line never wraps. The sky color follows the day's real sun (`sky.js`). Rain on the map is a grid of 42 forecast points for that day, weighed by its odds (`ml:wx:g:<date>`, kept two hours). Turn it off under map options (`ml:rain`).
+- The + closes and opens like a shutter, then the menu comes up.
+- Tabs: Map, Subjects, Calendar, Gear. Subjects keeps the id `birds` in the code (`sightings.js`). Its filters are All, Birds, Wildlife, Scenic and Launches. Goals sit inside All: `#goals` is drawn by `goals.js`, and `MLSight.show('all', '#goals')` opens them. The Backup cloud is at the top of Subjects.
+- Scenic times are worked out from the sun at each place. Launches are the real list.
+- Gear (`gear.js`): packing list for the next outing, saved on the phone only under `ml:gear`, not in Backup. Gear links are Amazon searches, no affiliate tags and no picks.
 
 ## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/marsh-light/
@@ -87,8 +96,8 @@ If it runs long, cut in this order: photos inside badges, live train schedules, 
 
 ## Christmas setup on her phone
 1. Open the link in Safari, Share, Add to Home Screen. Do this before adding anything: Safari and the Home Screen app keep separate storage.
-2. Open it from the Home Screen with signal. Open the Birds tab once so Bird ID downloads.
-3. Goals, cloud button, turn on backup, and save the code in 1Password. Never put a code in the repo.
+2. Open it from the Home Screen with signal. Open Subjects once so Bird ID downloads.
+3. Subjects, cloud button, turn on backup, and save the code in 1Password. Never put a code in the repo.
 4. On Brooks's phone use a clean copy with no test data, then type her code inside the app. Joining uploads whatever is already on that device.
 
 ## Keys and secrets (names only)

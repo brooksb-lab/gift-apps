@@ -429,3 +429,39 @@ body{background:var(--bg)}
 :root .pick .bar{background:radial-gradient(160px 70px at var(--lx,28%) -18px,var(--lg-sheen),transparent 72%),linear-gradient(165deg,var(--lg-wash),transparent 42%),var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);backdrop-filter:blur(16px) saturate(1.9) brightness(1.05);box-shadow:inset 1px 1.5px 0 -.5px var(--lg-rim),inset -1px -1.5px 0 -.5px var(--lg-rim2),inset 0 0 0 .5px var(--glass-edge),inset 0 0 18px var(--lg-glow),inset 0 -12px 20px -16px var(--lg-shade),0 10px 26px -12px #0005}
 .splash{background:#0E0812}
 .hwm{top:73.5%;width:min(80%,318px)} .hwm .sk{transform:skewX(-9deg);transform-origin:0 150px}
+
+/* ---------- Subjects ---------- */
+.kinds{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--in)*-1) 14px;padding:0 var(--in)}
+.kinds::-webkit-scrollbar{display:none}
+.kind{flex:none;height:44px;padding:0 16px;border-radius:22px;font-size:16px;font-weight:600;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);transition:background .25s,color .25s}
+.kind.on{background:var(--pri);color:var(--on-pri);box-shadow:none}
+#birds .launch{margin-top:22px}
+.launch{display:flex;width:100%;text-align:left;border-radius:24px;overflow:hidden;color:#fff;background:linear-gradient(160deg,#1C1424,#4A2C52 70%,#7C4358);min-height:150px;position:relative;transition:transform .3s var(--spring)}
+.launch:active{transform:scale(.985)}
+.launch .lsky{position:absolute;inset:0}.launch .lsky svg{position:absolute;right:0;top:0;height:100%;width:auto}
+.launch .lt{position:relative;padding:18px;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;max-width:76%}
+.launch small{font-size:14px;opacity:.85}.launch b{font:600 23px/1.12 var(--font-display)}.launch .lt span{font-size:15px;opacity:.92}
+.srow .art{flex:none;width:52px;height:52px;border-radius:14px;overflow:hidden;color:var(--pri);background:linear-gradient(180deg,color-mix(in srgb,#E58F73 34%,var(--card)),color-mix(in srgb,var(--pri) 14%,var(--card)))}
+.srow .art svg{display:block;width:100%;height:100%}
+/* ---------- Gear ---------- */
+.gsub{color:var(--muted);font-size:16px;margin:-8px 0 16px}
+.pack{padding:4px 16px 6px;border-radius:24px;background:var(--card);box-shadow:var(--lift)}
+.packn{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;padding:12px 0 14px}
+.packn b{font:600 36px/1 var(--font-display);color:var(--accent-ink)}.packn small{font-size:16px;color:var(--muted);flex:1}
+.pbar{flex:0 0 100%;height:6px;border-radius:3px;background:var(--sel);overflow:hidden;margin-top:12px}
+.pbar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.prow{display:flex;align-items:center;border-top:1px solid var(--line)}
+.prow .pt{flex:1;min-width:0;display:flex;align-items:center;gap:14px;text-align:left;min-height:56px;padding:8px 0}
+.prow b{display:block;font-weight:600;font-size:17px}.prow small{display:block;font-size:14px;color:var(--muted)}
+.pc{flex:none;width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 1.8px var(--border);display:grid;place-items:center}
+.prow.on .pc{background:var(--accent);box-shadow:none}
+.prow.on .pc::after{content:'';width:11px;height:6px;border:solid var(--on-acc);border-width:0 0 2.2px 2.2px;transform:translateY(-1px) rotate(-45deg)}
+.prow.on b{color:var(--muted)}
+.pdel{flex:none;width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;color:var(--muted)}
+.padd{display:flex;align-items:center;border-top:1px solid var(--line)}
+.padd input{flex:1;min-width:0;height:54px;border:0;outline:0;background:none;font:inherit;font-size:17px;color:var(--ink)}
+.padd button{min-width:44px;height:44px;font-weight:600;color:var(--accent-ink)}
+.gsearch input{width:100%;height:50px;padding:0 18px;border:0;outline:0;border-radius:25px;font:inherit;font-size:17px;color:var(--ink);background:var(--card);box-shadow:var(--lift);-webkit-appearance:none;appearance:none}
+.gtiles{margin-top:12px}
+.gtile{width:172px;padding:14px;border-radius:20px;display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--ink);background:var(--card);box-shadow:var(--lift)}
+.gtile b{font-weight:600;font-size:16px;line-height:1.2}.gtile small{font-size:14px;color:var(--muted);min-height:38px}.gtile span{margin-top:4px;font-size:14px;font-weight:600;color:var(--accent-ink)}

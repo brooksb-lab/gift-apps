@@ -498,32 +498,33 @@ function runSetup(){
     { art: IA.here, title: 'Use where you are', text: 'When you add a place or a sighting out in the field, Marsh Light can fill in where you\'re standing. Your iPhone asks once. It stays on this phone.',
       pri: { t: 'Allow location', run: api => B.intro.askLocation(api, 'Thanks. Location is on.', 'No problem. You can always type a place instead.') }, sec: { t: 'Not now' } },
     B.intro.backupPage(cloud, IA.cloud),
-    { art: IA.spark, title: 'You\'re all set', body: B.intro.list([['drag', 'Drag the sky', 'See the light at any hour of the day'], ['plus', 'Tap +', 'Add a place, an outing or a sighting'], ['camera', 'Birds', 'Name a bird from a photo']]),
+    { art: IA.spark, title: 'You\'re all set', body: B.intro.list([['drag', 'Drag the sky', 'See the light at any hour of the day'], ['plus', 'Tap +', 'Add a place, an outing or a sighting'], ['camera', 'Subjects', 'Name a bird from a photo']]),
       pri: { t: 'Show me around', run: api => api.done('tour') }, sec: { t: 'I\'ll look around myself', run: api => api.done('done') } }
   ] });
 }
 function startTour(){
   quitPick(); B.tabs.go('mapview');
   setTimeout(() => B.intro.tour({ stops: [
-    { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky to see the light at any time today. Tap it for sunrise, golden hour and the whole day.', pad: 4 },
+    { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky for the light and rain at any hour. The arrows change the day, and Now brings you back.', pad: 4 },
     { el: '#listbtn', title: 'Every place', text: 'All your spots, closest first, with what\'s good this month.' },
-    { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, or satellite.' },
-    { el: '[data-tab=birds]', title: 'Birds', text: 'What you\'ve seen, and bird ID: take a photo and it names the bird.', round: 28 },
+    { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, rain, or satellite.' },
+    { el: '[data-tab=birds]', title: 'Subjects', text: 'Birds, wildlife, scenic light and launches. Your life list, goals and bird ID are here. The cloud button at the top is Backup, and this tour is in there too.', round: 28 },
     { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', round: 40 },
     { el: '[data-tab=cal]', title: 'Calendar', text: 'Plan a day out around the weather and the light.', round: 28 },
-    { el: '[data-tab=goals]', title: 'Goals', text: 'Your goals and badges. The cloud button at the top of Goals is Backup, and this tour is in there too.', round: 28 }
+    { el: '[data-tab=gear]', title: 'Gear', text: 'A packing list for your next outing. Change it to suit your bag.', round: 28 }
   ] }), 450);
 }
 
 /* ---------- start ---------- */
-MLSight.init({ store, allSpots, spotById, openSpot, HOME, selected: () => selId });
+MLSight.init({ store, allSpots, spotById, openSpot, openData, HOME, selected: () => selId });
 if (B.news) B.news.init({ ns: 'ml:', cats: [['florida', 'Florida'], ['birds', 'Birds'], ['photo', 'Photography']], onLoad: () => { if (B.tabs.current() === 'birds' && window.MLSight) MLSight.render(); } });
 if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, note) => openPlanForm(date, spot, note),
-  onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); } });
+  onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); if (B.tabs.current() === 'birds') MLSight.render(); } });
 B.tabs.init();
 MLGoals.init({ store, allSpots, spotById, openSpot, openData, HOME, plans: () => plans, places: () => places });
+MLGear.init({ store, plans: () => plans });
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
-B.tabs.onSwitch = id => { quitPick(); MLS.hide(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'cal') renderCal(); if (id === 'goals') MLGoals.render(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
+B.tabs.onSwitch = id => { quitPick(); MLS.hide(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'cal') renderCal(); if (id === 'gear') MLGear.render(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
 store.onChange(loadFromStore);
 loadFromStore();
 if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true));

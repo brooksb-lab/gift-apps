@@ -208,7 +208,7 @@ function render(){
   const tcard = g => { const p = tripProgress(g, all); return '<button class="trip' + (p.done ? ' done' : '') + '" data-trip="' + esc(g.doc) + '"><span class="tphotos">' + p.targets.slice(0, 4).map(t => '<i class="' + t.st + '">' + window.MLSight.pic((window.MLSight.infoOf(t.n) || {}).photo, 'square') + '</i>').join('') + '</span>' +
     '<span class="tx"><span class="t">' + esc(g.name) + '</span><span class="s">' + when(g) + (g.start > TODAY ? '' : g.end < TODAY ? '' : ' · on now') + '</span></span><span class="tc"><b>' + p.got + '</b>/' + g.targets.length + '</span></button>'; };
   el.innerHTML =
-    '<div class="phead"><h1>Goals</h1><button class="round" id="backup" aria-label="Backup and sharing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></button></div>' +
+    '<div class="sec goalh"><h3>Goals</h3></div>' +
     '<div class="season ' + se.k + '">' + scene(se.k) + '<div class="stx"><span class="k">' + esc(se.title) + '</span><div class="num"><b data-count="' + sp.got + '">' + sp.got + '</b><span>of 12 photographed</span></div>' +
       '<div class="pips">' + sp.targets.slice().sort((a, b) => (b.st === 'shot') - (a.st === 'shot')).map((t, i) => '<i class="' + (t.st === 'shot' ? 'on' : '') + (i === 3 || i === 7 ? ' mark' : '') + '" style="--i:' + i + '"></i>').join('') + '</div>' +
       '<p>' + (sp.next ? (sp.next[0] - sp.got) + ' more for <b>' + sp.next[1] + '</b>' : '<b>Full Season.</b> All twelve') + ' · ' + (left > 0 ? left + ' days left' : 'last day') + '</p></div></div>' +
@@ -223,7 +223,6 @@ function render(){
     '<div class="sec"><h3>Badges<span class="cnt">' + got.size + ' of ' + BADGES.length + '</span></h3><div class="badges">' +
       BADGES.slice().sort((a, b) => got.has(b[0]) - got.has(a[0])).map(b => { const [c, n] = b[5](st), on = got.has(b[0]);
         return '<button class="badge' + (on ? ' on' : '') + '" data-b="' + b[0] + '">' + seal(b, on) + '<b>' + esc(b[1]) + '</b><small>' + (on ? 'Earned' : n > 1 ? Math.min(c, n) + ' of ' + n : 'Not yet') + '</small></button>'; }).join('') + '</div></div>';
-  el.querySelector('#backup').onclick = C.openData;
   el.querySelector('#tnew').onclick = () => openTrip({});
   const tp = el.querySelector('#tplan'); if (tp) tp.onclick = () => openTrip({ spot: planned.spot, start: planned.date, end: planned.date });
   el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => window.MLSight.openSpecies(b.dataset.sp));
@@ -302,11 +301,11 @@ function openTrip(init){
         if (!on.size) return toast('Pick at least one to photograph');
         const s = g.spot && C.spotById(g.spot), name = q('#gn').value.trim() || (s ? s.short || s.name : 'Trip');
         const id = C.store.put(COL, g.doc, { name: name.slice(0, 80), spot: g.spot, spotName: s ? s.name : '', start: g.start, end: g.end, targets: [...on], ...(g.doc ? {} : { created: Date.now() }) });
-        if (id){ B.sheet.close(); B.tabs.go('goals'); toast(g.doc ? 'Saved' : 'Trip list ready'); check(true); }
+        if (id){ B.sheet.close(); window.MLSight.show('all', '#goals'); toast(g.doc ? 'Saved' : 'Trip list ready'); check(true); }
       };
       fill();
     });
 }
 
-window.MLGoals = { init(ctx){ C = ctx; check(true); C.store.onChange(() => { if (B.tabs.current() === 'goals') render(); }); }, render, after, openTrip, showTrip, _test: { SEASONS, WEEK, BADGES, seasonOf, weekPick, weekStart, stats } };
+window.MLGoals = { init(ctx){ C = ctx; check(true); }, render, after, openTrip, showTrip, _test: { SEASONS, WEEK, BADGES, seasonOf, weekPick, weekStart, stats } };
 })();
