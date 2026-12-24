@@ -53,7 +53,7 @@ Tabs: Courses, Events, +, Career, Bag.
 - **Career:** level and XP, stats, 18 badges, tournament results found by his PDGA number or logged by hand, best per course, record against friends. Cloud button opens Backup.
 - **Bag:** discs by type, flight numbers and drawn flight paths, in the bag or on the shelf, Lost it, Infinite Discs links.
 - **Tee Off** game with putting practice, from Play on the map.
-- Daily refresh about 5 am Florida time: tournaments, his results and news.
+- Refresh every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time): tournaments, his results, his PDGA rating and news. The app looks again when he comes back after 2 hours.
 
 Tested Dec 20 in Safari's engine at 375 px: a full round with a friend from + to Finish, the way back to an open round, course search, every tab, offline restart, reduced motion, the live map and events.
 
@@ -101,7 +101,8 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 `data.js` courses, `discs.js` disc library, `app.js` everything else on screen, `splash.js` opening animation, `board.js` scoreboard, ruler, icons and flying disc, `../base/dock.js` and `../base/dock.css` the bar, cards and forms (shared with Marsh Light), `tee.js` Tee Off, `game.js` putting, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `theme.css` the look, `sw.js` offline list.
 - Storage prefix `dg:`, cache prefix `disc-golf-`. Collections: `favs`, `courses`, `rounds`, `discs`.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
-- `events.json`, `results.json` and `news.json` are made by the deploy and never committed.
+- `events.json`, `results.json`, `player.json` and `news.json` are made by the deploy and never committed.
+- One tournament, one row: a PDGA result and his own logged result for the same event (same id, or same day and mostly the same name) merge in Career, PDGA's numbers first. Signed up on PDGA counts as I'm playing.
 
 ## Review and plan docs
 - Review, Dec 17, both apps, 24 bugs and a change list: https://claude.ai/artifact/PjmSRsGWmJEwCnKDwvX3C4. It is a Claude Doc, private to Brooks; read it with the Claude Docs connector. Most of it is done. What's left is above, and its schedule is out of date.

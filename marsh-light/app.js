@@ -513,7 +513,7 @@ function startTour(){
 
 /* ---------- start ---------- */
 MLSight.init({ store, allSpots, spotById, openSpot, HOME, selected: () => selId });
-if (B.news) B.news.init({ ns: 'ml:', cats: [['florida', 'Florida'], ['birds', 'Birds'], ['photo', 'Photography']], onLoad: () => { if (B.tabs.current() === 'birds' && window.MLSight) MLSight.render(); } });
+if (B.news) B.news.init({ ns: 'ml:', cats: [['florida', 'Florida'], ['birds', 'Birds'], ['space', 'Launches'], ['photo', 'Photography']], onLoad: () => { if (B.tabs.current() === 'birds' && window.MLSight) MLSight.render(); } });
 if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, note) => openPlanForm(date, spot, note),
   onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); } });
 B.tabs.init();

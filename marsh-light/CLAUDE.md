@@ -40,7 +40,7 @@ Tabs: Map, Birds, +, Calendar, Goals.
 - **Spot card:** a painted sky that follows the real time of day, best months, photo tip, today's weather and rain chance, NOAA tides at 15 coastal spots, recent eBird reports with photos, iNaturalist sightings nearby, her own sightings, directions, Plan an outing, Set photo goals.
 - **Add a place:** name search, "I'm here now" or drop a pin. Kinds: wildlife spot, point in the wild, nest, sea turtles, launch viewing, trains, restaurant, something else (anything interesting in Florida).
 - **Birds tab:** Identify a bird, log a bird, an animal or something else with "I got the photo" (saves that hour's weather), life list with photos, arriving and leaving birds by month.
-- **Field news:** a photo strip on the Birds tab, See all opens the feed with Florida, Birds and Photography filters. Up to 40 stories, mostly from the last 45 days. This week's Florida story leads. Headlines stay readable offline; pictures need signal.
+- **Field news:** a photo strip on the Birds tab, See all opens the feed: search, Florida, Birds, Launches and Photography filters, a source picker and sort. Up to 40 stories, mostly from the last 45 days. This week's Florida story leads. Headlines stay readable offline; pictures need signal.
   - Florida: WLRN, WUSF and WGCU public radio environment desks (wildlife stories only), Everglades National Park.
   - Birds: Audubon (national and Florida, not other states), BirdWatching, American Birding Association (has the weekly Rare Bird Alert).
   - Photography: PetaPixel, Photography Life, Fstoppers, DPReview (wildlife and long lens stories only).
@@ -49,7 +49,7 @@ Tabs: Map, Birds, +, Calendar, Goals.
 - **Goals** (`goals.js`): four seasons with 12 targets each, three weekly challenges, trip lists, 32 badges. The cloud button there opens Backup: private code, file export and import, build version.
 - **Calendar:** first light and golden hour card, outings, festivals through May 2027, 16-day forecast, Cape launches.
 - **Golden Hour** game, from Play on the map.
-- Daily refresh about 5 am Florida time: eBird, launches and news.
+- Refresh every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time): eBird, launches and news. Launches load again when she comes back after 2 hours.
 
 Old sightings have no `kind` or `shot` and must keep working: no `kind` means bird, no `shot` means no photo.
 

@@ -8,7 +8,7 @@ B.watchDay(() => ymd(new Date()));
 
 const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs'] });
 const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
-let mine = [], stops = [], rounds = [], favs = new Set(), events = [], eventsAt = null, results = [], pdgaNum = '';
+let mine = [], stops = [], rounds = [], favs = new Set(), events = [], eventsAt = null, results = [], pdgaNum = '', player = null;
 let calMode = 'events', evReach = 120, evOnMap = false;
 let favOnly = false, selId = null, picking = false, gm = null, satOn = false;
 
@@ -106,6 +106,15 @@ async function loadEvents(){
     results = (j.results || []).filter(x => x && x.id && x.start);
     pdgaNum = String(j.player || '');
     if (B.tabs.current() === 'career') renderCareer();
+  } catch(e){}
+  // His PDGA profile: rating, membership and the events he has signed up for there.
+  try {
+    const r = await fetch('player.json', { cache: 'no-cache' }); if (!r.ok) return;
+    const j = await r.json();
+    if (j && +j.rating > 0){ player = { rating: +j.rating, ratingDate: String(j.ratingDate || ''), memberUntil: String(j.memberUntil || ''), events: +j.events || null, wins: +j.wins || null,
+      upcoming: new Set((Array.isArray(j.upcoming) ? j.upcoming : []).map(x => String(x && x.id || '')).filter(Boolean)) }; pdgaNum = pdgaNum || String(j.player || ''); }
+    if (B.tabs.current() === 'career') renderCareer();
+    if (B.tabs.current() === 'cal') renderCal();
   } catch(e){}
 }
 // Send to Tesla: the iPhone share sheet with the course name and a map link.
@@ -517,7 +526,7 @@ const segHTML = () => '<div class="phead"><div><h1>'+(calMode === 'events' ? 'To
   '<div class="seg pageseg"><button class="'+(calMode==='events'?'on':'')+'" data-m="events">Tournaments</button><button class="'+(calMode==='cal'?'on':'')+'" data-m="cal">Calendar</button><button class="'+(calMode==='news'?'on':'')+'" data-m="news">News</button></div>';
 const wireSeg = c => c.querySelectorAll('.pageseg button').forEach(b => b.onclick = () => { calMode = b.dataset.m; renderCal(); c.scrollTop = 0; });
 const playing = () => rounds.filter(r => r.ev);
-const isPlaying = e => playing().some(r => r.ev === e.id);
+const isPlaying = e => playing().some(r => r.ev === e.id) || !!(player && player.upcoming.has(String(e.id)));
 const REACH = [[60, '1 hr'], [120, '2 hrs'], [180, '3 hrs'], [999, 'All Florida']];
 const driveText = m => m < 60 ? m+' min' : Math.floor(m/60)+' hr'+(m % 60 ? ' '+(m % 60)+' min' : '');
 function evCard(e){
@@ -527,12 +536,12 @@ function evCard(e){
     '<span class="tx"><span class="t">'+esc(e.name)+'</span><span class="s">'+esc(e.venue || e.city)+(e.venue ? ', '+esc(e.city) : '')+'</span>'+
     '<span class="tags">'+bits.map(b => '<em>'+esc(b)+'</em>').join('')+'<em class="dr">'+driveText(e.drive)+'</em>'+(e.players ? '<em>'+e.players+' signed up</em>' : '')+(go ? '<em class="go">You\'re playing</em>' : '')+'</span></span></button>';
 }
-let newsCat = 'all';
+const newsState = {}; // search, topic, source and sort, kept while the app is open
 function renderNews(){
   const c = $('#cal');
-  c.innerHTML = segHTML() + B.news.feed(newsCat);
+  c.innerHTML = segHTML() + '<div id="nview"></div>';
   wireSeg(c);
-  B.news.wire(c, k => { newsCat = k; renderNews(); });
+  B.news.view(c.querySelector('#nview'), { state: newsState });
 }
 function renderEvents(){
   const c = $('#cal');
@@ -611,6 +620,7 @@ function openEvent(id){
   B.sheet.open('<div class="shead"><h2>'+esc(e.name)+'</h2><div class="meta">'+evRange(e)+(TIER[e.tier] ? ', '+TIER[e.tier] : e.cls === 'Local' ? ', local event' : '')+'</div>'+X+'</div>'+
     '<div class="evfacts"><div><b>'+driveText(e.drive)+'</b><span>drive</span></div>'+(e.players ? '<div><b>'+e.players+'</b><span>signed up</span></div>' : '')+(e.format ? '<div><b>'+esc(e.format)+'</b><span>format</span></div>' : '')+'</div>'+
     '<p class="p">'+where+'.'+(!e.course && c ? ' Nearest course in the app: '+esc(c.name)+'.' : '')+'</p>'+
+    (!mineR && player && player.upcoming.has(String(e.id)) ? '<div class="resline">You\'re signed up for this on PDGA.</div>' : '')+
     (lat && e.start <= ymd(new Date(Date.now() + 15*864e5)) && !over ? '<div class="mlabel">Wind that day</div><div id="ewx"></div>' : '')+
     (mineR && mineR.place ? '<div class="resline">You finished <b>'+ord(mineR.place)+'</b>'+(mineR.field ? ' of '+mineR.field : '')+(mineR.div ? ' in '+esc(mineR.div) : '')+(mineR.score ? ' · '+esc(mineR.score) : '')+'</div>' : '')+
     '<div class="rows">'+(lat ? '<a class="rowb" href="'+B.directions(lat, lon, e.venue ? e.venue+', '+e.city+', FL' : null)+'" target="_blank" rel="noopener">'+ICO.Go+'<span><b>Directions</b></span></a>' : '')+
@@ -857,8 +867,13 @@ function careerStats(){
   });
   // Tournaments: his own logged results plus any PDGA found under his number. Same event counts once.
   const tours = [];
-  results.forEach(x => tours.push({ id: x.id, name: x.name, date: x.start, place: x.place, field: x.field, div: x.div, score: isFinite(x.rel) ? relText(x.rel) : '', rating: x.rating, url: x.url, auto: true }));
-  rounds.filter(r => r.ev && r.date < TODAY).forEach(r => { if (!tours.some(t => t.id === r.ev)) tours.push({ id: r.ev, name: r.note || r.courseName, date: r.date, place: r.place, field: r.field, div: r.div, score: r.score, doc: r.doc }); });
+  // Same event: the same id, or the same day with mostly the same name (he may have logged it from Disc Golf Scene before PDGA posted it).
+  const words = n => new Set(String(n || '').toLowerCase().replace(/\b20\d\d\b/g, '').split(/[^a-z0-9]+/).filter(w => w.length > 2 && !/^(the|open|disc|golf|presented|by)$/.test(w)));
+  const alike = (a, b) => { const A = words(a), Bw = words(b); if (!A.size || !Bw.size) return false; let n = 0; A.forEach(w => Bw.has(w) && n++); return n / Math.min(A.size, Bw.size) >= 0.5; };
+  const mineFor = x => rounds.find(r => r.ev && (r.ev === x.id || (r.date === x.start && alike(r.note || r.courseName, x.name))));
+  results.forEach(x => { const r = mineFor(x); tours.push({ id: x.id, name: x.name, date: x.start, place: x.place || (r && r.place) || null, field: x.field || (r && r.field) || null, div: x.div || (r && r.div) || '',
+    score: isFinite(x.rel) ? relText(x.rel) : (r && r.score) || '', rating: x.rating, url: x.url, auto: true, mine: r ? r.ev : null }); });
+  rounds.filter(r => r.ev && r.date < TODAY).forEach(r => { if (!tours.some(t => t.id === r.ev || t.mine === r.ev)) tours.push({ id: r.ev, name: r.note || r.courseName, date: r.date, place: r.place, field: r.field, div: r.div, score: r.score, doc: r.doc }); });
   tours.sort((a, b) => b.date.localeCompare(a.date));
   tours.forEach(t => { xp += 200; if (t.place === 1) xp += 300; else if (t.place && t.place <= 3) xp += 150; });
   const best = tours.filter(t => t.place).sort((a, b) => a.place - b.place)[0];
@@ -939,7 +954,7 @@ function renderCareer(){
     return { r: b, name: c ? c.short || c.name : b.courseName, n: s.perCourse[k].length }; }).filter(Boolean).sort((a, b) => b.n - a.n);
   const played = rounds.filter(r => r.date <= TODAY && !r.ev).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   el.innerHTML =
-    '<div class="phead"><div><h1>Career</h1><div class="meta">'+(pdgaNum ? 'PDGA #'+esc(pdgaNum) : 'Every round adds up')+'</div></div>'+
+    '<div class="phead"><div><h1>Career</h1><div class="meta">'+(pdgaNum ? 'PDGA #'+esc(pdgaNum)+(player ? ' · rated '+player.rating : '') : 'Every round adds up')+'</div></div>'+
       '<button class="round" id="backup" aria-label="Backup and sharing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></button></div>'+
     '<div class="lvl"><div class="lvr"><div class="n" data-count="'+lv+'">'+lv+'</div><div class="lvt">'+titleOf(lv)+'<small>'+(hi - s.xp).toLocaleString()+' XP to level '+(lv + 1)+'</small></div></div><div class="bar"><i style="width:'+pct+'%"></i></div></div>'+
     '<div class="big">'+[[s.scored.length,'Rounds'],[s.courses,'Courses'],[s.birdies + s.eagles,'Birdies'],[bestRel == null ? '–' : relText(bestRel),'Best round'],[s.aces,'Aces'],[s.xp,'XP']]
@@ -948,6 +963,7 @@ function renderCareer(){
       '<button class="row tour" '+(t.doc ? 'data-tr="'+esc(t.doc)+'"' : 'data-url="'+esc(t.url || '')+'"')+'><span class="plc'+(t.place && t.place <= 3 ? ' p'+t.place : '')+'">'+(t.place ? ord(t.place) : '–')+'</span>'+
       '<span class="tx"><span class="t">'+esc(t.name)+'</span><br><span class="s">'+[t.field ? 'of '+t.field : '', t.div, t.score, t.rating ? 'rated '+t.rating : ''].filter(Boolean).map(esc).join(' · ')+'</span></span><span class="dt">'+fmtDay(t.date)+'</span></button>').join('')+'</div>'
       : '<div class="empty">Tap <b>I\'m playing</b> on a tournament. After it, results under your PDGA number come in on their own, or log them by hand.</div>')+
+      (player ? '<div class="note">PDGA rating '+player.rating+(player.ratingDate ? ' as of '+fmtDay(player.ratingDate) : '')+(player.memberUntil ? '. Member through '+fmtDay(player.memberUntil) : '')+'. Checked on PDGA every few hours.</div>' : '')+
       '<div class="acts"><button class="btn" id="findev">Find a tournament</button>'+(pdgaNum ? '<a class="btn" href="https://www.pdga.com/player/'+esc(pdgaNum)+'" target="_blank" rel="noopener">PDGA profile</a>' : '')+'</div></div>'+
     '<div class="sec"><h3>Badges <span class="cnt">'+got.size+' of '+BADGES.length+'</span></h3><div class="badges">'+BADGES.map(b => { const [c, g] = b[4](s), on = got.has(b[0]);
       return '<button class="badge'+(on ? ' on' : '')+'" data-b="'+b[0]+'"><span class="medal'+(on ? ' on' : '')+'">'+icon(b[3])+'</span><b>'+esc(b[1])+'</b>'+(on ? '<small>Earned</small>' : '<small>'+Math.min(c, g)+' / '+g+'</small><i style="width:'+Math.round(Math.min(c, g) / g * 100)+'%"></i>')+'</button>'; }).join('')+'</div></div>'+
@@ -1151,6 +1167,9 @@ function startTour(){
 ruler(30);
 initMap();
 loadEvents();
+// The lists refresh on the site every 6 hours. Left open since then: look again when he comes back.
+let listsAt = Date.now();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - listsAt > 2 * 36e5){ listsAt = Date.now(); loadEvents(); } });
 if (B.news) B.news.init({ ns: 'dg:', cats: [['news', 'Tour and PDGA'], ['video', 'Watch'], ['discs', 'Discs']], onLoad: () => { if (B.tabs.current() === 'cal' && calMode === 'news') renderNews(); } });
 B.registerSW('sw.js');
 B.homeScreenTip('dg', 'Chains');
