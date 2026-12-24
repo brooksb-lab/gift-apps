@@ -188,6 +188,21 @@ B.createMap = async function(opts){
     center(){ const c = map.getCenter(); return { lat: +c.lat().toFixed(5), lon: +c.lng().toFixed(5) }; },
     setCenter(lat, lon, zoom){ map.setCenter({ lat, lng: lon }); if (zoom) map.setZoom(zoom); },
     zoom(){ return map.getZoom(); },
+    // A see-through canvas over the map and under the pins, the size of the screen. place() keeps it still while the map moves;
+    // xy(lat, lon) is where a point sits on it. Used for rain and wind.
+    canvas(){
+      const cv = document.createElement('canvas'), L = { cv, c: cv.getContext('2d'), W: 0, H: 0, dpr: Math.min(2, devicePixelRatio || 1), zoom: () => map.getZoom() };
+      cv.className = 'wxlayer'; cv.setAttribute('aria-hidden', 'true');
+      const o = new g.maps.OverlayView(); o.onAdd = () => o.getPanes().overlayLayer.appendChild(cv); o.draw = () => L.place(); o.onRemove = () => cv.remove(); o.setMap(map);
+      L.xy = (lat, lon) => { const p = o.getProjection().fromLatLngToContainerPixel(new g.maps.LatLng(lat, lon)); return { x: p.x, y: p.y }; };
+      L.place = () => {
+        const w = el.clientWidth, h = el.clientHeight, pr = o.getProjection(); if (!pr || !w || !h) return false;
+        if (w !== L.W || h !== L.H){ L.W = w; L.H = h; cv.width = w * L.dpr; cv.height = h * L.dpr; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+        const ll = map.getCenter(), a = pr.fromLatLngToDivPixel(ll), b = pr.fromLatLngToContainerPixel(ll); if (!a || !b) return false;
+        cv.style.transform = 'translate(' + (a.x - b.x) + 'px,' + (a.y - b.y) + 'px)'; return true;
+      };
+      return L;
+    },
     setSatellite(on){ map.setMapTypeId(on ? 'hybrid' : 'roadmap'); },
   };
   return api;

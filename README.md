@@ -56,6 +56,15 @@ A saved place has a `kind`: wildlife spot (default, and every place saved before
 Chains leads with wind: speed, direction, gusts, the calmest two hours of daylight, and the best day this week near home.
 Open-Meteo, free, no key. Forecast up to 15 days out, cached 3 hours. Sunrise, sunset and golden hour are worked out on the phone for any date, in the spot's own time zone.
 
+## AI console (Ask)
+An Ask button (bottom left) opens a small chat in both apps. Mom or Dad types, or uses the keyboard's mic, and it proposes changes to their own data: sightings, places, outings, notes (Marsh Light); discs, rounds, places, notes (Chains). It can also plan with the weather, light and wind the app already has.
+- What it sees: the screen it was opened from (tab, and the open card's title and text), today's forecast and light near home, the place or course list, their recent entries, and its own change history. Built in `context()` in `<app>/ai.js`.
+- What it may do: only the tools in `base/ai-tools.js`. No deletes, no settings, no backup. The phone checks every proposal again in `build()` in `<app>/ai.js`, shows a before and after, and saves nothing until they tap Save or type yes. Built-in spots and courses can't be changed.
+- Undo and redo: every saved change goes in a history kept on that phone (`ml:ai:v1`, `dg:ai:v1`), with Undo per change in the history view (clock button), and by typing "undo", "undo 3", "redo" or "history". These work with no signal and with no relay. The history is not in the cloud backup.
+- The relay: `worker/`, a Cloudflare Worker that holds the Anthropic key as the secret `ANTHROPIC_API_KEY`. The key is never in the repo, the apps or chat. It answers only the two apps' origins, sends only the fixed tools, counts its own spend and stops for the month at `CAP_USD` ($10), and allows 60 asks per phone per day. The model is `MODEL` in `worker/wrangler.toml`. Set a monthly spend limit on the key's workspace in the Anthropic Console too; that is the hard stop.
+- Setup, once, on the Mac: `cd worker && ./setup.sh`. It signs in to Cloudflare, makes the usage store, asks for the key in the terminal, deploys, and sets the GitHub Actions variable `AI_RELAY` so the next deploy writes the relay's address into `config.js`. With no `AI_RELAY`, the console still opens and undo, redo and history work; questions get a line saying it isn't switched on yet.
+- Tests: `cd worker && npm install && npm test` (the relay, offline, with a fake API). `scripts/check.mjs` checks that every tool has a handler and no tool deletes.
+
 ## Run locally
 ```bash
 scripts/dev.sh

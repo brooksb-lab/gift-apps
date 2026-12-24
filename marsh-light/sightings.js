@@ -80,46 +80,92 @@ function openNews(cat){
   });
 }
 
-/* ---------- Birds page ---------- */
-let query = '';
+/* ---------- Subjects page: birds, wildlife, scenic light and launches, with goals and news under All ---------- */
+let query = '', kind = 'all';
+const KINDS = [['all', 'All'], ['bird', 'Birds'], ['wild', 'Wildlife'], ['scene', 'Scenic'], ['launch', 'Launches']];
+const sg = d => '<svg viewBox="0 0 120 120" aria-hidden="true">' + d + '</svg>';
+const ART = {
+  shore: sg('<circle cx="60" cy="70" r="26" fill="var(--gold)"/><path d="M0 70h120" stroke="currentColor" stroke-width="2.5"/><path d="M20 64h80M30 64v18M50 64v18M70 64v18M90 64v18" stroke="currentColor" stroke-width="3.5"/>'),
+  lagoon: sg('<path d="M0 58q30-10 60 0t60 0V120H0z" fill="currentColor" opacity=".9"/><path d="M80 30l14 28H66z" fill="currentColor"/><circle cx="30" cy="34" r="8" fill="var(--gold)"/>'),
+  cypress: sg('<path d="M30 90V40M30 50l-10 6M30 58l10-6M62 90V30M62 42l-12 8M62 52l12-8M94 90V48M94 58l-8 6" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M0 92h120" stroke="currentColor" stroke-width="3"/><circle cx="84" cy="30" r="9" fill="var(--gold)"/>'),
+  launch: sg('<path d="M20 110C40 80 58 46 74 14" stroke="var(--gold)" stroke-width="3" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/><path d="M74 14l5 3-3 9-6-3z" fill="#fff"/><circle cx="96" cy="22" r="1.4" fill="#fff"/><circle cx="16" cy="30" r="1" fill="#fff"/><circle cx="40" cy="18" r="1.2" fill="#fff"/><path d="M0 104h120" stroke="#fff" stroke-width="1.5" opacity=".4"/>')
+};
+// Scenic light at real places, with today's (or tomorrow's) real times. What: which light suits the place.
+const VISTAS = [['macarthur', 'shore', 'rise', 'over the ocean'], ['snook', 'lagoon', 'blue', 'across the lagoon'], ['lox', 'cypress', 'gold', 'on the marsh'], ['grassy', 'cypress', 'fog', 'on the water'], ['jds', 'shore', 'gold', 'on the river']];
+const WILD = [['mammal', 'Mammals'], ['reptile', 'Reptiles'], ['frog', 'Frogs'], ['sea', 'In the water'], ['bug', 'Butterflies and bugs']];
+function sceneRows(n){
+  const now = Date.now(), t = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return VISTAS.map(([id, art, what, tail]) => {
+    const s = C.spotById(id); if (!s) return '';
+    const at = d => { const x = B.weather.sun(B.ymd(new Date(now + d * 864e5)), s.lat, s.lon); return x && (what === 'rise' ? [x.rise, 'Sunrise'] : what === 'blue' ? [x.rise - 28 * 6e4, 'Blue hour'] : what === 'fog' ? [x.rise + 10 * 6e4, 'First light'] : [x.set - 36e5, 'Golden light']); };
+    let d = 0, x = at(0); if (x && x[0] < now){ d = 1; x = at(1); } if (!x) return '';
+    const when = new Date(x[0]), w = B.wx.get(when.getHours() + when.getMinutes() / 60, d);
+    return '<button class="row srow" data-scene="' + esc(id) + '"><span class="art">' + ART[art] + '</span><span class="tx"><span class="t">' + esc(s.short || s.name) + '</span><br><span class="s">' + x[1] + ' ' + (d ? 'tomorrow ' : '') + t(x[0]) + ' ' + tail + (w.rain >= 30 ? ' · ' + w.rain + '% rain' : '') + '</span></span></button>';
+  }).filter(Boolean).slice(0, n).join('');
+}
+function launchCard(l){
+  return '<button class="launch" data-launch="' + esc(l.id) + '"><span class="lsky">' + ART.launch + '</span><span class="lt"><small>Next launch from the Cape</small><b>' + esc(l.name) + '</b><span>' + esc(window.MLLaunch.whenLine(l)) + '</span></span></button>';
+}
 function render(){
   const el = $('#birds'); if (!el) return;
-  const life = lifeList(), sights = all(), year = String(new Date().getFullYear());
+  const life = lifeList(), sights = all(), year = String(new Date().getFullYear()), on = k => kind === k || kind === 'all', only = k => kind === k;
   const yr = new Set(sights.filter(s => s.kind === 'bird' && s.date.startsWith(year)).map(s => s.species.toLowerCase())).size;
-  const have = new Set(life.map(e => e.species.toLowerCase()));
+  const animals = lifeList('animal'), others = lifeList('other'), shots = new Set(sights.filter(s => s.shot).map(s => s.species.toLowerCase())).size;
+  const have = new Set(life.concat(animals).map(e => e.species.toLowerCase()));
   // Migration this month, from the county records: arriving, leaving soon, and worth looking for.
   const arriving = arrivingIn(CUR_M).slice(0, 10), leaving = leavingAfter(CUR_M).slice(0, 10);
   const lookFor = COMMON.filter(b => b.m[CUR_M] >= 6 && !have.has(b.n.toLowerCase())).sort((a, b) => b.recs - a.recs).slice(0, 10);
   const chip = b => bcard(b.n, have.has(b.n.toLowerCase()), LEVEL(b));
-  const animals = lifeList('animal'), others = lifeList('other'), shots = new Set(sights.filter(s => s.shot).map(s => s.species.toLowerCase())).size;
-  const q = query.trim().toLowerCase();
-  const shown = q ? life.filter(e => e.species.toLowerCase().includes(q)) : life;
-  el.innerHTML =
-    '<div class="bhead"><div><div class="bbig">' + life.length + '</div><div class="bsub">species on your life list</div></div>' +
-      '<div class="bstat"><b>' + sights.length + '</b> sightings<br><b>' + shots + '</b> photographed<br><b>' + yr + '</b> in ' + year + '</div></div>' +
-    '<button class="idcta" id="bid"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span><b>Identify a bird</b><small>From a photo, even with no signal</small></span></button>' +
-    '<button class="btn blog" id="blog">Log a sighting</button>' +
-    newsStrip() +
-    '<div class="sec"><h3>' + MF[CUR_M] + ' around home</h3>' +
+  const q = query.trim().toLowerCase(), listed = q && only('bird') ? life.filter(e => e.species.toLowerCase().includes(q)) : life;
+  const shown = only('bird') ? listed : life.slice(0, 6);
+  const more = (k, n) => kind === 'all' ? '<button class="nmore" data-kind="' + k + '">See all' + (n ? ' ' + n : '') + '</button>' : '';
+  const line = (e, s) => '<button class="row lrow" data-sp="' + esc(e.species) + '">' + pic((infoOf(e.species) || {}).photo, 'square') + '<span class="tx"><span class="t">' + esc(e.species) + '</span>' + (e.shot ? camIcon : '') + '<br><span class="s">' + s + '</span></span><span class="dt">' + (e.n > 1 ? e.n + 'x' : '') + '</span></button>';
+  const last = e => fmtDay(e.last.date) + ' · ' + esc(placeName(e.last));
+  const own = (xs, t) => xs.length ? '<div class="sec"><h3>' + t + '<span class="cnt">' + xs.length + '</span></h3><div class="list">' + xs.map(e => line(e, last(e))).join('') + '</div></div>' : '';
+  const L = window.MLLaunch, ups = L ? L.upcoming() : [], byName = n => ANIMALS.find(a => a.n === n);
+  const mix = ['American Alligator', 'West Indian Manatee', 'River Otter', 'Gopher Tortoise', 'Bottlenose Dolphin', 'Green Iguana', 'Bobcat', 'Zebra Longwing'].map(byName).filter(Boolean);
+  const wcard = a => bcard(a.n, have.has(a.n.toLowerCase()), have.has(a.n.toLowerCase()) ? 'On your list' : '');
+  const birds = '<div class="sec"><h3>Birds in ' + MF[CUR_M] + more('bird') + '</h3>' +
       (lookFor.length ? '<div class="grp">Here now, not on your list yet</div>' + strip(lookFor.map(chip)) : '') +
-      (arriving.length ? '<div class="grp">Arriving</div>' + strip(arriving.map(chip)) : '') +
-      (leaving.length ? '<div class="grp">Leaving soon</div>' + strip(leaving.map(chip)) : '') +
-      '<div class="note" style="margin-top:8px">From Palm Beach County records on iNaturalist.</div></div>' +
-    '<div class="sec"><h3>Your life list</h3>' +
-      (life.length > 6 ? '<input class="bsearch" id="bq" type="search" placeholder="Find a bird" value="' + esc(query) + '">' : '') +
-      (life.length ? '<div class="list">' + shown.map(e =>
-        '<button class="row lrow" data-sp="' + esc(e.species) + '">' + pic((infoOf(e.species) || {}).photo, 'square') + '<span class="tx"><span class="t">' + esc(e.species) + '</span>' + (e.shot ? camIcon : '') + '<br><span class="s">First seen ' + fmtDay(e.first.date) + ' · ' + esc(placeName(e.first)) + '</span></span>' +
-        '<span class="dt">' + (e.n > 1 ? e.n + 'x' : '') + '</span></button>').join('') + (shown.length ? '' : '<div class="empty">No match.</div>') + '</div>'
-        : '<div class="empty">Every bird you log goes here. The first one starts your life list.</div>') +
-    '</div>' +
-    [[animals, 'Other animals'], [others, 'Everything else']].map(([xs, t]) => xs.length ? '<div class="sec"><h3>' + t + '<span class="cnt">' + xs.length + '</span></h3><div class="list">' + xs.map(e =>
-      '<button class="row lrow" data-sp="' + esc(e.species) + '">' + pic((infoOf(e.species) || {}).photo, 'square') + '<span class="tx"><span class="t">' + esc(e.species) + '</span>' + (e.shot ? camIcon : '') + '<br><span class="s">' + fmtDay(e.last.date) + ' · ' + esc(placeName(e.last)) + '</span></span><span class="dt">' + (e.n > 1 ? e.n + 'x' : '') + '</span></button>').join('') + '</div></div>' : '').join('');
+      (only('bird') && arriving.length ? '<div class="grp">Arriving</div>' + strip(arriving.map(chip)) : '') +
+      (only('bird') && leaving.length ? '<div class="grp">Leaving soon</div>' + strip(leaving.map(chip)) : '') +
+      (only('bird') ? '<div class="note" style="margin-top:8px">From Palm Beach County records on iNaturalist.</div>' : '') + '</div>';
+  const list = '<div class="sec"><h3>Your life list' + (life.length > 6 ? more('bird', life.length) : '') + '</h3>' +
+      (only('bird') && life.length > 6 ? '<input class="bsearch" id="bq" type="search" placeholder="Find a bird" value="' + esc(query) + '">' : '') +
+      (life.length ? '<div class="list">' + shown.map(e => line(e, 'First seen ' + fmtDay(e.first.date) + ' · ' + esc(placeName(e.first)))).join('') + (shown.length ? '' : '<div class="empty">No match.</div>') + '</div>'
+        : '<div class="empty">Every bird you log goes here. The first one starts your life list.</div>') + '</div>';
+  const wild = kind === 'all' ? '<div class="sec"><h3>Wildlife' + more('wild') + '</h3>' + strip(mix.map(wcard)) + '</div>'
+    : own(animals, 'Seen so far') + WILD.map(([g, t]) => '<div class="sec"><h3>' + t + '</h3>' + strip(ANIMALS.filter(a => a.grp === g).map(wcard)) + '</div>').join('');
+  const scene = '<div class="sec"><h3>Scenic light' + more('scene') + '</h3><div class="list">' + sceneRows(kind === 'all' ? 3 : 9) + '</div></div>' + (only('scene') ? own(others, 'Also logged') : '');
+  const rockets = !ups.length ? (only('launch') ? '<div class="empty">No launches listed right now. The list updates every day.</div>' : '') :
+    launchCard(ups[0]) + (only('launch') && ups.length > 1 ? '<div class="sec"><h3>Coming up</h3><div class="list">' + ups.slice(1).map(L.row).join('') + '</div><div class="note">Times slip often. Check again the night before.</div></div>' : '');
+  el.innerHTML =
+    '<div class="phead"><h1>Subjects</h1><button class="round" id="backup" aria-label="Backup and sharing"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 9.1 4.7 4.7 0 0 0 7 18.5z"/></svg></button></div>' +
+    '<div class="kinds" role="group" aria-label="Show">' + KINDS.map(([k, n]) => '<button class="kind' + (k === kind ? ' on' : '') + '" data-kind="' + k + '" aria-pressed="' + (k === kind) + '">' + n + '</button>').join('') + '</div>' +
+    (kind === 'all' || kind === 'bird' ? '<div class="bhead"><div><div class="bbig">' + life.length + '</div><div class="bsub">' + (life.length === 1 ? 'bird' : 'birds') + ' on your life list</div></div>' +
+      '<div class="bstat"><b>' + sights.length + '</b> sightings<br><b>' + shots + '</b> photographed<br><b>' + yr + '</b> in ' + year + '</div></div>' +
+    '<button class="idcta" id="bid"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/></svg><span><b>Identify a bird</b><small>From a photo, even with no signal</small></span></button>' : '') +
+    (kind === 'launch' ? '' : '<button class="btn blog" id="blog">Log a sighting</button>') +
+    (kind === 'all' ? list + '<div id="goals"></div>' : '') +
+    (on('launch') ? rockets : '') + (on('bird') ? birds : '') + (only('bird') ? list : '') + (on('wild') ? wild : '') + (on('scene') ? scene : '') +
+    (kind === 'all' ? newsStrip() : '');
   const nall = el.querySelector('#nall'); if (nall) nall.onclick = () => openNews('all');
-  el.querySelector('#blog').onclick = () => openForm({});
-  el.querySelector('#bid').onclick = () => window.MLId.pickPhoto();
+  const lg = el.querySelector('#blog'); if (lg) lg.onclick = () => openForm({});
+  const id = el.querySelector('#bid'); if (id) id.onclick = () => window.MLId.pickPhoto();
+  el.querySelector('#backup').onclick = () => C.openData();
   el.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => openSpecies(b.dataset.sp));
+  el.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => show(b.dataset.kind));
+  el.querySelectorAll('[data-scene]').forEach(b => b.onclick = () => C.openSpot(b.dataset.scene));
+  if (L) L.bind(el);
+  if (kind === 'all' && window.MLGoals) window.MLGoals.render();
   const bq = el.querySelector('#bq');
   if (bq) bq.oninput = () => { query = bq.value; const pos = bq.selectionStart; render(); const n = $('#bq'); n.focus(); n.setSelectionRange(pos, pos); };
+}
+// Change the filter. to: an element to scroll to, so Goals can be opened straight.
+function show(k, to){
+  kind = k; if (B.tabs.current() !== 'birds') B.tabs.go('birds'); else render();
+  const el = $('#birds'), t = to && el.querySelector(to); el.scrollTop = t ? t.offsetTop - 70 : 0;
+  const row = el.querySelector('.kinds'), c = el.querySelector('.kind.on'); if (row && c) row.scrollLeft = c.offsetLeft - 60;
 }
 
 // For the calendar: who arrives and who leaves around home in month m (0-11).
@@ -356,6 +402,6 @@ function bindSpot(s, bd){
 
 window.MLSight = {
   init(ctx){ C = ctx; C.store.onChange(() => { if (B.tabs.current() === 'birds') render(); }); },
-  all, birdOf, animalOf, infoOf, pic, small, BIRDS, ANIMALS, openSighting, reported, ebirdReady, migration, render, openForm, openSpecies, spotBlock, bindSpot, count: () => all().length, lifeCount: () => lifeList().length,
+  all, birdOf, animalOf, infoOf, pic, small, BIRDS, ANIMALS, openSighting, reported, ebirdReady, migration, render, show, openForm, openSpecies, spotBlock, bindSpot, count: () => all().length, lifeCount: () => lifeList().length,
 };
 })();

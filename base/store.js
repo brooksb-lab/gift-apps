@@ -64,6 +64,19 @@ B.createStore = function({ app, ns, collections }){
       if (cloud) cloud.push(col, [r]).catch(() => {});
       return true;
     },
+    // Put a record back exactly as given (no merge with what's there), with a fresh time.
+    // The AI console's undo uses this so a change it made leaves no stray fields behind.
+    replace(col, id, fields){
+      if (!id) return null;
+      const prev = data[col][id];
+      const r = Object.assign({}, fields, { id, updated: Date.now() });
+      delete r.deleted;
+      data[col][id] = r;
+      if (!write()){ if (prev) data[col][id] = prev; else delete data[col][id]; return null; }
+      emit();
+      if (cloud) cloud.push(col, [r]).catch(() => {});
+      return id;
+    },
     // Undo a remove: put back what was there, with a fresh time so it wins every merge.
     restore(col, rec){
       if (!rec || !rec.id) return null;

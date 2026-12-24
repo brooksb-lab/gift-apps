@@ -1,6 +1,6 @@
 # Marsh Light: start here
 
-Mom's app: wildlife and bird photography in Florida. As of Sun Dec 20 2026. Update this file whenever something here changes.
+Mom's app: wildlife and bird photography in Florida. As of Thu Dec 24 2026. Update this file whenever something here changes.
 
 The repo rules in `../CLAUDE.md` and the reference in `../README.md` apply too. The sister app is Chains, Dad's, in `../disc-golf/`.
 
@@ -30,6 +30,17 @@ Mom. She photographs birds and wildlife around home (Bellaggio, Lake Worth) and 
 - Mark: a heron in silhouette in front of a low sun, the whole bird inside the sun's circle (Brooks's rule). Wordmark in Apple's New York (`ui-serif`, Source Serif 4 as the web fallback) with the sun as the dot on the i. Brooks dropped Gloock Dec 20: too hard to read. All serif text uses the same stack, weight 600.
 
 Choices Claude made, open to change: news sources and placement; hunting and court stories left out of the news; iNaturalist alongside eBird; 332-species list from Palm Beach County; backup code of three words plus four digits.
+
+## Motion mockup build (Dec 24, v33 to v35). This overrides older notes below
+Brooks approved the motion mockup and said to build it.
+- Palette: eggplant (`--pri`) and lagoon (`--accent`), gold only for golden hour. Light and dark follow the phone. Opening: the heron drinks and a flock crosses, drawn at 12 a second.
+- The bar on the map is `base/wx.js` and `base/wx.css`, shared: 5 AM to 9 PM, drag for any hour, arrows for the day before or after, tap the day name for a strip of days (7 back, 15 ahead), Now to come back. Data is Open-Meteo, kept an hour under `ml:wx`. The second line never wraps. The sky color follows the day's real sun (`sky.js`). Rain on the map is a grid of 42 forecast points for that day, weighed by its odds (`ml:wx:g:<date>`, kept two hours). Turn it off under map options (`ml:rain`).
+- The + closes and opens like a shutter, then the menu comes up.
+- Tabs: Map, Subjects, Calendar, Gear. Subjects keeps the id `birds` in the code (`sightings.js`). Its filters are All, Birds, Wildlife, Scenic and Launches. Goals sit inside All: `#goals` is drawn by `goals.js`, and `MLSight.show('all', '#goals')` opens them. The Backup cloud is at the top of Subjects.
+- Scenic times are worked out from the sun at each place. Launches are the real list.
+- Gear (`gear.js`): packing list for the next outing, one record per thing in the `gear` collection, so Backup and files carry it. `_list` marks that she has started her own list. Gear links are Amazon searches, no affiliate tags and no picks.
+- Nearby cards (v35): the ten closest places to home along the bottom of the map, thumbs from the same photo as the card. Cards row, place photos, the small satellite map and the title bar are `base/cards.js` and `base/cards.css`.
+- Photo headers (v35): each Florida spot shows a bird or animal from `SHOTS` in `data.js`, with its iNaturalist credit. Out-of-state spots and places added by name use a Google Places photo with its author and "Google Maps" (needs signal; Google doesn't allow storing them). Nests and points in the wild are never looked up. The painted sky stays as the fallback.
 
 ## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/marsh-light/
@@ -87,8 +98,8 @@ If it runs long, cut in this order: photos inside badges, live train schedules, 
 
 ## Christmas setup on her phone
 1. Open the link in Safari, Share, Add to Home Screen. Do this before adding anything: Safari and the Home Screen app keep separate storage.
-2. Open it from the Home Screen with signal. Open the Birds tab once so Bird ID downloads.
-3. Goals, cloud button, turn on backup, and save the code in 1Password. Never put a code in the repo.
+2. Open it from the Home Screen with signal. Open Subjects once so Bird ID downloads.
+3. Subjects, cloud button, turn on backup, and save the code in 1Password. Never put a code in the repo.
 4. On Brooks's phone use a clean copy with no test data, then type her code inside the app. Joining uploads whatever is already on that device.
 
 ## Keys and secrets (names only)
@@ -99,7 +110,7 @@ Never put a value in the repo, in chat or in this file. Never ask Brooks to past
 
 ## Files
 `data.js` spots and festivals, `app.js` map, list, cards, calendar, menu, `sightings.js` Birds tab and logging, `birdid.js` and `birdid/` Bird ID, `birds.js` species and months, `animals.js` animals, `goals.js` Goals, `splash.js` opening animation, `light.js` sun and skies, `sky.js` the sky header, icons, iris and water bars, `../base/dock.js` and `../base/dock.css` the bar, cards and forms (shared with Chains), `launches.js`, `../base/news.js` (news list, shared) with sources and filters in `../scripts/fetch-news.mjs`, `game.js` Golden Hour, `theme.css` the look, `sw.js` offline list.
-- Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
+- Storage prefix `ml:`, cache prefix `marsh-light-`. Collections: `places`, `plans`, `sightings`, `goals`, `gear`. Earned badges are in `ml:badges` on the phone and are worked out again from her sightings.
 - Every deploy: bump the cache version in `sw.js`. New files go in its `SHELL` list.
 - `launches.json`, `ebird.json` and `news.json` are made by the deploy and never committed.
 
@@ -118,3 +129,6 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Setup never resets anything. The backup page only turns backup on when tapped.
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
+
+## AI console (Dec 24)
+Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Marsh Light</title>
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#F6F3EA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101715" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F7F4F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121014" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Marsh Light">
@@ -19,10 +19,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../base/base.css">
 <link rel="stylesheet" href="../base/dock.css">
+<link rel="stylesheet" href="../base/wx.css">
+<link rel="stylesheet" href="../base/cards.css">
+<link rel="stylesheet" href="../base/ai.css">
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<div class="splash" aria-hidden="true"><canvas></canvas><div class="wm"><span class="l">M</span><span class="l">a</span><span class="l">r</span><span class="l">s</span><span class="l">h</span> <span class="l">L</span><span class="i"><span class="l">ı</span><i class="sun"></i></span><span class="l">g</span><span class="l">h</span><span class="l">t</span></div></div>
+<div class="splash" aria-hidden="true"><canvas></canvas><svg class="hwm ml" viewBox="-10 -30 1275 210" fill="none" stroke="#F4EFE6" stroke-width="26" stroke-linejoin="round"><clipPath id="hmc"><path d="M-30-5H1285V155H-30z"/></clipPath><g class="sk"><g clip-path="url(#hmc)"><path class="l" d="M15 150V0M15 10L53 100L91 10M91 150V0"/><path class="l" d="M142 150V33Q142 15 160 15H194Q212 15 212 33V150"/><path class="l" d="M269 150V0M269 15H321Q339 15 339 33V57Q339 75 321 75H269M312 75L339 150"/><path class="l" d="M466 45V33Q466 15 448 15H414Q396 15 396 33V55Q396 73 414 75L448 77Q466 79 466 97V117Q466 135 448 135H414Q396 135 396 117V105"/><path class="l" d="M523 0V150M593 0V150M523 75H593"/><path class="l" d="M728 0V150M728 135H795"/><path class="l" d="M852 0V150"/><path class="l" d="M979 45V33Q979 15 961 15H927Q909 15 909 33V117Q909 135 927 135H961Q979 135 979 117V85H949"/><path class="l" d="M1036 0V150M1106 0V150M1036 75H1106"/><path class="l" d="M1156 15H1240M1198 15V150"/></g><clipPath id="hsc"><path d="M147 20H207 V87H147 Z"/></clipPath><g clip-path="url(#hsc)"><g class="sr"><circle cx="177" cy="87" r="24" fill="#FFA25A" stroke="none"/></g></g><path class="hz" d="M131 92H223" stroke="#6FD1CC" stroke-width="12" stroke-linecap="round"/></g></svg></div>
 <script src="../base/splash.js"></script>
 <script src="splash.js"></script>
 <div class="app">
@@ -34,6 +37,7 @@
         <div class="left"></div>
         <div class="right"><button class="mbtn" id="playgame" aria-label="Golden Hour game"></button><button class="mbtn" id="mapopts" aria-label="Map options"></button><button class="mbtn" id="listbtn"></button></div>
       </div>
+      <div class="nearby" id="nearby" aria-label="Closest to home" hidden></div>
       <div class="pick" id="pick">
         <div class="bar"><b>Move the map</b> until the pin sits on the spot.</div>
         <svg class="cross" viewBox="0 0 46 46"><path d="M23 44c-1 0-14-15-14-25a14 14 0 0 1 28 0c0 10-13 25-14 25z" fill="var(--mine)" stroke="#fff" stroke-width="2.5"/><circle cx="23" cy="19" r="5" fill="#fff"/></svg>
@@ -41,9 +45,9 @@
     </section>
     <section class="view page off" id="cal"></section>
     <section class="view page off" id="birds"></section>
-    <section class="view page off" id="goals"></section>
+    <section class="view page off" id="gear"></section>
   </div>
-  <header class="skyb" id="skyb" role="slider" tabindex="0" aria-label="Time of day. Drag to see the light at any hour, tap for today's light" aria-valuemin="6.2" aria-valuemax="18.2"><canvas></canvas><div class="skt"><b id="sk1" aria-live="polite"></b><span id="sk2"></span></div><button class="skact" id="skact" hidden>Undo</button></header>
+  <header class="wbar lg" id="skyb" role="slider" tabindex="0" aria-label="Light and weather by the hour. Drag for any hour, tap for now" aria-valuemin="5" aria-valuemax="21"></header>
 </div>
 <div class="scrim" id="scrim"></div>
 <div id="chrome">
@@ -52,10 +56,10 @@
     <canvas class="wat" aria-hidden="true"></canvas>
     <nav class="pane tabs" data-p="tabs">
       <button class="tab on" data-tab="mapview" data-ic="Map">Map</button>
-      <button class="tab" data-tab="birds" data-ic="Birds">Birds</button>
-      <button class="plus" id="plus" aria-label="Add"><svg viewBox="0 0 60 60" aria-hidden="true"></svg></button>
+      <button class="tab" data-tab="birds" data-ic="Subjects">Subjects</button>
+      <button class="plus" id="plus" aria-label="Add"></button>
       <button class="tab" data-tab="cal" data-ic="Calendar">Calendar</button>
-      <button class="tab" data-tab="goals" data-ic="Goals">Goals</button>
+      <button class="tab" data-tab="gear" data-ic="Gear">Gear</button>
     </nav>
     <div class="pane menu" data-p="menu"></div>
     <div class="pane" data-p="acts"></div>
@@ -69,6 +73,8 @@
 <script src="../base/gmap.js"></script>
 <script src="../base/places.js"></script>
 <script src="../base/weather.js"></script>
+<script src="../base/wx.js"></script>
+<script src="../base/cards.js"></script>
 <script src="../base/news.js"></script>
 <script src="../base/cloud.js"></script>
 <script src="../base/intro.js"></script>
@@ -81,7 +87,11 @@
 <script src="birdid.js"></script>
 <script src="launches.js"></script>
 <script src="goals.js"></script>
+<script src="gear.js"></script>
 <script src="app.js"></script>
 <script src="game.js"></script>
+<script src="../base/ai-tools.js"></script>
+<script src="../base/ai.js"></script>
+<script src="ai.js"></script>
 </body>
 </html>

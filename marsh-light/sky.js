@@ -1,6 +1,6 @@
 // Marsh Light: the icon set, the camera iris, the sky along the top of the map and the water bars under the tabs.
 (function(){
-const B = window.Base, { $, $$, clamp: cl, lerp } = B, T = Math.PI * 2, SUN = 'fill="#FF9E3D" stroke="none"';
+const B = window.Base, { $, $$, clamp: cl, lerp } = B, T = Math.PI * 2, SUN = 'style="fill:var(--accent);stroke:none"';
 const fine = d => '<svg class="ic" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const IC = {
   Map: fine('<path d="M13 17.6S7 12.4 7 8.2a6 6 0 0 1 12 0c0 4.2-6 9.4-6 9.4z"/><path d="M2.6 21.4q2.6-2 5.2 0t5.2 0 5.2 0 5.2 0"/><circle cx="13" cy="8.2" r="2.1" ' + SUN + '/>'),
@@ -25,21 +25,23 @@ const IC = {
   Phone: fine('<path d="M8 2.5h10v21H8zM11.5 20h3"/>'),
   Web: fine('<circle cx="13" cy="13" r="10"/><path d="M3 13h20M13 3c-6 6-6 14 0 20M13 3c6 6 6 14 0 20"/>'),
   Season: fine('<circle cx="13" cy="13" r="5"/><path d="M13 2.5v3M13 20.5v3M2.5 13h3M20.5 13h3M5.6 5.6l2.1 2.1M18.3 18.3l2.1 2.1M20.4 5.6l-2.1 2.1M7.7 18.3l-2.1 2.1"/><circle cx="13" cy="13" r="2.2" ' + SUN + '/>'),
-  Home: fine('<path d="M3 12 13 3l10 9M6 10v13h14V10"/><path d="M11 23v-6h4v6" stroke="#FF9E3D"/>'),
+  Rain: fine('<path d="M8 16.500h10.600a4.400 4.400 0 0 0 .500-8.800 6 6 0 0 0-11.500 1.600A3.600 3.600 0 0 0 8 16.500z"/><path d="M8.600 20l-1 2.600M13 20l-1 2.600M17.400 20l-1 2.600" style="stroke:var(--accent)"/>'),
+  Subjects: fine('<path d="M3 8V4.6A1.6 1.6 0 0 1 4.6 3H8M18 3h3.4A1.6 1.6 0 0 1 23 4.6V8M23 18v3.4a1.6 1.6 0 0 1-1.6 1.6H18M8 23H4.6A1.6 1.6 0 0 1 3 21.4V18"/><path d="M7.4 16.4c1.6-2.6 3.4-3.6 5.6-4 1.4-.3 1.2-1.4.8-2.4-.6-1.4.5-2.4 1.7-2.3 1 .1 1.4.6 1.6 1.2l2.6.8-2.8.4c-.8.4-.8 1-.6 1.9.4 2-.6 3.6-2.8 4.2-2 .5-3.8.4-5.6 1.4z"/><circle cx="15" cy="9" r=".9" ' + SUN + '/>'),
+  Gear: fine('<path d="M4 9.6h18v12.2H4zM9 9.6V6.8a1.6 1.6 0 0 1 1.6-1.6h4.8A1.6 1.6 0 0 1 17 6.8v2.8"/><circle cx="13" cy="15.6" r="3.4"/><circle cx="13" cy="15.6" r="1.3" ' + SUN + '/>'),
+  Home: fine('<path d="M3 12 13 3l10 9M6 10v13h14V10"/><path d="M11 23v-6h4v6" style="stroke:var(--accent)"/>'),
   Globe: fine('<circle cx="13" cy="13" r="10"/><path d="M3 13h20M13 3c-5 6-5 14 0 20M13 3c5 6 5 14 0 20"/>'),
 };
 
 /* ---------- the camera iris: open from 0 to 1 ---------- */
 function iris(svg, open, plus){
   const R = 28, r = 3 + open * 20, rot = -.5 + open * 1.3, v = i => [30 + r * Math.cos(rot + i * T / 6), 30 + r * Math.sin(rot + i * T / 6)];
-  let h = '<circle cx="30" cy="30" r="' + R + '" fill="#FF9E3D"/>', hole = '';
+  let h = '<circle cx="30" cy="30" r="' + R + '" fill="#2E8C8A"/>', hole = '';
   for (let i = 0; i < 6; i++){
     const a = v(i), b = v(i + 1), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, px = a[0] - 30, py = a[1] - 30, Bq = px * ux + py * uy, C = px * px + py * py - R * R, t = -Bq + Math.sqrt(Math.max(0, Bq * Bq - C));
     hole += (i ? 'L' : 'M') + a[0].toFixed(1) + ' ' + a[1].toFixed(1);
-    h += '<path d="M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'L' + (a[0] + ux * t).toFixed(1) + ' ' + (a[1] + uy * t).toFixed(1) + '" stroke="#C8651B" stroke-width="1.2" opacity=".55"/>';
+    h += '<path d="M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + 'L' + (a[0] + ux * t).toFixed(1) + ' ' + (a[1] + uy * t).toFixed(1) + '" stroke="#1B5F5D" stroke-width="1.2" opacity=".55"/>';
   }
-  svg.innerHTML = h + '<path d="' + hole + 'Z" fill="#072624"/><circle cx="30" cy="30" r="' + R + '" fill="none" stroke="#FFD873" stroke-width="2"/>' +
-    (plus ? '<path d="M30 23v14M23 30h14" stroke="#FFD873" stroke-width="2.6" stroke-linecap="round" opacity="' + cl(1.6 - open * 1.6, 0, 1) + '"/>' : '');
+  svg.innerHTML = h + '<path d="' + hole + 'Z" fill="#1E1024"/><circle cx="30" cy="30" r="' + R + '" fill="none" stroke="#A8EAE4" stroke-width="2"/>';
   svg._o = open;
 }
 const irisTo = (svg, to, plus, o) => new Promise(ok => { if (svg._s) svg._s.stop(); svg._s = B.spring((svg._o || 0) * 100, to * 100, x => iris(svg, cl(x / 100, 0, 1.02), plus), { k: 260, c: 24, done: ok, ...o }); });
@@ -56,87 +58,37 @@ const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16)), mix = (a, 
 const skyAt = h => { h = cl(h, 6.2, 18.2); let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] < h) i++; const a = SKY[i], b = SKY[i + 1], k = (h - a[0]) / (b[0] - a[0]); return [1, 2, 3].map(j => mix(a[j], b[j], k)); };
 const RISE = 7.07, SET = 17.53, HR = 36e5;
 const clock = ms => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-let HOME = null, day = null;
-const sunToday = () => { const d = B.ymd(new Date()); if (!day || day.d !== d){ const s = HOME && B.weather.sun(d, HOME.lat, HOME.lon); day = s ? { d, rise: s.rise, set: s.set } : null; } return day; };
-// Real time to the color clock, and back.
-const toH = ms => { const s = sunToday(); return s ? RISE + (ms - s.rise) / (s.set - s.rise) * (SET - RISE) : 12; };
-const toMs = h => { const s = sunToday(); return s ? s.rise + (h - RISE) / (SET - RISE) * (s.set - s.rise) : Date.now(); };
-const gold = h => (h >= RISE && h <= RISE + 1) || (h >= SET - 1 && h <= SET);
-const phase = h => h < RISE ? 'First light' : h <= RISE + 1 ? 'Golden light' : h < 11 ? 'Morning light' : h < 14.5 ? 'High sun' : h < SET - 1 ? 'Afternoon light' : h <= SET ? 'Golden light' : 'Dusk';
+let HOME = null;
+const wx = B.wx, gold = h => { const s = wx.sunH(wx.day); return (h >= s.rise && h <= s.rise + 1) || (h >= s.set - 1 && h <= s.set); };
+// The hour on the bar to the color clock: the real sunrise and sunset of the day it shows.
+const toH = h => { const s = wx.sunH(wx.day); return RISE + (h - s.rise) / (s.set - s.rise) * (SET - RISE); };
+const phase = h => { const s = wx.sunH(wx.day); return h < s.rise - 1 ? 'Before dawn' : h < s.rise ? 'First light' : h <= s.rise + 1 ? 'Golden hour' : h < 11 ? 'Morning light' : h < 14.5 ? 'High sun' : h < s.set - 1 ? 'Afternoon light' : h <= s.set ? 'Golden hour' : h < s.set + .6 ? 'Blue hour' : 'Night'; };
+// The next light worth knowing about, in a few words.
+const next = h => { const s = wx.sunH(wx.day), t = x => wx.time(x).replace(/ [AP]M/, ''); return h < s.rise ? 'sunrise ' + t(s.rise) : h <= s.rise + 1 ? 'golden to ' + t(s.rise + 1) : h < s.set - 1 ? 'golden ' + t(s.set - 1) : h <= s.set ? 'sunset ' + t(s.set) : ''; };
 
-const sky = $('#skyb'), cv = sky && sky.querySelector('canvas'), lb = $('#sk1'), lr = $('#sk2');
-let hr = 12, live = true, idle = 0, msg = false, mt = 0, onLight = null;
-const xOf = (h, w) => 26 + (w - 52) * (h - 6.2) / 12;
-function words(){
-  if (msg) return;
-  const now = Date.now(), s = sunToday();
-  if (!live || !s){ lb.textContent = phase(hr); lr.textContent = clock(toMs(hr)); return; }
-  if (now > s.set + .8 * HR || now < s.rise - .8 * HR){ lb.textContent = 'First light'; lr.textContent = clock(now < s.rise ? s.rise : s.rise + 864e5) + (now < s.rise ? '' : ' tomorrow'); return; }
-  lb.textContent = phase(hr);
-  lr.textContent = gold(hr) ? 'until ' + clock(hr < 12 ? s.rise + HR : s.set) : hr < RISE ? 'golden ' + clock(s.rise) : hr < SET - 1 ? 'golden ' + clock(s.set - HR) : 'sunset ' + clock(s.set);
+/* ---------- the sky bar ---------- */
+const sky = $('#skyb'); let hr = 12, onLight = null, bar = null;
+sky.innerHTML = '<div class="skyfill"></div><div class="skyrow"><b class="skyh"></b><span class="skyw"><span class="wxi"></span><b class="skydeg"></b></span></div>' +
+  '<div class="skysub"><span class="skyl">' + wx.navHTML + '<span class="skytime"></span></span><span class="skyr"><span class="skyr2"></span>' + wx.nowHTML + '</span></div><div class="hstrip"><i class="knob"></i></div>';
+const q = s => sky.querySelector(s), lum = c => c.match(/\d+/g).reduce((a, v, k) => a + v * [.3, .59, .11][k], 0) / 255;
+function light(h, w, now){
+  hr = h; const s = skyAt(toH(h)), g = gold(h);
+  document.documentElement.style.setProperty('--tint', s[2]); $('#map').classList.toggle('golden', g);
+  q('.skyfill').style.background = 'linear-gradient(100deg,' + s[0] + ',' + s[1] + ')';
+  // Words go dark or light by what the glass really shows: the tint over the map behind it.
+  sky.classList.toggle('lit', (lum(s[0]) + lum(s[1])) / 4 + (B.dark() ? .1 : .93) / 2 > .6);
+  q('.skyh').textContent = phase(h); q('.skytime').textContent = now ? next(h) : wx.time(h);
+  q('.skyr2').textContent = w.none ? (wx.ready ? '' : 'No forecast yet') : wx.day < 0 ? (w.wet > .1 ? 'Rained' : 'Dry') : w.rain >= 10 ? w.rain + '% rain' : now ? 'Near home' : '';
+  if (onLight) onLight(h, g);
 }
-function light(h){
-  hr = cl(h, 6.2, 18.2); const s = skyAt(hr), g = gold(hr);
-  document.documentElement.style.setProperty('--tint', s[2]);
-  $('#map') && $('#map').classList.toggle('golden', g);
-  if (sky){ sky.setAttribute('aria-valuenow', hr.toFixed(2)); sky.setAttribute('aria-valuetext', phase(hr) + ', ' + clock(toMs(hr))); }
-  words(); if (onLight) onLight(hr, g);
-  const q = cv && B.canvas(cv); if (!q) return;
-  const { c, w, h: H } = q, sm = H < 100, hz = sm ? H : H - 44, yOf = sm ? () => H - 12 : x => hz - 12 - Math.sin(Math.PI * cl((x - 26) / (w - 52), 0, 1)) * Math.min(58, hz - 70);
-  const gr = c.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, s[0]); gr.addColorStop(1, s[1]); c.fillStyle = gr; c.fillRect(0, 0, w, H);
-  const x = xOf(hr, w), y = yOf(x), gl = c.createRadialGradient(x, y, 4, x, y, sm ? 70 : 110); gl.addColorStop(0, 'rgba(255,216,115,.75)'); gl.addColorStop(1, 'rgba(255,216,115,0)'); c.fillStyle = gl; c.fillRect(0, 0, w, H);
-  c.lineCap = 'round';
-  const arc = (a, b, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); for (let i = 0; i <= 30; i++){ const X = lerp(xOf(a, w), xOf(b, w), i / 30); i ? c.lineTo(X, yOf(X)) : c.moveTo(X, yOf(X)); } c.stroke(); };
-  // In the slim pill the sun runs a flat track under the words, so it never crosses them.
-  const k = sm ? .42 : 1;
-  arc(6.2, 18.2, 'rgba(255,255,255,.45)', sm ? 1.5 : 2); arc(RISE, RISE + 1, '#FFD873', 6 * k + (sm ? 1 : 0)); arc(SET - 1, SET, '#FFD873', 6 * k + (sm ? 1 : 0));
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 15 * k + (sm ? 1 : 0), 0, T); c.fill(); c.fillStyle = g ? '#FF9E3D' : '#FFD873'; c.beginPath(); c.arc(x, y, 11.5 * k + (sm ? 1 : 0), 0, T); c.fill();
-}
-const nowH = () => toH(Date.now());
-let vs = null; const glide = h => { if (vs) vs.stop(); vs = B.spring(hr * 100, h * 100, v => light(v / 100), { k: 60, c: 15 }); };
-const toNow = () => { live = true; glide(cl(nowH(), 6.2, 18.2)); };
-if (sky){
-  let d = null, moved = false;
-  sky.addEventListener('pointerdown', e => { if (e.target.closest('.skact')) return; if (vs) vs.stop(); d = { x: e.clientX, h: hr }; moved = false; try { sky.setPointerCapture(e.pointerId); } catch (_){} });
-  sky.addEventListener('pointermove', e => { if (!d) return; if (Math.abs(e.clientX - d.x) > 6) moved = true; if (!moved) return; live = false; light(d.h + (e.clientX - d.x) / (sky.clientWidth - 52) * 12); });
-  ['pointerup', 'pointercancel'].forEach(t => sky.addEventListener(t, e => { if (!d) return; d = null; idle = Date.now();
-    if (!moved){ if (e.type === 'pointerup' && B.skyTap) B.skyTap(); return; }
-    // Let go near a golden hour and it settles into the middle of it.
-    const n = [RISE + .5, SET - .5].find(g => Math.abs(hr - g) < .75); if (n) glide(n); }));
-  sky.addEventListener('keydown', e => { const k = { ArrowRight: .5, ArrowUp: .5, ArrowLeft: -.5, ArrowDown: -.5 }[e.key]; if (k){ e.preventDefault(); live = false; idle = Date.now(); glide(cl(hr + k, 6.2, 18.2)); } else if (e.key === 'Enter' && B.skyTap) B.skyTap(); });
-  // Left alone, the sky goes back to the real time.
-  setInterval(() => { if (document.visibilityState !== 'visible') return; if (!live && Date.now() - idle > 30000) toNow(); else if (live) light(cl(nowH(), 6.2, 18.2)); }, 30000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') toNow(); });
-  addEventListener('resize', () => light(hr));
-}
-// Messages take over the sky's words for a moment. Undo gets a real button.
-B.say = (text, o) => {
-  if (!sky || sky.classList.contains('off') || B.tabs.current() !== 'mapview' || text.length > (o && o.run ? 26 : 34)) return false;
-  msg = true; lb.textContent = text; lr.textContent = ''; const a = $('#skact');
-  const end = () => { msg = false; a.hidden = true; words(); };
-  a.hidden = !(o && o.run); a.textContent = o && o.action || 'Undo'; a.onclick = () => { clearTimeout(mt); end(); o.run(); };
-  sky.classList.remove('told'); sky.offsetWidth; sky.classList.add('told');
-  clearTimeout(mt); mt = setTimeout(end, o && o.run ? 5000 : 2600); return true;
-};
+B.say = (text, o) => !bar || sky.classList.contains('off') || B.tabs.current() !== 'mapview' || text.length > (o && o.run ? 26 : 40) ? false : bar.say(text, o);
+if (B.onDark) B.onDark(() => bar && bar.draw(bar.hour()));
 
-/* ---------- water bars under the tab she's on: three lines of light from the mark ---------- */
-const wat = $('#dock .wat'), bars = [150, 95, 62].map(k => ({ x: 0, v: 0, k })); let tx = 0, run = 0, last = 0;
-function water(n){
-  const q = wat && B.canvas(wat); if (!q){ run = 0; return; }
-  const dt = last ? Math.min(.033, (n - last) / 1000) : .016; last = n; const { c } = q, y0 = 70, calm = B.calm(); let moving = false;
-  c.lineCap = 'round';
-  bars.forEach((b, i) => {
-    if (calm || !b.x) b.x = tx; else { b.v += (b.k * (tx - b.x) - 17 * b.v) * dt; b.x += b.v * dt; }
-    if (Math.abs(tx - b.x) > .3 || Math.abs(b.v) > 2) moving = true;
-    const hw = [15, 10, 5][i] + Math.min(46, Math.abs(b.v) * .07);
-    c.strokeStyle = ['#FF9E3D', '#F97B39', '#EE5A36'][i]; c.lineWidth = [3.4, 2.8, 2.2][i]; c.beginPath(); c.moveTo(b.x - hw, y0 + i * 5); c.lineTo(b.x + hw, y0 + i * 5); c.stroke();
-  });
-  if (moving && !calm) run = requestAnimationFrame(water); else { run = 0; last = 0; }
-}
-const markOld = (x, now) => { tx = x; if (now) bars.forEach(b => { b.x = x; b.v = 0; }); if (!run) run = requestAnimationFrame(water); };
-const plusSvg = $('#plus svg');
-B.dock.onShow = p => { if (wat) wat.style.opacity = p === 'tabs' ? 1 : 0; if (plusSvg) irisTo(plusSvg, p === 'menu' ? .95 : .42, true); };
-if (plusSvg) iris(plusSvg, .42, true);
+/* ---------- the + is a camera shutter: it closes and opens on a tap, then the menu comes up ---------- */
+const plus = $('#plus');
+plus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="shut" viewBox="-50 -50 100 100" aria-hidden="true">' +
+  [0, 60, 120, 180, 240, 300].map(a => '<g transform="rotate(' + a + ')"><g class="bl"><path d="M-80 0H80V-90H-80Z"/><path class="ed" d="M-80 0H80"/></g></g>').join('') + '</svg>';
+const snap = then => { if (B.calm()) return then(); if (plus.classList.contains('snap')) return; plus.classList.add('snap'); setTimeout(then, 230); setTimeout(() => plus.classList.remove('snap'), 520); };
 
 /* ---------- a spot's hero: the sky at this hour, the sun, and the heron standing in it ---------- */
 function hero(cvs, opt){
@@ -144,11 +96,11 @@ function hero(cvs, opt){
   const draw = n => {
     if (!cvs.isConnected){ cancelAnimationFrame(raf); return; }
     const q = B.canvas(cvs); if (!q) { raf = requestAnimationFrame(draw); return; }
-    const { c, w, h } = q, t = (n - t0) / 1000, s = skyAt(cl(nowH(), 6.2, 18.2)), hz = h * .74;
+    const { c, w, h } = q, t = (n - t0) / 1000, s = skyAt(toH(wx.nowH())), hz = h * .74;
     const g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, s[0]); g.addColorStop(1, s[1]); c.fillStyle = g; c.fillRect(0, 0, w, h);
     const sx = w * .75, sy = hz - 62, gg = c.createRadialGradient(sx, sy, 20, sx, sy, 170); gg.addColorStop(0, 'rgba(255,216,115,.8)'); gg.addColorStop(1, 'rgba(255,216,115,0)'); c.fillStyle = gg; c.fillRect(0, 0, w, hz);
     c.save(); c.beginPath(); c.rect(0, 0, w, hz); c.clip(); c.fillStyle = '#FFD873'; c.beginPath(); c.arc(sx, sy, 78, 0, T); c.fill(); c.restore();
-    const wg = c.createLinearGradient(0, hz, 0, h); wg.addColorStop(0, s[0]); wg.addColorStop(1, '#072624'); c.fillStyle = wg; c.fillRect(0, hz, w, h - hz);
+    const wg = c.createLinearGradient(0, hz, 0, h); wg.addColorStop(0, s[0]); wg.addColorStop(1, '#1E1024'); c.fillStyle = wg; c.fillRect(0, hz, w, h - hz);
     c.lineCap = 'round'; [0, 1, 2].forEach(i => { const hw = [56, 38, 18][i] + (B.calm() ? 0 : 3 * Math.sin(t * 1.8 + i * 1.4)); c.strokeStyle = '#FFB75A'; c.lineWidth = 5 - i; c.beginPath(); c.moveTo(sx - hw, hz + 9 + i * 11); c.lineTo(sx + hw, hz + 9 + i * 11); c.stroke(); });
     if (H6){ const k = .165; c.save(); c.translate(sx + 2, hz + 24); c.scale(k, k); c.translate(-F.x, -905); c.rotate(B.calm() ? 0 : Math.sin(t * 1.5) * .004); c.fillStyle = c.strokeStyle = '#082B29'; c.lineWidth = 17; c.fill(H6[0]); c.fill(H6[1]); c.stroke(H6[2]); c.restore(); }
     if (!B.calm() && document.visibilityState === 'visible') raf = requestAnimationFrame(draw);
@@ -156,9 +108,10 @@ function hero(cvs, opt){
   raf = requestAnimationFrame(draw);
 }
 
-window.MLS = { IC, iris, irisTo, shutter, hero, skyAt, gold, nowH,
-  start(home){ HOME = home; light(cl(nowH(), 6.2, 18.2)); },
+window.MLS = { IC, snap, iris, irisTo, shutter, hero, skyAt, gold,
+  start(home, onNow){ HOME = home; wx.start({ home, key: 'ml:wx' }); bar = wx.bar({ el: sky, kind: 'rain', paint: light, onNow, label: w => phase(hr) + ', ' + w.temp + ' degrees' + (w.rain == null ? '' : ', ' + w.rain + '% chance of rain') }); },
+  hour: () => bar ? bar.hour() : wx.nowH(),
   onLight(f){ onLight = f; },
-  hide(on){ if (sky) sky.classList.toggle('off', on); },
+  hide(on){ sky.classList.toggle('off', on); if (bar) bar.close(); },
   isGold: () => gold(hr) };
 })();

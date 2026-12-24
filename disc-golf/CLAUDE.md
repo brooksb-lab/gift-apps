@@ -1,6 +1,6 @@
 # Chains: start here
 
-Dad's app: disc golf. The folder is `disc-golf/`, the app is called Chains. As of Sun Dec 20 2026. Update this file whenever something here changes.
+Dad's app: disc golf. The folder is `disc-golf/`, the app is called Chains. As of Thu Dec 24 2026. Update this file whenever something here changes.
 
 The repo rules in `../CLAUDE.md` and the reference in `../README.md` apply too. The sister app is Marsh Light, Mom's, in `../marsh-light/`.
 
@@ -35,6 +35,15 @@ Choices Claude made, open to change:
 - No copying of UDisc pages: no public feed and their terms don't allow it. Pars are learned from what Dad enters at each course. Course cards link to UDisc.
 - Career levels, titles, XP and the 18 badges.
 - Tee Off, nine holes with his own discs' flight numbers in live wind. Brooks left Dad's game open ("should be something idk what").
+
+## Motion mockup build (Dec 24, v37 to v40). This overrides older notes below
+Brooks approved the motion mockup and said to build it.
+- Palette Altgeld: Illini blue, brick and cream. Light and dark follow the phone. Opening: the throw, the drop into the chains, then the disc comes at the screen, drawn at 12 a second.
+- The bar on the map is `base/wx.js` and `base/wx.css`, shared: 5 AM to 9 PM, drag for any hour, arrows for the day before or after, tap the day name for a strip of days (7 back, 15 ahead), Now to come back. Data is Open-Meteo, kept an hour under `dg:wx`. The second line never wraps. The Chains board adds flip digits for wind, a compass and an arrow for each two hours. Tap it at the current time for the calmest hours. Moving wind on the map can be turned off under map options (`dg:wind`).
+- The drive-time ruler moved out of the board into the "Within 30 min" pill at the bottom left of the map.
+- Nearby cards (v40): the ten closest courses by drive time along the bottom of the map. They follow the drive time and favorites filters. Cards row, place photos, the small satellite map and the title bar are `base/cards.js` and `base/cards.css`.
+- Satellite header (v40): each course card opens on a satellite view of the course. It's one ordinary Google map moved from card to card, because Static Maps isn't switched on for the key. The drawn fairway stays as the fallback. "Full map" opens the big map there in satellite.
+- Not built: keeping score over the course from above. There are no real tee and basket positions to draw it from.
 
 ## Live now (Dec 20)
 Link: https://brooksb-lab.github.io/gift-apps/disc-golf/
@@ -120,3 +129,6 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Setup never resets anything. The backup page only turns backup on when tapped.
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
+
+## AI console (Dec 24)
+Ask button, bottom left, on every tab. `ai.js` here (what it sees and the checks on each proposal), `../base/ai.js` and `../base/ai.css` (the chat, Save, undo and redo, history), `../base/ai-tools.js` (the only tools allowed, shared with the relay in `../worker/`). See the AI console section of `../README.md`. Nothing saves without Save or a typed yes. Add a tool in `ai-tools.js` and a handler in `ai.js` together; `check.mjs` fails otherwise. Needs Brooks's key in the relay before questions work; undo, redo and history work without it.

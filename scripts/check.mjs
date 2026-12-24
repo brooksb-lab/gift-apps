@@ -43,4 +43,18 @@ for (const c of dg.COURSES){
 }
 if (dg.COURSES.length < 40) bad('expected at least 40 courses, got ' + dg.COURSES.length);
 console.log(`disc-golf: ${dg.COURSES.length} courses, farthest ${Math.max(...dg.COURSES.map(c => c.drive))} min`);
+// AI console: every tool the relay may propose has a handler in that app, and every schema is well formed.
+const ai = {}; ai.globalThis = ai; vm.createContext(ai);
+vm.runInContext(readFileSync('base/ai-tools.js', 'utf8'), ai);
+for (const app of ['marsh-light', 'disc-golf']){
+  const tools = ai.AITools[app] && ai.AITools[app].tools, code = readFileSync(app + '/ai.js', 'utf8');
+  if (!tools || !tools.length) { bad('no AI tools for ' + app); continue; }
+  for (const t of tools){
+    const sch = t.input_schema;
+    if (!/^[a-z_]{3,40}$/.test(t.name) || !t.description) bad('AI tool name or description ' + app + ' ' + t.name);
+    if (!sch || sch.type !== 'object' || sch.additionalProperties !== false || JSON.stringify(Object.keys(sch.properties).sort()) !== JSON.stringify([...sch.required].sort())) bad('AI tool schema ' + app + ' ' + t.name);
+    if (!['undo_changes', 'redo_changes'].includes(t.name) && !code.includes("'" + t.name + "'")) bad('AI tool with no handler in ' + app + '/ai.js: ' + t.name);
+    if (/delete|remove/.test(t.name)) bad('AI tools may not delete: ' + t.name);
+  }
+}
 process.exit(fail ? 1 : 0);

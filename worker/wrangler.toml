@@ -1,0 +1,16 @@
+# Relay for the AI console. Set up once with ./setup.sh from this folder.
+name = "gift-apps-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+MODEL = "claude-opus-5-6"   # or claude-sonnet-5-6 (about half the cost) or claude-haiku-5-5 (pennies)
+EFFORT = "low"
+CAP_USD = "10"              # this relay stops for the month at about this many US dollars
+PER_PHONE_DAY = "60"        # asks per phone per day
+
+# setup.sh fills in the id after it makes the namespace.
+[[kv_namespaces]]
+binding = "USAGE"
+id = "REPLACE_WITH_KV_ID"

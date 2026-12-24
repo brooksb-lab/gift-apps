@@ -151,44 +151,47 @@ function reachMiles(min){
 // The far end of the ruler means everything.
 const inReach = c => range >= 120 || c.drive <= range;
 let range = 30, shown = '';
-const mapPad = () => ({ top: $('#board').offsetHeight + 14, bottom: $('#dock').offsetHeight + 44 });
+let windOn = B.lget('dg:wind') !== '0';
+const onMap = () => B.tabs.current() === 'mapview' && !B.sheet.isOpen() && !document.querySelector('.game.on,#intro,.splash');
+const mapPad = () => ({ top: $('#board').offsetTop + 124, bottom: $('#dock').offsetHeight + 128 });
 const MAP_STYLE = [
-  { elementType:'geometry', stylers:[{ color:'#E9EEE4' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3EADC' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#C3DAE2' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5F8794' }] },
+  { elementType:'geometry', stylers:[{ color:'#EBE8E0' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E3E4DB' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#C2D6E2' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#547C96' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#CFE0BF' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#D3DFCF' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
   { featureType:'road', elementType:'geometry', stylers:[{ color:'#FFFFFF' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#F6E7D6' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#F2DFD3' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#BFCAB8' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#66736B' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#EEF1EA' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#C3C1BC' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#62697A' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#F7F3EC' }, { weight:3 }] },
 ];
 const MAP_DARK = [
-  { elementType:'geometry', stylers:[{ color:'#161D19' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#18211C' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#0E2329' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5D8794' }] },
+  { elementType:'geometry', stylers:[{ color:'#1C222D' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#1B242D' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#14223A' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#6A8FB5' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1C2D22' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1C2C2E' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
-  { featureType:'road', elementType:'geometry', stylers:[{ color:'#27312B' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#36352C' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#2D3542' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#403C44' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#36423B' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#97A39B' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#0E1411' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#3E4757' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#A3A6AF' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#10131A' }, { weight:3 }] },
 ];
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#0E2329', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, .mapfoot .left>*, .mapfoot .right>*', bg: '#BFD9DE',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14223A', center: HOME, zoom: 10, labelZoom: 8, smooth: true, pad: mapPad, avoid: '#board, #dock, #nearby, .mapfoot .left>*, .driving #drive, .mapfoot .right>*', bg: '#C2D6E2',
       onTap: id => id.startsWith('ev:') ? openEvent(id.slice(3)) : id.startsWith('p_') ? openStop(id, false) : openCourse(id, false) });
     ruler(DGB.range(), true);
+    B.wx.wind(gm, { on: () => windOn, hour: DGB.hour, active: onMap, ink: () => satOn || B.dark() ? '241,236,228' : '24,35,58' });
   } catch(e){
     gm = null;
     $('#map').innerHTML = '<div class="mapmsg"><div class="box"><h3>The map needs a signal</h3>'+
@@ -196,15 +199,15 @@ async function initMap(){
       '<button class="btn" id="mapretry" style="margin-top:10px">Try the map again</button></div></div>';
     $('#maplist').onclick = openList;
     $('#mapretry').onclick = () => location.reload();
-    $('#mapopts').style.display = 'none'; $('#board').classList.add('nomap');
+    $('#mapopts').style.display = 'none'; $('#drivepill').style.display = 'none';
     console.warn('Map unavailable:', e.message);
   }
 }
 function ruler(v, now){
   const n = Math.max(10, Math.min(120, Math.round(v / 5) * 5)); range = v >= 117.5 ? 120 : v + .5;
-  const k = allCourses().filter(inReach).length; DGB.text(null, k + (k === 1 ? ' course' : ' courses') + (range >= 120 ? ' in all' : ' within ' + tlab(n)));
+  const k = allCourses().filter(inReach).length; DGB.words(range >= 120 ? 'Any drive' : 'Within ' + tlab(n), k + (k === 1 ? ' course' : ' courses'));
   if (!gm) return;
-  const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#FF6A21', strokeWeight: 2.5, strokeOpacity: .9 });
+  const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#C8552D', strokeWeight: 2.5, strokeOpacity: .9 });
   const key = allCourses().concat(stops).filter(inReach).map(c => c.id).join(); if (now || key !== shown){ shown = key; renderPins(); }
 }
 function renderPins(){
@@ -220,7 +223,14 @@ function renderPins(){
   if (evOnMap) events.filter(e => e.lat && e.drive <= 180).forEach(e => items.push({ id: 'ev:'+e.id, lat: e.lat + 0.004, lon: e.lon + 0.004,
     label: fmtDay(e.start).replace(/^\w+, /, '')+' · '+(e.name.length > 22 ? e.name.slice(0, 21)+'…' : e.name), cls: 'event', rank: 3, z: 4 }));
   gm.setPins(items, selId);
+  drawNear();
 }
+// The closest courses, as cards along the bottom of the map. Follows the drive time and the favorites filter.
+const drawNear = B.nearby($('#nearby'), {
+  list: () => allCourses().filter(c => favOnly ? isFav(c) : inReach(c)).sort((a, b) => a.drive - b.drive).slice(0, 10).map(c => ({ id: c.id, name: c.short || c.name,
+    sub: (c.holes ? c.holes + ' holes · ' : '') + c.drive + ' min' + (isFav(c) ? ' · <em>favorite</em>' : ''), thumb: fairway(c).replace('xMidYMid', 'xMaxYMid') })),
+  open: id => openCourse(id, true)
+});
 DGB.onRange(v => ruler(v));
 $('#playgame').innerHTML = ICO.Play; $('#mapopts').innerHTML = ICO.Layers; $('#listbtn').innerHTML = ICO.List + '<span>List</span>';
 // Tab icons: outlines that fill in when the tab is on.
@@ -235,8 +245,9 @@ $('#mapopts').onclick = () => quitPick() || B.dock.menu([
   { icon: ICO.Events, t: evOnMap ? 'Hide tournaments' : 'Show tournaments', s: 'Within 3 hours of home', run(){
     if (!events.length) return toast('No tournaments posted right now');
     evOnMap = !evOnMap; mapFlags(); renderPins(); if (evOnMap && gm) gm.fitBox(boxOf(events.filter(e => e.lat && e.drive <= 180).map(e => ({ lat: e.lat, lon: e.lon })))); } },
+  { icon: ICO.Wind, t: windOn ? 'Hide wind on the map' : 'Wind on the map', s: windOn ? 'Follows the hour on the board' : 'See which way it blows', run(){ windOn = !windOn; B.lset('dg:wind', windOn ? '1' : '0'); } },
   { icon: ICO.Layers, t: satOn ? 'Plain map' : 'Satellite', s: satOn ? 'Roads and water' : 'See the fairways from above', run(){ satOn = !satOn; mapFlags(); if (gm) gm.setSatellite(satOn); } },
-], '<div class="key"><span><i style="background:#2F8A5F"></i>18 holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--hot)"></i>Favorite</span></div>');
+], '<div class="key"><span><i style="background:var(--pri)"></i>18 holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--hot)"></i>Favorite</span></div>');
 $('#listbtn').onclick = openList;
 
 /* ---------- wind-first weather ---------- */
@@ -333,7 +344,7 @@ function openCourse(id, fly){
     '<button class="tip" style="display:block;width:100%;text-align:left" data-ev="'+esc(e.id)+'"><b>Tournament</b> '+evRange(e)+'<br>'+esc(e.name)+'</button>').join('');
   const long = (c.layouts || []).reduce((m, l) => Math.max(m, l.ft), 0);
   B.sheet.open(
-    fairway(c).replace(/<\/div>$/, '<button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite" aria-pressed="'+isFav(c)+'">'+ICO.Star+'</button></div>')+
+    fairway(c).replace(/<\/div>$/, '<i class="satdot"></i><button class="satgo" id="satgo">'+ICO.Layers+'Full map</button><button class="favbtn'+(isFav(c)?' on':'')+'" id="favbtn" aria-label="Favorite" aria-pressed="'+isFav(c)+'">'+ICO.Star+'</button></div>')+
     '<div class="shead"><h2>'+esc(c.name)+'</h2><div class="meta">'+(c.city ? esc(c.city)+', ' : '')+(c.mine ? 'about ' : '')+driveText(c.drive)+' drive</div>'+X+'</div>'+
     '<div class="stat"><div><b data-count="'+(c.holes || 0)+'">'+(c.holes || '?')+'</b><small>holes</small></div>'+
       (long ? '<div><b data-count="'+long+'">'+long.toLocaleString('en-US')+'</b><small>feet, longest tees</small></div>' : '<div><b>'+played+'</b><small>rounds played</small></div>')+
@@ -348,6 +359,8 @@ function openCourse(id, fly){
     '<div class="rows">'+rowb('planbtn', 'Plan', 'Plan a round', 'Pick a day, see the wind')+rowb('carbtn', 'Car', 'Send to Tesla')+(c.mine ? rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn') : '')+'</div>'+
     '<div class="acts dk"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a><button class="btn pri" id="playbtn">Keep score</button></div>',
     b => {
+      B.satellite(b.querySelector('.hero') || $('#sheethead .hero'), { key: CFG.mapsKey, lat: c.lat, lon: c.lon });
+      b.querySelector('#satgo').onclick = () => { B.sheet.close(); satOn = true; mapFlags(); if (gm){ gm.setSatellite(true); gm.setCenter(c.lat, c.lon, 16); } };
       windSlot(c.lat, c.lon, TODAY, 'cwx');
       b.querySelectorAll('[data-stop]').forEach(x => x.onclick = () => openStop(x.dataset.stop, true));
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); const f = b.querySelector('#favbtn'); f.classList.toggle('on', isFav(c)); f.setAttribute('aria-pressed', isFav(c)); };
@@ -815,7 +828,7 @@ function chime(level){
 }
 function celebrate(text, n){
   const box = document.createElement('div'); box.className = 'confetti';
-  const colors = ['#E8682A', '#2F6B45', '#8FA86A', '#F3C14B', '#2E5E8E'];
+  const colors = ['#C8552D', '#1D3557', '#6B8CB3', '#F2C14E', '#F4EFE6'];
   for (let k = 0; k < n; k++){
     const i = document.createElement('i');
     i.style.cssText = 'left:'+(10 + Math.random()*80)+'%;background:'+colors[k % colors.length]+';animation-delay:'+(Math.random()*0.25)+'s;--dx:'+((Math.random()-0.5)*160)+'px;--r:'+(Math.random()*720-360)+'deg';
@@ -1111,33 +1124,30 @@ function openDiscForm(id){
       if (store.put('discs', id, rec)) B.saved(btn, () => { B.sheet.close(); if (!id) bagView = 'bag'; B.tabs.go('bag'); if (!id) toast(rec.name+' is in the bag'); }); } });
 }
 
+B.titleBar();
 B.tabs.init();
 $('#playgame').onclick = () => window.DGTee && window.DGTee.open();
 window.DGcelebrate = celebrate;
-B.tabs.onSwitch = id => { quitPick(); DGB.small(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
+B.tabs.onSwitch = id => { quitPick(); B.titleFor(id); DGB.hide(id !== 'mapview'); DGB.drive(false); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'bag') renderBag(); if (id === 'career'){ renderCareer(); setTimeout(checkBadges, 700); } if (id === 'cal'){ renderCal(); loadWeek().then(() => { if (B.tabs.current() === 'cal') renderCal(); }); } };
 store.onChange(() => { loadFromStore(); paintLive(); const t = B.tabs.current(); if (t === 'career') renderCareer(); if (t === 'cal') renderCal(); });
 loadFromStore();
 paintLive();
-// The scoreboard: the wind near home right now, and when it's calmest. Tap for the hour by hour.
-(function boardWind(){
-  DGB.text('Checking the wind'); let open = null;
-  const paint = () => { const h = new Date().getHours(), day = h >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY, at = HOME;
-    Promise.all([B.weather.forDay(at.lat, at.lon, day), B.weather.hours(at.lat, at.lon, day).catch(() => null), B.weather.hours(at.lat, at.lon, ymd(new Date())).catch(() => null)]).then(([w, hrs, today]) => {
-      const x = (today || []).find(y => y.h === h); DGB.wind(x ? x.wind : null, x ? x.dir : null);
-      if (!w.fc || !hrs){ DGB.text('No signal for the wind'); return; }
-      const [a, b] = dayHours(day), best = calmest(hrs, a, b), span = best ? (best.h % 12 || 12)+' to '+hr12(best.h + 2) : ''; DGB.text(!best ? WIND_WORD[windLevel(w.fc.wind, w.fc.gust)]+' today' : day === TODAY ? 'Calmest '+span : 'Tomorrow, '+hr12(best.h));
-      open = () => B.sheet.open('<div class="shead"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home</div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts dk"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
-    }).catch(() => {}); };
-  $('#windrow').onclick = () => open ? open() : toast('The wind needs a signal');
-  paint(); setInterval(paint, 6e5); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paint(); });
-})();
+// The board: wind near home for any hour. Tap it for the hour by hour, and when it's calmest.
+DGB.start(HOME, () => {
+  const h = new Date().getHours(), day = h >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY;
+  Promise.all([B.weather.forDay(HOME.lat, HOME.lon, day), B.weather.hours(HOME.lat, HOME.lon, day).catch(() => null)]).then(([w, hrs]) => {
+    if (!w.fc || !hrs) return toast('The wind needs a signal');
+    const [a, b] = dayHours(day), best = calmest(hrs, a, b);
+    B.sheet.open('<div class="shead"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home'+(best ? '. Calmest '+(best.h % 12 || 12)+' to '+hr12(best.h + 2) : '')+'</div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts dk"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
+  }).catch(() => toast('The wind needs a signal'));
+});
 
 /* ---------- first open: setup, then a tour of the screen. Replays from Backup. ---------- */
 const IA = B.intro.ART;
 function runSetup(){
   const near = COURSES.slice().sort((a, b) => a.drive - b.drive).slice(0, 8);
   B.intro.setup({ ns: 'dg', onDone: how => { if (how === 'tour') startTour(); }, pages: [
-    { art: '<img src="icons/icon.svg" alt="">', title: 'Welcome to Chains', text: 'Made for you by Brooks. Courses near home, the wind before you go, your scorecard and your bag.', pri: { t: 'Get started' } },
+    { art: '<img src="icons/icon-512.png" alt="">', title: 'Welcome to Chains', text: 'Made for you by Brooks. Courses near home, the wind before you go, your scorecard and your bag.', pri: { t: 'Get started' } },
     { art: IA.star, tall: true, title: 'Your courses', text: 'Star the ones you play. They come first in the list and when you start a round.',
       body: '<div class="ichips">'+near.map(c => '<button class="chip'+(isFav(c) ? ' on' : '')+'" data-c="'+esc(c.id)+'" aria-pressed="'+isFav(c)+'">'+esc(c.short || c.name)+'<small>'+c.drive+' min</small></button>').join('')+'</div>',
       mount: el => el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const c = near.find(x => x.id === b.dataset.c);
@@ -1154,9 +1164,10 @@ function runSetup(){
 function startTour(){
   quitPick(); B.tabs.go('mapview');
   setTimeout(() => B.intro.tour({ stops: [
-    { el: '#board', title: 'The board', text: 'Wind and weather for today, and how far you\'re willing to drive. Drag the ruler to show closer or farther courses.', pad: 4 },
+    { el: '#board', title: 'The board', text: 'Wind and temperature. Drag across it for any hour. The arrows change the day, and the round button brings you back to now.', pad: 4 },
+    { el: '#drivepill', title: 'How far to drive', text: 'Tap to show closer or farther courses.', round: 28 },
     { el: '#listbtn', title: 'All courses', text: 'Your favorites first, then the closest.' },
-    { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, and more.' },
+    { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, moving wind, and more.' },
     { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', round: 28 },
     { el: '#plus', title: 'Start a round', text: 'Keep score hole by hole, or add a course, a place or a disc.', round: 40 },
     { el: '[data-tab=career]', title: 'Career', text: 'Levels, badges and tournament results. The cloud button at the top of Career is Backup, and this tour is in there too.', round: 28 },

@@ -6,7 +6,7 @@ const CFG = window.APP_CONFIG || {}, ICO = window.MLS.IC;
 const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
 B.watchDay(() => ymd(new Date()));
 
-const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings', 'goals'] });
+const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings', 'goals', 'gear'] });
 const cloud = B.cloud.setup(store, { app: 'marsh-light', ns: 'ml' });
 let places = [], plans = [];
 let seasonOn = false, selId = null, picking = false, gm = null, satOn = false;
@@ -69,45 +69,47 @@ const kindMark = s => { const k = kindOf(s); return k !== 'spot' ? '<span class=
 const BOX = { home: [[-80.30,26.34],[-80.02,27.02]], fl: [[-87.4,24.5],[-80.0,30.9]], us: [[-124.6,24.6],[-67.0,49.2]] };
 const ZOOM_FOR = { home: 13, fl: 12, us: 11 };
 const MAP_STYLE = [
-  { elementType:'geometry', stylers:[{ color:'#ECE4D2' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E6DECA' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#C6DCD6' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#6F918A' }] },
+  { elementType:'geometry', stylers:[{ color:'#ECE8E4' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#E5E3DC' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#B7DAD7' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#4A807E' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#D9E2C6' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#D8E3D8' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
-  { featureType:'road', elementType:'geometry', stylers:[{ color:'#F8F3E8' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#F0E2C4' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#FFFFFF' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#EBDDE6' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#CDBF9F' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#6E7C74' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#F5F1E8' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#C6B9C8' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#6E6470' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#F7F4F3' }, { weight:3 }] },
 ];
 const MAP_DARK = [
-  { elementType:'geometry', stylers:[{ color:'#18211F' }] },
-  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#1B2523' }] },
-  { featureType:'water', elementType:'geometry', stylers:[{ color:'#0E2A2B' }] },
-  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#5E918A' }] },
+  { elementType:'geometry', stylers:[{ color:'#211E26' }] },
+  { featureType:'landscape.natural', elementType:'geometry', stylers:[{ color:'#1F2226' }] },
+  { featureType:'water', elementType:'geometry', stylers:[{ color:'#14292D' }] },
+  { featureType:'water', elementType:'labels.text.fill', stylers:[{ color:'#6FA9A6' }] },
   { featureType:'poi', stylers:[{ visibility:'off' }] },
-  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1F2E26' }] },
+  { featureType:'poi.park', elementType:'geometry', stylers:[{ visibility:'on' }, { color:'#1C2C2B' }] },
   { featureType:'poi.park', elementType:'labels.text', stylers:[{ visibility:'on' }] },
-  { featureType:'road', elementType:'geometry', stylers:[{ color:'#2A3431' }] },
-  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#3B3A30' }] },
+  { featureType:'road', elementType:'geometry', stylers:[{ color:'#332F39' }] },
+  { featureType:'road.highway', elementType:'geometry', stylers:[{ color:'#463C4D' }] },
   { featureType:'road', elementType:'labels.icon', stylers:[{ visibility:'off' }] },
   { featureType:'transit', stylers:[{ visibility:'off' }] },
-  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#3A4542' }] },
-  { elementType:'labels.text.fill', stylers:[{ color:'#9DA8A3' }] },
-  { elementType:'labels.text.stroke', stylers:[{ color:'#101715' }, { weight:3 }] },
+  { featureType:'administrative', elementType:'geometry.stroke', stylers:[{ color:'#4A4152' }] },
+  { elementType:'labels.text.fill', stylers:[{ color:'#A59CA8' }] },
+  { elementType:'labels.text.stroke', stylers:[{ color:'#121014' }, { weight:3 }] },
 ];
-let curView = 'home';
+let curView = 'home', rainOn = B.lget('ml:rain') !== '0';
+const onMap = () => B.tabs.current() === 'mapview' && !B.sheet.isOpen() && !document.querySelector('.game.on,#intro,.splash');
 
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#0E2A2B', center: HOME, zoom: 10, labelZoom: 10, smooth: true, pad: () => ({ top: 150, bottom: $('#dock').offsetHeight + 40 }), avoid: '#skyb .skt, #dock, .mapfoot .right>*', bg: '#D3E3DF',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 9, smooth: true, pad: () => ({ top: $('#skyb').offsetTop + 124, bottom: $('#dock').offsetHeight + 124 }), avoid: '#skyb, #dock, #nearby, .mapfoot .right>*', bg: '#B7DAD7',
       onTap: id => openSpot(id, false) });
     goView('home');
     renderPins();
+    B.wx.rain(gm, { on: () => rainOn, hour: MLS.hour, active: onMap });
   } catch(e){
     gm = null;
     $('#map').innerHTML = '<div class="mapmsg"><div class="box"><h3>The map needs a signal</h3>'+
@@ -132,6 +134,27 @@ function renderPins(){
   }));
   items.unshift({ id:'__home', lat: HOME.lat, lon: HOME.lon, label:'Home', cls:'home', static:true, z:0 });
   gm.setPins(items, selId);
+  drawNear();
+}
+// The closest places to home, as cards along the bottom of the map. Follows the month filter on the map.
+const shotOf = s => { const i = !s.mine && SHOTS[s.id] && window.MLSight ? MLSight.infoOf(SHOTS[s.id]) : null; return i && i.photo ? i : null; };
+const drawNear = B.nearby($('#nearby'), {
+  list: () => allSpots().filter(s => s.region !== 'us' && (!seasonOn || s.mine || inSeason(s))).map(s => [miles(HOME, s), s]).sort((a, b) => a[0] - b[0]).slice(0, 10).map(([d, s]) => { const i = shotOf(s);
+    return { id: s.id, name: s.short || s.name, sub: (d < 1 ? 'Right nearby' : Math.round(d) + ' mi') + (SEASONAL(kindOf(s)) && inSeason(s) ? ' · <em>in season</em>' : ''),
+      thumb: i ? '<img src="' + esc(MLSight.small(i.photo)) + '" alt="" decoding="async" onerror="this.remove()">' : '<i class="nic">' + ICO[KINDS[kindOf(s)].i] + '</i>' }; }),
+  open(id, th){ openSpot(id, true); B.growInto(th, $('#sheet .hero')); }
+});
+// The photo at the top of a card. The drawn sky stays underneath and shows with no signal or no photo.
+function heroPhoto(s, el){
+  const show = (url, cred, link) => { if (!el.isConnected) return; const im = new Image(); im.className = 'hph'; im.alt = '';
+    im.onload = () => { if (!el.isConnected) return; const c = document.createElement(link ? 'a' : 'span'); c.className = 'hcred'; c.textContent = cred; if (link){ c.href = link; c.target = '_blank'; c.rel = 'noopener'; }
+      el.querySelector('canvas').after(im); el.appendChild(c); im.offsetWidth; el.classList.add('ph'); };
+    im.src = url; };
+  const i = shotOf(s);
+  if (i) return show(MLSight.small(i.photo, 'large'), i.n + ' · ' + String(i.credit || '').replace(/^\(c\)/i, '©').replace(/, some rights reserved/i, '').replace(/, uploaded by.*$/i, '') + ' · iNaturalist');
+  // Only places found by name are looked up. Nests and points in the wild are never sent to Google.
+  if (s.mine && (!s.addr || ['nest', 'point'].includes(kindOf(s)))) return;
+  B.placePhoto(CFG.mapsKey, { id: s.id, name: s.name, where: s.mine ? s.addr : s.area, lat: s.lat, lon: s.lon, within: s.mine ? 1 : 15 }).then(p => { if (p && selId === s.id) show(p.url, 'Photo: ' + (p.by || 'Google user') + ' · Google Maps', p.link); });
 }
 
 let MLDrop = '';
@@ -145,6 +168,7 @@ $('#mapopts').onclick = () => quitPick() || B.dock.menu([
   { icon: ICO.Map, t: 'All of Florida', s: curView === 'fl' ? 'Showing now' : 'Every spot in the state', run(){ goView('fl'); mapFlags(); } },
   { icon: ICO.Globe, t: 'Around the country', s: curView === 'us' ? 'Showing now' : 'Spots worth a trip', run(){ goView('us'); mapFlags(); } },
   { icon: ICO.Season, t: seasonOn ? 'Show every spot' : 'Good in ' + MF[CUR_M-1], s: seasonOn ? 'Only what\'s good now is showing' : 'Only what\'s good this month', run(){ seasonOn = !seasonOn; mapFlags(); renderPins(); } },
+  { icon: ICO.Rain, t: rainOn ? 'Hide rain on the map' : 'Rain on the map', s: rainOn ? 'Follows the hour on the sky bar' : 'The forecast, hour by hour', run(){ rainOn = !rainOn; B.lset('ml:rain', rainOn ? '1' : '0'); } },
   { icon: ICO.Layers, t: satOn ? 'Plain map' : 'Satellite', s: satOn ? 'Roads and water' : 'See the marsh from above', run(){ satOn = !satOn; mapFlags(); if (gm) gm.setSatellite(satOn); } },
 ], '<div class="key"><span><i style="background:var(--accent)"></i>Good now</span><span><i style="background:var(--pri)"></i>Later</span><span><i style="background:var(--mine)"></i>Yours</span></div>');
 $('#listbtn').onclick = openList;
@@ -187,7 +211,7 @@ function openSpot(id, fly){
     (window.MLSight && kind !== 'food' && kind !== 'train' ? MLSight.spotBlock(s) : '')+
     '<div class="acts dk"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a>'+(kind !== 'food' && kind !== 'train' ? '<button class="btn pri" id="logbtn">Log a sighting</button>' : '')+'</div>',
     b => {
-      const hc = b.querySelector('.hero canvas'); if (hc) MLS.hero(hc);
+      const hc = b.querySelector('.hero canvas'); if (hc){ MLS.hero(hc); heroPhoto(s, hc.parentNode); }
       b.querySelector('#planbtn').onclick = () => openPlanForm(null, s.id);
       const lg = b.querySelector('#logbtn'); if (lg) lg.onclick = () => MLSight.openForm({ spot: s.id });
       if (window.MLSight && kind !== 'food' && kind !== 'train') MLSight.bindSpot(s, b);
@@ -264,7 +288,8 @@ function openList(){
 }
 
 /* ---------- add menu ---------- */
-$('#plus').onclick = () => { quitPick(); B.dock.menu([
+$('#plus').onclick = () => { quitPick(); MLS.snap(plusMenu); };
+function plusMenu(){ B.dock.menu([
   { icon: ICO.Nest, t: 'Add a place', s: 'A spot, a nest, a launch, anything', run: () => openPlaceForm(null) },
   { icon: ICO.Plan, t: 'Plan an outing', s: 'Pick a day with good light', run: () => openPlanForm() },
   { icon: ICO.Camera, t: 'Identify a bird', s: 'From a photo, even with no signal', run: () => MLId.pickPhoto() },
@@ -460,7 +485,7 @@ function openData(){
   const what = parts.length > 1 ? parts.slice(0, -1).join(', ')+' and '+parts[parts.length-1] : parts.join('');
   B.sheet.open('<div class="shead"><h2>Backup</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
-    '<p class="p">This makes one file with every place, outing and sighting you\'ve added. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
+    '<p class="p">This makes one file with every place, outing, sighting and goal you\'ve added, and your packing list. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
@@ -477,8 +502,8 @@ function openData(){
         const text = await B.pickFile(); if (!text) return;
         try {
           const t = store.importData(JSON.parse(text));
-          const n = t.places.added + t.places.updated, o = t.plans.added + t.plans.updated, g = t.sightings ? t.sightings.added + t.sightings.updated : 0;
-          toast(n || o || g ? 'Brought in '+n+' place'+(n===1?'':'s')+', '+o+' outing'+(o===1?'':'s')+' and '+g+' sighting'+(g===1?'':'s') : 'Already up to date');
+          const n = t.places.added + t.places.updated, o = t.plans.added + t.plans.updated, g = t.sightings ? t.sightings.added + t.sightings.updated : 0, rest = ['goals', 'gear'].reduce((x, c) => x + (t[c] ? t[c].added + t[c].updated : 0), 0);
+          toast(n || o || g ? 'Brought in '+n+' place'+(n===1?'':'s')+', '+o+' outing'+(o===1?'':'s')+' and '+g+' sighting'+(g===1?'':'s') : rest ? 'Brought in your goals and packing list' : 'Already up to date');
           B.sheet.close();
         } catch(e){ toast('That file didn\'t work: '+e.message); }
       };
@@ -490,44 +515,46 @@ function openData(){
 const IA = B.intro.ART;
 function runSetup(){
   B.intro.setup({ ns: 'ml', onDone: how => { if (how === 'tour') startTour(); }, pages: [
-    { art: '<img src="icons/icon.svg" alt="">', title: 'Welcome to Marsh Light', text: 'Made for you by Brooks. Where the birds are, when the light is good, and a home for everything you see.', pri: { t: 'Get started' } },
+    { art: '<img src="icons/icon-512.png" alt="">', title: 'Welcome to Marsh Light', text: 'Made for you by Brooks. Where the birds are, when the light is good, and a home for everything you see.', pri: { t: 'Get started' } },
     { art: IA.here, title: 'Use where you are', text: 'When you add a place or a sighting out in the field, Marsh Light can fill in where you\'re standing. Your iPhone asks once. It stays on this phone.',
       pri: { t: 'Allow location', run: api => B.intro.askLocation(api, 'Thanks. Location is on.', 'No problem. You can always type a place instead.') }, sec: { t: 'Not now' } },
     B.intro.backupPage(cloud, IA.cloud),
-    { art: IA.spark, title: 'You\'re all set', body: B.intro.list([['drag', 'Drag the sky', 'See the light at any hour of the day'], ['plus', 'Tap +', 'Add a place, an outing or a sighting'], ['camera', 'Birds', 'Name a bird from a photo']]),
+    { art: IA.spark, title: 'You\'re all set', body: B.intro.list([['drag', 'Drag the sky', 'See the light at any hour of the day'], ['plus', 'Tap +', 'Add a place, an outing or a sighting'], ['camera', 'Subjects', 'Name a bird from a photo']]),
       pri: { t: 'Show me around', run: api => api.done('tour') }, sec: { t: 'I\'ll look around myself', run: api => api.done('done') } }
   ] });
 }
 function startTour(){
   quitPick(); B.tabs.go('mapview');
   setTimeout(() => B.intro.tour({ stops: [
-    { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky to see the light at any time today. Tap it for sunrise, golden hour and the whole day.', pad: 4 },
+    { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky for the light and rain at any hour. The arrows change the day, and Now brings you back.', pad: 4 },
     { el: '#listbtn', title: 'Every place', text: 'All your spots, closest first, with what\'s good this month.' },
-    { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, or satellite.' },
-    { el: '[data-tab=birds]', title: 'Birds', text: 'What you\'ve seen, and bird ID: take a photo and it names the bird.', round: 28 },
+    { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, rain, or satellite.' },
+    { el: '[data-tab=birds]', title: 'Subjects', text: 'Birds, wildlife, scenic light and launches. Your life list, goals and bird ID are here. The cloud button at the top is Backup, and this tour is in there too.', round: 28 },
     { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', round: 40 },
     { el: '[data-tab=cal]', title: 'Calendar', text: 'Plan a day out around the weather and the light.', round: 28 },
-    { el: '[data-tab=goals]', title: 'Goals', text: 'Your goals and badges. The cloud button at the top of Goals is Backup, and this tour is in there too.', round: 28 }
+    { el: '[data-tab=gear]', title: 'Gear', text: 'A packing list for your next outing. Change it to suit your bag.', round: 28 }
   ] }), 450);
 }
 
 /* ---------- start ---------- */
-MLSight.init({ store, allSpots, spotById, openSpot, HOME, selected: () => selId });
+MLSight.init({ store, allSpots, spotById, openSpot, openData, HOME, selected: () => selId });
 if (B.news) B.news.init({ ns: 'ml:', cats: [['florida', 'Florida'], ['birds', 'Birds'], ['space', 'Launches'], ['photo', 'Photography']], onLoad: () => { if (B.tabs.current() === 'birds' && window.MLSight) MLSight.render(); } });
 if (window.MLLaunch) MLLaunch.init({ allSpots, openSpot, planFor: (date, spot, note) => openPlanForm(date, spot, note),
-  onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); } });
+  onLoad: () => { if (B.tabs.current() === 'cal') renderCal(); if (B.tabs.current() === 'birds') MLSight.render(); } });
 B.tabs.init();
 MLGoals.init({ store, allSpots, spotById, openSpot, openData, HOME, plans: () => plans, places: () => places });
+MLGear.init({ store, plans: () => plans });
+B.titleBar();
 $('#playgame').onclick = () => window.MLGame && window.MLGame.open();
-B.tabs.onSwitch = id => { quitPick(); MLS.hide(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'cal') renderCal(); if (id === 'goals') MLGoals.render(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
+B.tabs.onSwitch = id => { quitPick(); B.titleFor(id); MLS.hide(id !== 'mapview'); document.body.classList.toggle('paged', id !== 'mapview'); if (id === 'cal') renderCal(); if (id === 'gear') MLGear.render(); if (id === 'birds'){ MLSight.render(); setTimeout(MLId.keep, 1500); } };
 store.onChange(loadFromStore);
 loadFromStore();
 if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true));
-MLS.start(HOME); B.skyTap = () => MLLight.open(HOME);
+MLS.start(HOME, () => MLLight.open(HOME));
 initMap();
 B.registerSW('sw.js');
 B.homeScreenTip('ml', 'Marsh Light');
-B.intro.first({ ns: 'ml', hasData: () => ['places', 'plans', 'sightings', 'goals'].some(k => store.count(k) > 0), run: runSetup });
+B.intro.first({ ns: 'ml', hasData: () => ['places', 'plans', 'sightings', 'goals', 'gear'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
 window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, spotCount: () => allSpots().length };
 })();
