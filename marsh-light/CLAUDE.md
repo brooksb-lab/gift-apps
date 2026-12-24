@@ -127,3 +127,8 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Setup never resets anything. The backup page only turns backup on when tapped.
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
+
+## Dec 17 ideas (built Dec 24, PR "Dec 17 ideas")
+- **Nest log:** `nests.js`. On her own nests (kind `nest`), "Log a visit" saves the day, the stage (building, eggs or sitting, chicks, big young, fledged, empty), how many and a note. Visits live on the place record as `visits`, so backup and Send to Brooks carry them with no new collection. The card works out when to go back from typical incubation and fledging times per bird (osprey, eagle, owls, hawks, stork, herons), says it's a rough guess when the bird isn't set, and offers "Plan the next visit". The latest visit sets the place's Active or Empty.
+- **Rain alert:** `../base/rain.js`. Outings get a When (sunrise, morning, midday, afternoon, sunset, any time). When rain or storms are likely in that window within 7 days, a pill shows on the map and a line on the outing; new rain also gets a toast. No push: it looks on open, on return and every 30 minutes. Seen and hidden alerts are in `ml:rain`.
+- Styles are in `../base/extras.css`.

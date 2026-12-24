@@ -126,3 +126,11 @@ Brooks asked for real Liquid Glass. Safari cannot refract what is behind (no dis
 - Setup never resets anything. The backup page only turns backup on when tapped.
 - Replay: Backup sheet, under Help: "Show me around" (tour) and "Run setup again".
 - If a tour stop's element is renamed or removed, the stop is dropped silently. Keep the selectors in `startTour()` in step with `index.html`.
+
+## Dec 17 ideas (built Dec 24, PR "Dec 17 ideas")
+- **MA60 filter:** the MA60 button at the end of the drive-time row on Tournaments shows only events with someone signed up in MA60 (PDGA amateur 60+). `scripts/fetch-divisions.mjs` reads PDGA event pages in each deploy (10 s apart, at most 15 a run, events within 3 hours, soon ones re-read daily, later ones weekly) and writes `divisions.json`, never committed. PDGA only lists a division once someone registers, so the filter says "signed up", not "offered". The event card lists every division signed up so far.
+- **Wet courses:** rain in the last 48 hours at every course, one Open-Meteo request (kept 3 hours in `dg:wetwx`). About 1 inch reads "Likely soggy", 0.4 "May be wet". Dad's own "Floods or stays muddy" mark (`dg:muddy`, on this phone only) halves those. Shown on the course card and in the list.
+- **Home courses first:** the Keep score picker puts the course he's standing on first, then his starred courses, then distance. Events at a starred course say "Your course".
+- **Group scoring:** up to 6 on a card (`MAXP`), friends he's played with as one-tap chips, "+ Add a player" mid-round (they start on that hole and only owe holes from there), "leads" on the card, winner toast and ties (T2) at the end, standings and "Share the scores" on the round.
+- **Rain alert:** `../base/rain.js`. Rounds and tournaments he's playing get a When (sunrise to sunset, or any time). When rain is likely in that window within 7 days, a pill shows on the map and a line on the round; new rain also gets a toast. No push: it looks on open, on return and every 30 minutes. Seen and hidden alerts are in `dg:rain`.
+- Styles for all of this are in `../base/extras.css`.
