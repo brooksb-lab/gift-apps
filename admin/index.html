@@ -199,6 +199,11 @@ const APPS = [
 
 // Every link to build, check and share. Kept in step with the HQ doc's Links table.
 const SECTIONS = [
+  {h:'Gift pages: send these', items:[
+    {n:'Gift page for Mom', note:'brooks-gifts.vercel.app/mom', u:SITE+'mom/', pv:1, copy:1},
+    {n:'Gift page for Dad', note:'brooks-gifts.vercel.app/dad', u:SITE+'dad/', pv:1, copy:1},
+    {n:'Tags, emails and iMessage text', note:'Kept on your private copy of this page', u:'https://claude.ai/artifact/HhSX7SbD6sCk7Nz2ZnWj8J#gift-kit', kit:1}
+  ]},
   {h:'Previews and mockups', items:[
     {n:'Motion and UI mockup', note:'Tonight’s chrome, going into the builds', u:'https://claude.ai/artifact/9RyCRrwUhxgdikDs9TKKCL'},
     {n:'Mockup editing page', note:'Where your notes went in', u:'https://claude.ai/code/artifact/444597a8-d17b-44f1-a36c-6eb0225e2a09'},
@@ -208,11 +213,6 @@ const SECTIONS = [
     {n:'Premium proposal', note:'Dec 20, includes the chat-edit plan', u:SITE+'brand-preview/proposal/', pv:1},
     {n:'3D games', note:'Tabled Dec 20', u:SITE+'brand-preview/games/', pv:1, tag:'Tabled'}
   ]},
-  {h:'Gift pages', items:[
-    {n:'Mom’s gift page', note:'Private until you turn on Share', u:'https://claude.ai/artifact/6CabFKFQEQKWwinrTU7gXZ'},
-    {n:'Dad’s gift page', note:'Private until you turn on Share', u:'https://claude.ai/artifact/Ly2wuMm7wMrJ6JyNRpwAmn'},
-    {n:'Tags, emails and iMessage text', note:'Kept on your private copy of this page', u:'https://claude.ai/artifact/HhSX7SbD6sCk7Nz2ZnWj8J#gift-kit', kit:1}
-  ]},
   {h:'Docs', items:[
     {n:'Gift apps HQ', note:'Build list, QC checklist, your steps', u:'https://claude.ai/artifact/V9taFUXwMfs6HCGcG8AcUG'},
     {n:'Review doc', note:'Dec 20 feature and design audit', u:'https://claude.ai/artifact/PjmSRsGWmJEwCnKDwvX3C4'},
@@ -220,7 +220,7 @@ const SECTIONS = [
   ]},
   {h:'Code', items:[
     {n:'Repository', note:REPO, u:'https://github.com/'+REPO},
-    {n:'Deploys', note:'Every push to main goes live in about two minutes', u:'https://github.com/'+REPO+'/actions'},
+    {n:'Deploys', note:'Every push to main goes live on Vercel in about a minute', u:'https://vercel.com/brooksb-labs-projects/brooks-gifts/deployments'},
     {n:'Pull requests', note:'Parallel work waiting to merge', u:'https://github.com/'+REPO+'/pulls'}
   ]}
 ];
@@ -260,6 +260,7 @@ document.getElementById('sections').innerHTML = SECTIONS.map(s => `
     <div class="row">
       <a class="n" href="${i.u}" target="_blank" rel="noopener"><b>${esc(i.n)}${i.tag ? `<span class="tag">${i.tag}</span>` : ''}</b><small>${esc(i.note)}</small></a>
       ${i.pv && onSite ? `<button class="ib" type="button" data-pvurl="${i.u}" data-title="${esc(i.n)}" aria-label="Preview ${esc(i.n)}">${svg('phone')}</button>` : ''}
+      ${i.copy ? `<button class="ib" type="button" data-copy="${i.u}" aria-label="Copy ${esc(i.n)} link">${svg('copy')}</button>` : ''}
       <button class="ib" type="button" data-share="${i.u}" data-title="${esc(i.n)}" aria-label="Share ${esc(i.n)}">${svg('share')}</button>
     </div>`).join('')}</div></section>`).join('');
 
