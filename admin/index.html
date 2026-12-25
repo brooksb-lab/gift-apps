@@ -156,7 +156,7 @@ footer{color:var(--muted);font-size:13px;margin-top:30px}
 
 <div class="grid" id="sections"></div>
 
-<section id="gift-kit" hidden><h2>Gift kit</h2><div class="kit" id="kit"></div><p class="kit-note">Press and hold a tag to save it to Photos or send it in Messages. Copy email pastes the formatted email into a new Gmail message.</p></section>
+<section id="gift-kit" hidden><h2>Gift kit</h2><div class="kit" id="kit"></div><p class="kit-note">Press and hold a tag to save it to Photos or send it in Messages. Copy iMessage copies the text with the gift page link.</p></section>
 
 <h2>Coming next to this page</h2>
 <div class="next">
@@ -202,7 +202,7 @@ const SECTIONS = [
   {h:'Gift pages: send these', items:[
     {n:'Gift page for Mom', note:'brooks-gifts.vercel.app/mom', u:SITE+'mom/', pv:1, copy:1},
     {n:'Gift page for Dad', note:'brooks-gifts.vercel.app/dad', u:SITE+'dad/', pv:1, copy:1},
-    {n:'Tags, emails and iMessage text', note:'Kept on your private copy of this page', u:'https://claude.ai/artifact/HhSX7SbD6sCk7Nz2ZnWj8J#gift-kit', kit:1}
+    {n:'Tags and iMessage text', note:'Kept on your private copy of this page', u:'https://claude.ai/artifact/HhSX7SbD6sCk7Nz2ZnWj8J#gift-kit', kit:1}
   ]},
   {h:'Previews and mockups', items:[
     {n:'Motion and UI mockup', note:'Tonight’s chrome, going into the builds', u:'https://claude.ai/artifact/9RyCRrwUhxgdikDs9TKKCL'},
@@ -328,10 +328,9 @@ if (KIT) {
   document.getElementById('kit').innerHTML = Object.keys(who).filter(k => KIT[k]).map(k => `
     <div class="kc">
       <a href="kit/${k}-tag-dark.png" target="_blank" rel="noopener"><img src="kit/${k}-tag-small.jpg" alt="${who[k].app} gift tag for ${who[k].n}"></a>
-      <div><h3>${who[k].n}</h3><p>Email subject: ${esc(KIT[k].subject)}</p>
+      <div><h3>${who[k].n}</h3>
         <div class="ka">
           <button type="button" class="go" data-kit="${k}" data-what="imessage">Copy iMessage</button>
-          <button type="button" data-kit="${k}" data-what="email">Copy email</button>
           <a href="kit/${k}-tag-dark.png" target="_blank" rel="noopener">Tag, dark</a>
           <a href="kit/${k}-tag-light.png" target="_blank" rel="noopener">Tag, light</a>
         </div></div>
@@ -342,13 +341,8 @@ if (KIT) {
 const copyKit = async (k, what) => {
   const x = KIT[k];
   try {
-    if (what === 'email' && window.ClipboardItem) {
-      await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([x.html], {type:'text/html'}), 'text/plain': new Blob([x.text], {type:'text/plain'})})]);
-      toast('Email copied');
-    } else {
-      await navigator.clipboard.writeText(what === 'email' ? x.text : x.imessage);
-      toast(what === 'email' ? 'Email text copied' : 'iMessage copied');
-    }
+    await navigator.clipboard.writeText(x.imessage);
+    toast('iMessage copied');
   } catch (e) { toast('Copy didn’t work here'); }
 };
 
