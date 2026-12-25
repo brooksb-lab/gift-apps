@@ -106,7 +106,7 @@ const onMap = () => B.tabs.current() === 'mapview' && !B.sheet.isOpen() && !docu
 
 async function initMap(){
   try {
-    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 9, smooth: true, pad: () => ({ top: $('#skyb').offsetTop + 124, bottom: $('#dock').offsetHeight + 124 }), avoid: '#skyb, #dock, #nearby, .mapfoot .right>*', bg: '#B7DAD7',
+    gm = await B.createMap({ el: $('#map'), key: CFG.mapsKey, styles: MAP_STYLE, darkStyles: MAP_DARK, darkBg: '#14292D', center: HOME, zoom: 10, labelZoom: 9, smooth: true, pad: () => ({ top: 96, bottom: Math.max(innerHeight - $('#skyb').offsetTop + 12, $('#dock').offsetHeight + 124) }), avoid: '#skyb, #dock, #nearby, .mapfoot .right>*', bg: '#B7DAD7',
       onTap: id => openSpot(id, false) });
     goView('home');
     renderPins();
@@ -551,7 +551,7 @@ function startTour(){
   setTimeout(() => B.intro.tour({ stops: [
     { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky for the light and rain at any hour. The arrows change the day. Tap Today to pick any day, and Now to come back.', pad: 4 },
     { el: '#aibtn', title: 'Ask', text: 'Ask a question, or say what you saw and it fills in the sighting. Nothing saves until you say so. On the other tabs it\'s at the top right.', pad: 4 },
-    { el: '#listbtn', title: 'Every place', text: 'All your spots, closest first, with what\'s good this month.' },
+    { el: '.nall', title: 'Every place', text: 'See all, at the end of these cards, lists your spots, closest first, with what\'s good this month.' },
     { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, rain, or satellite.' },
     { el: '[data-tab=birds]', title: 'Subjects', text: 'Birds, wildlife, scenic light and launches. Your life list, goals and bird ID are here. The cloud button at the top is Backup, and this tour is in there too.', pad: -2, round: 28 },
     { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', pad: 4, round: 40 },

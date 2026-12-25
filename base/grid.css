@@ -138,3 +138,19 @@ html.standalone{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 }
 /* A short, wide window (a phone on its side): the card may cover the map bar. */
 @media (min-width:760px) and (max-height:640px){:root{--tallest:calc(100dvh - 24px)}}
+
+/* ---------- weather bar at the bottom (Dec 25): it sits where List was, just above the nearby cards, and the map runs up to the
+   top edge under the clock. Ask, the round buttons and the pills sit above it. A card that opens lifts the bar to the top, so the
+   open spot's weather stays in view. List lives on as See all, the last nearby card. ---------- */
+body{--wbh:114px;--wb:var(--clear)}
+body.hasnear{--wb:calc(var(--clear) + var(--card-h) + 12px)}
+.wbar{top:auto;bottom:var(--wb)}
+.wbar.off{transform:translateY(calc(100% + var(--wb)))}
+.sheeton .wbar{bottom:auto;top:var(--head)}
+.driving .wbar,.driving .dayrow{opacity:0;pointer-events:none}
+.mapfoot,.hasnear .mapfoot{bottom:calc(var(--wb) + var(--wbh) + 12px)}
+:root .aibtn,:root .hasnear .aibtn{bottom:calc(var(--wb) + var(--wbh) + 12px + var(--askup,0px))}
+#listbtn{display:none!important}
+.dayrow.on{animation-name:drowup}@keyframes drowup{from{opacity:0;transform:translateY(10px) scale(.97)}}
+.nearby .nall{flex:none;width:auto;min-width:112px;justify-content:center;text-align:center}
+.nearby .nall .ntx{padding:0 18px}

@@ -109,7 +109,7 @@ function bar({ el, kind, paint, onNow, label }){
   }
   const marks = () => row.querySelectorAll('[data-d]').forEach(c => { const on = +c.dataset.d === DAY; c.classList.toggle('sel', on); c.setAttribute('aria-selected', on); });
   function setDay(d){ d = clamp(d, DMIN, DMAX); if (d === DAY) return; DAY = d; live = d === 0 && Math.abs(hour - nowH()) < .1; idle = Date.now(); restrip(); draw(hour); marks(); ping(); lab.classList.remove('sl'); lab.offsetWidth; lab.classList.add('sl'); }
-  function toggle(v){ open = v == null ? !open : v; lab.setAttribute('aria-expanded', open); row.classList.toggle('on', open); if (open){ row.style.top = el.offsetTop + el.offsetHeight + 8 + 'px'; const s = row.querySelector('.sel'); if (s) row.scrollLeft = s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2; } }
+  function toggle(v){ open = v == null ? !open : v; lab.setAttribute('aria-expanded', open); row.classList.toggle('on', open); if (open){ row.style.top = (el.offsetTop > innerHeight / 2 ? el.offsetTop - row.offsetHeight - 8 : el.offsetTop + el.offsetHeight + 8) + 'px'; const s = row.querySelector('.sel'); if (s) row.scrollLeft = s.offsetLeft - row.clientWidth / 2 + s.offsetWidth / 2; } }
   el.querySelectorAll('.dnav,.nowp,.wmsg button').forEach(x => x.addEventListener('pointerdown', e => e.stopPropagation()));
   q('.dp').onclick = () => setDay(DAY - 1); q('.dn').onclick = () => setDay(DAY + 1); lab.onclick = () => toggle(); nowb.onclick = () => { toggle(false); toNow(); };
   document.addEventListener('pointerdown', e => { if (open && !row.contains(e.target) && !el.contains(e.target)) toggle(false); }, true);

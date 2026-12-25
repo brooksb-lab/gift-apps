@@ -7,10 +7,11 @@ const B = window.Base, { esc } = B;
 // B.nearby(el, { list() -> [{ id, name, sub, thumb }], open(id, thumbEl) }) returns a redraw. sub and thumb are HTML.
 B.nearby = (el, { list, open }) => {
   let was = '';
-  el.addEventListener('click', e => { const c = e.target.closest('.ncard'); if (c) open(c.dataset.id, c.querySelector('.nth')); });
+  el.addEventListener('click', e => { const c = e.target.closest('.ncard'); if (c && c.dataset.all){ document.getElementById('listbtn').click(); return; } if (c) open(c.dataset.id, c.querySelector('.nth')); });
   return () => {
     const h = list().map(x => '<button class="ncard lg" data-id="' + esc(x.id) + '"><span class="nth">' + x.thumb + '</span><span class="ntx"><b>' + esc(x.name) + '</b><small>' + x.sub + '</small></span></button>').join('');
-    if (h === was) return; was = h; el.innerHTML = h; el.scrollLeft = 0; el.hidden = !h; document.body.classList.toggle('hasnear', !!h);
+    const all = h && document.getElementById('listbtn') ? '<button class="ncard lg nall" data-all="1"><span class="ntx"><b>See all</b><small>The full list</small></span></button>' : '';
+    if (h === was) return; was = h; el.innerHTML = h + all; el.scrollLeft = 0; el.hidden = !h; document.body.classList.toggle('hasnear', !!h);
   };
 };
 // The picture on a tapped card grows into the top of the sheet that just opened.
