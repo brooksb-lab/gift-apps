@@ -167,7 +167,7 @@ let events = null, note = '';
 try { events = await build(); } catch(e){ note = 'PDGA fetch failed: ' + e.message; }
 if (!events || !events.length){
   try {
-    const live = await (await get(process.env.FALLBACK_URL || 'https://brooksb-lab.github.io/gift-apps/disc-golf/events.json')).json();
+    const live = await (await get(process.env.FALLBACK_URL || 'https://brooks-gifts.vercel.app/disc-golf/events.json')).json();
     const today = ymd(new Date());
     events = (live.events || []).filter(e => (e.end || e.start) >= today);
     note = (note ? note + '; ' : '') + 'kept the live list';

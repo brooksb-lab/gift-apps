@@ -5,7 +5,7 @@
 // from the live divisions.json: soon events are read again after a day, later ones after a week.
 // Writes JSON to stdout: { fetched, events: { <id>: { at, d: { MA60: 3, ... } } } }.
 import { readFileSync } from 'node:fs';
-const LIVE = process.env.DIVISIONS_URL || 'https://brooksb-lab.github.io/gift-apps/disc-golf/divisions.json';
+const LIVE = process.env.DIVISIONS_URL || 'https://brooks-gifts.vercel.app/disc-golf/divisions.json';
 const UA = { 'User-Agent': 'gift-apps event list (github.com/brooksb-lab/gift-apps)' };
 const MAX = +(process.env.DIV_PAGES || 15), REACH = 180, DAY = 864e5;
 const sleep = ms => new Promise(r => setTimeout(r, ms));

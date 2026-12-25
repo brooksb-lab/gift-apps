@@ -1,0 +1,59 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "bash scripts/build.sh",
+  "outputDirectory": "_site",
+  "rewrites": [
+    {
+      "source": "/api/relay/:p",
+      "destination": "/api/relay?p=:p"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/config.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/mom",
+      "destination": "/mom/",
+      "permanent": true
+    },
+    {
+      "source": "/dad",
+      "destination": "/dad/",
+      "permanent": true
+    },
+    {
+      "source": "/marsh-light",
+      "destination": "/marsh-light/",
+      "permanent": true
+    },
+    {
+      "source": "/disc-golf",
+      "destination": "/disc-golf/",
+      "permanent": true
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/",
+      "permanent": true
+    }
+  ]
+}

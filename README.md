@@ -4,8 +4,8 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 
 | App | For | Folder | Live |
 |---|---|---|---|
-| Marsh Light | Mom: wildlife and bird photography spots | `marsh-light/` | https://brooksb-lab.github.io/gift-apps/marsh-light/ |
-| Chains | Dad: disc golf courses near home, wind for the day he plays | `disc-golf/` | https://brooksb-lab.github.io/gift-apps/disc-golf/ |
+| Marsh Light | Mom: wildlife and bird photography spots | `marsh-light/` | https://brooks-gifts.vercel.app/marsh-light/ |
+| Chains | Dad: disc golf courses near home, wind for the day he plays | `disc-golf/` | https://brooks-gifts.vercel.app/disc-golf/ |
 
 ## Layout
 - `base/`: shared code. `core.js` (sheet, tabs, toast, dates, share/import files), `store.js` (saved on the phone, export/import, cloud sync hook), `gmap.js` (Google Maps with HTML pins), `weather.js` (forecast + sunrise/sunset), `news.js` (news list), `sw-core.js` (offline), `base.css` (layout, themed by CSS variables).
@@ -15,7 +15,7 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 ## Google Maps key
 - Never in the repo. `config.js` is gitignored.
 - Deploy: the GitHub Actions secret `MAPS_KEY` is written into `config.js` at build time.
-- Key lives in Google Cloud project "ParentOS". Its website restrictions must include `http://localhost:8080/*` (dev) and `https://brooksb-lab.github.io/*` (live).
+- Key lives in Google Cloud project "ParentOS". Its website restrictions must include `http://localhost:8080/*` (dev) and `https://brooks-gifts.vercel.app/*` (live).
 - With no key, or no signal, the map shows a card pointing to the list. Everything else works.
 
 ## Saving and sending
@@ -84,5 +84,5 @@ Open the live link in Safari, Share, Add to Home Screen. Do it before adding any
 `marsh-light/birdid.js` identifies birds on the phone, with no key and no server. `marsh-light/birdid/` holds Google's iNaturalist bird model (google-coral/test_data, Apache 2.0) and the TensorFlow Lite web engine (@tensorflow/tfjs-tflite 0.0.1-alpha.10, Apache 2.0). Guesses are weighed by `birds.js`. If `birds.js` is refreshed, rerun `scripts/make-bird-labels.mjs`. If any file in `birdid/` changes, bump `marsh-light-birdid-1` in both `birdid.js` and `sw.js`, or phones keep the old copy.
 
 ## Brand preview
-`brand-preview/` is a page for Brooks to judge the proposed marks and opening animations on a phone: https://brooksb-lab.github.io/gift-apps/brand-preview/. It is separate from both apps. After the marks are in the apps, ask Brooks about removing it.
-`brand-preview/ui/` is the same idea for the UI chrome of both apps: working mockups with sample data that play themselves. https://brooksb-lab.github.io/gift-apps/brand-preview/ui/
+`brand-preview/` is a page for Brooks to judge the proposed marks and opening animations on a phone: https://brooks-gifts.vercel.app/brand-preview/. It is separate from both apps. After the marks are in the apps, ask Brooks about removing it.
+`brand-preview/ui/` is the same idea for the UI chrome of both apps: working mockups with sample data that play themselves. https://brooks-gifts.vercel.app/brand-preview/ui/

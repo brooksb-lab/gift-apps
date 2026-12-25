@@ -3,7 +3,7 @@
 // Runs in every deploy (daily). Keeps only a headline, one line, a date, the feed's own picture and the link.
 // A source that can't be reached keeps its stories from the live list, so one bad feed never empties the page.
 const APP = process.argv[2];
-const LIVE = process.env.FALLBACK_URL || 'https://brooksb-lab.github.io/gift-apps/' + APP + '/news.json';
+const LIVE = process.env.FALLBACK_URL || 'https://brooks-gifts.vercel.app/' + APP + '/news.json';
 
 const WILD = /\b(birds?|birding|birders?|wildlife|manatees?|sea turtles?|turtles?|gators?|alligators?|crocodiles?|panthers?|(black )?bears?|herons?|egrets?|spoonbills?|storks?|cranes?|ibis|flaming(o|oes|os)|pelicans?|eagles?|ospreys?|owls?|hawks?|falcons?|kites?|vultures?|woodpeckers?|scrub-?jays?|ducks?|shorebirds?|terns?|plovers?|buntings?|warblers?|hummingbirds?|sparrows?|rookery|nesting|migrat(ion|ory|ing)|dolphins?|whales?|sharks?|manta rays?|stingrays?|otters?|bobcats?|coyotes?|deer|foxes|iguanas?|pythons?|snakes?|tortoises?|frogs?|butterfl(y|ies)|monarchs?|pollinators?|everglades|wetlands?|marsh(es)?|refuges?|preserves?|wildflowers?|springs)\b/i;
 const FLORIDA = /\b(florida|everglades|palm beach|miami|keys|okeechobee|tampa|sarasota|orlando|big cypress|sanibel|loxahatchee|jupiter|boynton|delray|merritt island|canaveral)\b/i;

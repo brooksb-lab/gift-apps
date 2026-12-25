@@ -7,7 +7,7 @@ import Anthropic, { APIError, AuthenticationError, PermissionDeniedError, RateLi
 import '../../base/ai-tools.js';
 
 const T = globalThis.AITools;
-const ORIGINS = ['https://brooksb-lab.github.io', 'http://localhost:8080'];
+const ORIGINS = ['https://brooks-gifts.vercel.app', 'https://brooksb-lab.github.io', 'http://localhost:8080'];
 // US dollars per million tokens: input, output. Cache writes cost 1.25x input, cache reads 0.1x.
 const PRICE = { 'claude-opus-5-6': [4, 20], 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-6': [2, 10], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5] };
 const LIMITS = { body: 64000, photo: 1600000, image: 1500000, context: 16000, turns: 16, text: 2000 };

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 const KEY = process.env.EBIRD_KEY || '', API = process.env.EBIRD_API || 'https://api.ebird.org/v2/';
-const LIVE = process.env.FALLBACK_URL || 'https://brooksb-lab.github.io/gift-apps/marsh-light/ebird.json';
+const LIVE = process.env.FALLBACK_URL || 'https://brooks-gifts.vercel.app/marsh-light/ebird.json';
 const TERMS = 'https://www.birds.cornell.edu/home/ebird-api-terms-of-use/';
 const BACK = 14, NEAR_HOME = 45, MAX_HOME = 50, AT_PLACE = 3;
 const file = f => fs.readFileSync(new URL('../marsh-light/' + f, import.meta.url), 'utf8');

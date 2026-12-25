@@ -2,7 +2,7 @@
 // Runs in the deploy (every 6 hours). The PDGA number comes from the PDGA_NUMBER repo variable, not the code.
 // Reads one public page. If PDGA can't be reached or the page changed, the live player.json is kept.
 const NUM = (process.env.PDGA_NUMBER || '').trim();
-const LIVE = process.env.PLAYER_URL || 'https://brooksb-lab.github.io/gift-apps/disc-golf/player.json';
+const LIVE = process.env.PLAYER_URL || 'https://brooks-gifts.vercel.app/disc-golf/player.json';
 const UA = { 'User-Agent': 'gift-apps player (github.com/brooksb-lab/gift-apps)' };
 const MON = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
 const pad = n => String(n).padStart(2, '0');

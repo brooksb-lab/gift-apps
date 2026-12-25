@@ -3,7 +3,7 @@
 // Runs in every deploy (daily) and writes JSON to stdout. If the API can't be reached,
 // reuses the launches.json that is live now, dropping launches already past.
 const API = 'https://ll.thespacedevs.com/2.2.0/launch/upcoming/?location__ids=12,27&limit=40&mode=normal&hide_recent_previous=true';
-const LIVE = process.env.FALLBACK_URL || 'https://brooksb-lab.github.io/gift-apps/marsh-light/launches.json';
+const LIVE = process.env.FALLBACK_URL || 'https://brooks-gifts.vercel.app/marsh-light/launches.json';
 const get = async url => {
   const r = await fetch(url, { headers: { 'User-Agent': 'gift-apps launch list' }, signal: AbortSignal.timeout(20000) });
   if (!r.ok) throw new Error(url.split('?')[0] + ' ' + r.status);

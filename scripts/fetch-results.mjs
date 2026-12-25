@@ -3,7 +3,7 @@
 // Checks Florida events that ended in the last 60 days; events already checked are kept in
 // the live results.json and not fetched again. PDGA asks crawlers for 10 s between pages.
 const NUM = (process.env.PDGA_NUMBER || '').trim();
-const LIVE = process.env.RESULTS_URL || 'https://brooksb-lab.github.io/gift-apps/disc-golf/results.json';
+const LIVE = process.env.RESULTS_URL || 'https://brooks-gifts.vercel.app/disc-golf/results.json';
 const UA = { 'User-Agent': 'gift-apps results (github.com/brooksb-lab/gift-apps)' };
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());

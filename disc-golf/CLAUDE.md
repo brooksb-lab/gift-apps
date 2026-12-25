@@ -46,7 +46,7 @@ Brooks approved the motion mockup and said to build it.
 - Not built: keeping score over the course from above. There are no real tee and basket positions to draw it from.
 
 ## Live now (Dec 20)
-Link: https://brooksb-lab.github.io/gift-apps/disc-golf/
+Link: https://brooks-gifts.vercel.app/disc-golf/
 Tabs: Courses, Events, +, Career, Bag.
 - **New chrome (Dec 20, v28):** a dark scoreboard on top with flip-digit wind near home, the calmest hours and a drive-time ruler (10 min to 2 hrs, the far end is everything) that zooms the map and draws the reach circle. A floating bottom bar that changes with the task: tabs, the + menu, a card's main buttons, or − score + Next while scoring. Cards drag between half and full. One custom icon set in `board.js`. Forms are one field first, then quiet rows (`B.findForm`, `B.placeForm` in `../base/dock.js`). Map options (favorites, tournaments, satellite) sit behind the layers button.
 - **Courses:** 44 courses, longest drive 124 minutes. Map with pin groups and a pill for the calmest two hours, searchable list by drive time, favorites, add a course by name.

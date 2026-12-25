@@ -1,28 +1,30 @@
-name: Deploy to GitHub Pages
+name: Live data and old-address redirect
+# The apps live on Vercel (brooks-gifts.vercel.app), which deploys every push to main (vercel.json, scripts/build.sh).
+# This workflow does the two things Vercel can't:
+#   data:     every 6 hours, fetch news, launches, eBird, tournaments, results and rating with the Actions secrets, and
+#             commit the JSON to data/ when it changed. That push makes Vercel redeploy with the new data.
+#   redirect: keep the old GitHub Pages address sending people to the new one, and clear its old offline copies.
 on:
   push:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '17 4,10,16,22 * * *' # every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time): news, launches, eBird, tournaments, results, rating
+    - cron: '17 4,10,16,22 * * *' # every 6 hours (about 5 am, 11 am, 5 pm, 11 pm Florida time)
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
   actions: write
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: pages-${{ github.event_name }}
+  cancel-in-progress: false
 jobs:
-  deploy:
+  data:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[data]')
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      # GitHub turns off scheduled runs after 60 days with no repo activity.
-      # Re-enabling the workflow from the daily run resets that clock, so the tournament list never goes stale.
-      - name: Keep the daily schedule alive
+      # GitHub turns off scheduled runs after 60 days with no repo activity; re-enabling from the run resets that clock.
+      - name: Keep the schedule alive
         if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,27 +35,49 @@ jobs:
           node-version: 22
       - name: Check data
         run: node scripts/check.mjs
-      - name: Build site
+      - name: Fetch live data
         env:
-          MAPS_KEY: ${{ secrets.MAPS_KEY }}
-          FIREBASE_CONFIG: ${{ secrets.FIREBASE_CONFIG }}
           EBIRD_KEY: ${{ secrets.EBIRD_KEY }}
-          AI_RELAY: ${{ vars.AI_RELAY }}
         run: |
-          mkdir _site
-          cp -R index.html base marsh-light disc-golf brand-preview admin _site/
-          node scripts/write-config.mjs > _site/config.js
-          node scripts/fetch-events.mjs > _site/disc-golf/events.json
-          node scripts/fetch-divisions.mjs _site/disc-golf/events.json > _site/disc-golf/divisions.json || echo '{"events":{}}' > _site/disc-golf/divisions.json
-          node scripts/fetch-launches.mjs > _site/marsh-light/launches.json
-          for a in marsh-light disc-golf; do node scripts/fetch-news.mjs $a > _site/$a/news.json || echo '{"items":[]}' > _site/$a/news.json; done
-          node scripts/fetch-ebird.mjs > _site/marsh-light/ebird.json || echo '{"hotspots":[]}' > _site/marsh-light/ebird.json
-          PDGA_NUMBER="${{ vars.PDGA_NUMBER }}" node scripts/fetch-results.mjs > _site/disc-golf/results.json || echo '{"results":[]}' > _site/disc-golf/results.json
-          PDGA_NUMBER="${{ vars.PDGA_NUMBER }}" node scripts/fetch-player.mjs > _site/disc-golf/player.json || echo '{}' > _site/disc-golf/player.json
-          rm -f _site/marsh-light/icons/icon.svg _site/disc-golf/icons/icon.svg
+          export PDGA_NUMBER="${{ vars.PDGA_NUMBER }}"
+          mkdir -p data/disc-golf data/marsh-light
+          keep(){ local f=$1; shift; "$@" > "$f.new" && [ -s "$f.new" ] && mv "$f.new" "$f" || { echo "kept old $f"; rm -f "$f.new"; }; }
+          keep data/disc-golf/events.json node scripts/fetch-events.mjs
+          keep data/disc-golf/divisions.json node scripts/fetch-divisions.mjs data/disc-golf/events.json
+          keep data/marsh-light/launches.json node scripts/fetch-launches.mjs
+          keep data/marsh-light/news.json node scripts/fetch-news.mjs marsh-light
+          keep data/disc-golf/news.json node scripts/fetch-news.mjs disc-golf
+          keep data/marsh-light/ebird.json node scripts/fetch-ebird.mjs
+          keep data/disc-golf/results.json node scripts/fetch-results.mjs
+          keep data/disc-golf/player.json node scripts/fetch-player.mjs
+      - name: Commit if anything changed
+        run: |
+          git add data
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Live data refresh"
+          git pull --rebase -q origin main && git push origin HEAD:main
+
+  redirect:
+    # Run by hand (Actions > Run workflow). The old site keeps its redirect pages between runs.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the redirect pages
+        run: |
+          mkdir -p _old/marsh-light _old/disc-golf
+          cp scripts/old-site/redirect.html _old/index.html
+          cp scripts/old-site/redirect.html _old/404.html
+          cp scripts/old-site/redirect.html _old/marsh-light/index.html
+          cp scripts/old-site/redirect.html _old/disc-golf/index.html
+          cp scripts/old-site/sw.js _old/marsh-light/sw.js
+          cp scripts/old-site/sw.js _old/disc-golf/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: _old
       - id: deploy
         uses: actions/deploy-pages@v4
