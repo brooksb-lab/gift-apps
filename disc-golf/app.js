@@ -492,7 +492,7 @@ function openList(){
 $('#plus').onclick = () => { quitPick(); B.dock.menu([
   { icon: ICO.Courses, t: 'Add a course', s: 'One that isn\'t on the map yet', run: () => openCourseForm(null) },
   { icon: ICO.Place, t: 'Add a place', s: 'A restaurant, a shop, a hotel', run: () => openStopForm(null) },
-  { icon: ICO.Disc, t: 'Add a disc', s: 'It lands in your bag', run: () => openDiscForm(null) },
+  { icon: ICO.Disc, t: 'Add a disc', s: 'Into your library and the bag', run: () => openDiscForm(null) },
   { icon: ICO.Plan, t: 'Plan a round', s: 'Pick a day, see the wind', run: () => openRoundForm() },
   { icon: ICO.Score, t: 'Keep score', s: 'Starts with the course you\'re at', run: pickToScore },
 ]); };
