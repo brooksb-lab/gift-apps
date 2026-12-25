@@ -6,7 +6,8 @@ const CFG = window.APP_CONFIG || {}, ICO = window.MLS.IC;
 const NOW = new Date(), CUR_M = NOW.getMonth()+1, TODAY = ymd(NOW);
 B.watchDay(() => ymd(new Date()));
 
-const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings', 'goals', 'gear'] });
+const store = B.createStore({ app: 'marsh-light', ns: 'ml', collections: ['places', 'plans', 'sightings', 'goals', 'gear', 'notes'] });
+B.notes.init(store);
 const cloud = B.cloud.setup(store, { app: 'marsh-light', ns: 'ml' });
 let places = [], plans = [];
 let seasonOn = false, selId = null, picking = false, gm = null, satOn = false;
@@ -175,7 +176,7 @@ $('#listbtn').onclick = openList;
 
 /* ---------- sheet ---------- */
 B.sheet.init();
-B.sheet.onClose = () => { if (selId){ selId = null; renderPins(); } };
+B.sheet.onClose = () => { B.wx.focus(null); if (selId){ selId = null; renderPins(); } };
 const X = B.X;
 function weatherSlot(lat, lon, date, id){
   const el = document.getElementById(id); if (!el) return;
@@ -192,6 +193,7 @@ function upcomingFor(id){ return EVENTS.filter(e => e.spot === id && (e.end || e
 function openSpot(id, fly){
   const s = spotById(id); if (!s) return;
   selId = id; renderPins();
+  B.wx.focus({ lat: s.lat, lon: s.lon, name: s.short || s.name }); // the bar shows this place's weather until the card closes
   if (fly && gm) gm.flyTo(s.lat, s.lon, ZOOM_FOR[s.region]);
   const kind = kindOf(s), good = SEASONAL(kind) && inSeason(s);
   const months = ML.map((l,i) => '<span class="'+((s.months||[]).includes(i+1)?'pk':'')+(i+1===CUR_M?' now':'')+'">'+l+'</span>').join('');
@@ -207,12 +209,13 @@ function openSpot(id, fly){
     '<div id="today"></div>'+
     myPlans + ev +
     (SEASONAL(kind) && (s.months||[]).length ? '<div class="mlabel">Best months</div>'+monH : '')+
+    B.notes.html('spot:'+s.id, 'Parking, the best blind, what was there last time')+
     '<div class="rows">'+rowb('planbtn', 'Plan', 'Plan an outing', 'Pick a day with good light')+(s.mine ? rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn') : '')+'</div>'+
     (window.MLSight && kind !== 'food' && kind !== 'train' ? MLSight.spotBlock(s) : '')+
     '<div class="acts dk"><a class="btn" href="'+directions(s)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a>'+(kind !== 'food' && kind !== 'train' ? '<button class="btn pri" id="logbtn">Log a sighting</button>' : '')+'</div>',
     b => {
       const hc = b.querySelector('.hero canvas'); if (hc){ MLS.hero(hc); heroPhoto(s, hc.parentNode); }
-      b.querySelector('#planbtn').onclick = () => openPlanForm(null, s.id);
+      b.querySelector('#planbtn').onclick = () => openPlanForm(null, s.id); B.notes.bind(b);
       const lg = b.querySelector('#logbtn'); if (lg) lg.onclick = () => MLSight.openForm({ spot: s.id });
       if (window.MLSight && kind !== 'food' && kind !== 'train') MLSight.bindSpot(s, b);
       if (window.MLLaunch) MLLaunch.bind(b);
@@ -251,17 +254,25 @@ function todayHere(s){
     if (!w.fc) return;
     put('<div class="wxtoday"><span class="mlabel" style="margin:0">Today</span><b>'+w.fc.hi+'°</b><span>'+esc(w.fc.label)+'</span><span>Rain '+(w.fc.pop == null ? '?' : w.fc.pop)+'%</span><span>Wind '+w.fc.wind+' mph</span></div>');
   });
-  if (!s.tide) return;
+  if (s.tide) tidesHTML(s.tide).then(h => { if (h) put(h); });
+}
+// High and low tides today at a NOAA station, or '' with no signal.
+function tidesHTML(station){
   const d = TODAY.replace(/-/g, '');
-  fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=lst_ldt&format=json&application=marsh-light&station='+s.tide+'&begin_date='+d+'&end_date='+d)
+  return fetch('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&datum=MLLW&interval=hilo&units=english&time_zone=lst_ldt&format=json&application=marsh-light&station='+station+'&begin_date='+d+'&end_date='+d)
     .then(r => r.json()).then(j => {
-      const p = (j.predictions || []); if (!p.length) return;
+      const p = (j.predictions || []); if (!p.length) return '';
       const now = new Date();
-      put('<div class="tides"><span class="mlabel" style="margin:0">Tides today</span>'+p.map(x => {
+      return '<div class="tides"><span class="mlabel" style="margin:0">Tides today</span>'+p.map(x => {
         const t = new Date(x.t.replace(' ', 'T')), past = t < now;
         return '<span class="'+(past?'past':'')+'">'+(x.type === 'H' ? 'High' : 'Low')+' '+t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'</span>';
-      }).join('')+'</div>'+'<div class="note" style="margin:-4px 0 8px">Low tide brings wading birds onto the flats.</div>');
-    }).catch(() => {});
+      }).join('')+'</div>'+'<div class="note" style="margin:-4px 0 8px">Low tide brings wading birds onto the flats.</div>';
+    }).catch(() => '');
+}
+// A tap on the sky bar: the full weather for home, or for the place whose card is open, with light, birds and tides first.
+function openWeather(){
+  const p = B.wx.place, s = !p.home && selId ? spotById(selId) : null;
+  B.wxSheet.open({ ns: 'ml', kind: 'rain', place: p, lead: async F => (MLLight.card(p) || '') + MLLight.birding(F) + (s && s.tide ? await tidesHTML(s.tide) : '') });
 }
 /* ---------- list ---------- */
 let listKind = '';
@@ -564,7 +575,7 @@ B.tabs.onSwitch = id => { quitPick(); B.titleFor(id); MLS.hide(id !== 'mapview')
 store.onChange(loadFromStore);
 loadFromStore();
 if (document.fonts) document.fonts.ready.then(() => B.tabs.pill(true));
-MLS.start(HOME, () => MLLight.open(HOME));
+MLS.start(HOME, openWeather);
 initMap();
 B.registerSW('sw.js');
 B.homeScreenTip('ml', 'Marsh Light');
@@ -574,5 +585,5 @@ const rainWatch = B.rain.watch({ ns: 'ml', foot: () => $('#mapfoot .left'), open
 let rainT = 0; store.onChange(() => { clearTimeout(rainT); rainT = setTimeout(rainWatch.run, 2000); });
 B.intro.first({ ns: 'ml', hasData: () => ['places', 'plans', 'sightings', 'goals', 'gear'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
-window.ML = { store, cloud, initMap, openSpot, openData, openList, renderCal, openPlan, openPlanForm, spotCount: () => allSpots().length };
+window.ML = { store, cloud, initMap, openSpot, openWeather, openData, openList, renderCal, openPlan, openPlanForm, spotCount: () => allSpots().length };
 })();

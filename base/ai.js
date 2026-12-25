@@ -12,6 +12,7 @@ const IC = {
   ask: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l1.6 4.6 4.6 1.6-4.6 1.6L12 15.6l-1.6-4.6L5.8 9.4l4.6-1.6z" fill="currentColor"/><path d="M18.4 14.6l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" opacity=".7"/></svg>',
   send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5 12 6l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   x: '<svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
   hist: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
@@ -56,7 +57,7 @@ function setup(o){
   const CFG = window.APP_CONFIG || {};
   const relay = String(CFG.aiRelay || '').replace(/\/+$/, '');
   const KEY = ns + ':ai:v1';
-  let st = load(), snap = null, busy = false, pending = null, el = null, view = 'chat';
+  let st = load(), snap = null, busy = false, pending = null, el = null, view = 'chat', photo = null;
 
   function load(){
     let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ s = {}; }
@@ -149,16 +150,16 @@ function setup(o){
   }
 
   /* ---------- talking to the relay ---------- */
-  async function ask(words){
+  async function ask(words, image){
     if (!relay) return { text: 'I\'m not switched on yet, so I can\'t answer questions. Undo, redo and your change history already work.' };
     if (navigator.onLine === false) return { text: 'No signal right now. Undo and redo still work, and I can help once you\'re back in range.' };
     const hist = st.msgs.filter(m => m.r === 'u' || m.r === 'a').slice(-CAP.send).map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', text: String(m.send || m.t || '').slice(0, 1500) }));
     let context = '';
     try { context = String(await adapter.context(snap || snapshot(), historyLines()) || '').slice(0, 16000); } catch(e){ console.error(e); }
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 45000);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 65000);
     try {
       const r = await fetch(relay + '/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctl.signal,
-        body: JSON.stringify({ app, device: store.device, context, messages: hist }) });
+        body: JSON.stringify(Object.assign({ app, device: store.device, context, messages: hist }, image ? { image: { media_type: 'image/jpeg', data: image } } : {})) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return { text: j.message || 'I couldn\'t answer just now. Try again in a minute.' };
       return { text: String(j.text || ''), actions: Array.isArray(j.actions) ? j.actions : [] };
@@ -170,10 +171,11 @@ function setup(o){
 
   async function send(text){
     text = String(text || '').trim().slice(0, 1200);
+    const pic = photo; if (pic && !text) text = adapter.photoWords || 'Add this from my photo.';
     if (!text || busy) return;
-    snap = snap || snapshot();
-    push({ r: 'u', t: text });
-    const L = local(text);
+    snap = snap || snapshot(); photo = null; paintPhoto();
+    push(pic ? { r: 'u', t: text, img: pic.thumb } : { r: 'u', t: text });
+    const L = pic ? null : local(text);
     if (L){
       if (L.yes) return saveAll();
       if (L.no) return dismiss();
@@ -183,7 +185,7 @@ function setup(o){
     }
     if (pending) dismiss(true);
     busy = true; paint();
-    const res = await ask(text);
+    const res = await ask(text, pic && pic.data);
     const plans = [], notes = [];
     for (const a of (res.actions || []).slice(0, 6)){
       if (!a || typeof a.name !== 'string' || !AITools.names(app).includes(a.name)) continue;
@@ -241,9 +243,12 @@ function setup(o){
     el.innerHTML = '<div class="aiscrim"></div><div class="aiw"><header class="aih"><div><b>Ask</b><small id="aion"></small></div>' +
       '<button type="button" class="aihb" id="aihist" aria-label="Changes">' + IC.hist + '</button><button type="button" class="aihb" id="aix" aria-label="Close">' + IC.x + '</button></header>' +
       '<div class="ailog" id="ailog" aria-live="polite"></div><div class="aichips" id="aichips"></div>' +
-      '<form class="aiin" id="aiin"><textarea id="aitx" rows="1" maxlength="1200" enterkeyhint="send" placeholder="Type, or tap the mic on the keyboard" aria-label="Message"></textarea><button type="submit" aria-label="Send">' + IC.send + '</button></form></div>';
+      '<div class="aiatt" id="aiatt" hidden></div><form class="aiin" id="aiin"><button type="button" class="aicam" id="aicam" aria-label="Add a photo">' + IC.cam + '</button><input type="file" id="aifile" accept="image/*" hidden><textarea id="aitx" rows="1" maxlength="1200" enterkeyhint="send" placeholder="Type, or tap the mic on the keyboard" aria-label="Message"></textarea><button type="submit" aria-label="Send">' + IC.send + '</button></form></div>';
     document.body.appendChild(el);
-    const tx = el.querySelector('#aitx');
+    const tx = el.querySelector('#aitx'), fi = el.querySelector('#aifile');
+    el.querySelector('#aicam').onclick = () => fi.click();
+    fi.onchange = async () => { const f = fi.files && fi.files[0]; fi.value = ''; if (!f) return; try { photo = await shrink(f); paintPhoto(); tx.focus({ preventScroll: true }); } catch(e){ push({ r: 'n', t: 'I couldn\'t open that photo. Try another one.' }); } };
+    el.querySelector('#aiatt').addEventListener('click', e => { if (e.target.closest('button')){ photo = null; paintPhoto(); } });
     el.querySelector('#aiin').onsubmit = e => { e.preventDefault(); const v = tx.value; tx.value = ''; grow(); send(v); };
     tx.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); el.querySelector('#aiin').requestSubmit(); } });
     const grow = () => { tx.style.height = 'auto'; tx.style.height = Math.min(120, tx.scrollHeight) + 'px'; };
@@ -260,7 +265,10 @@ function setup(o){
       else if (a === 'redo'){ say(redo(1)); }
       else if (a === 'chip'){ send(b.textContent); }
     });
-    el.querySelector('#aichips').addEventListener('click', e => { const b = e.target.closest('button'); if (b) send(b.textContent); });
+    el.querySelector('#aichips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const t = b.textContent;
+      if (/from a photo$/i.test(t)) return fi.click();
+      if (/from a link$/i.test(t)){ tx.value = 'Add this: '; grow(); try { tx.focus(); tx.setSelectionRange(tx.value.length, tx.value.length); } catch(_){} return; }
+      send(t); });
     // Out of the way: note the card when it closes, hide while typing in a form, and while a page scrolls.
     let wasSheet = false;
     new MutationObserver(() => { const on = document.body.classList.contains('sheeton'); if (on) { const n = snapNow(); if (n.title) lastCard = Object.assign(n, { at: Date.now() }); } else if (wasSheet && lastCard) lastCard.at = Date.now(); wasSheet = on; })
@@ -272,6 +280,20 @@ function setup(o){
     document.addEventListener('scroll', e => { if (!e.target.classList || !e.target.classList.contains('page')) return; document.body.classList.add('aiscroll'); clearTimeout(st0); st0 = setTimeout(() => document.body.classList.remove('aiscroll'), 700); }, true);
     // Keep the input above the iPhone keyboard.
     if (window.visualViewport){ const fit = () => { el.style.setProperty('--aivh', visualViewport.height + 'px'); el.style.setProperty('--aivt', visualViewport.offsetTop + 'px'); }; visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); fit(); }
+  }
+  // A photo goes up as a JPEG no bigger than 1280 px on its long side, so it stays small and quick.
+  async function shrink(f){
+    const url = URL.createObjectURL(f);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const draw = (max, q) => { const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+      let big = draw(1280, .82); if (big.length > 1400000) big = draw(1024, .7);
+      return { data: big.split(',')[1], thumb: draw(240, .7) };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function paintPhoto(){
+    if (!el) return; const a = el.querySelector('#aiatt'); a.hidden = !photo;
+    a.innerHTML = photo ? '<img src="' + photo.thumb + '" alt="Photo to send"><span>Photo ready. Add a few words, or just send.</span><button type="button" aria-label="Remove the photo">' + IC.x + '</button>' : '';
   }
   function open(prefill){
     if (!el) build();
@@ -297,7 +319,7 @@ function setup(o){
     const msgs = st.msgs.slice(-30);
     log.innerHTML = (msgs.length ? '' : '<div class="aihi"><p>' + esc(adapter.hello || 'Tell me what you saw or what to change, in your own words.') + '</p><p class="aism">I show you each change before it\'s saved. Say undo any time.</p></div>') +
       msgs.map(m => {
-        if (m.r === 'u') return '<div class="aim u">' + esc(m.t) + '</div>';
+        if (m.r === 'u') return '<div class="aim u">' + (m.img && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.img) ? '<img class="aiimg" src="' + m.img + '" alt="Your photo">' : '') + esc(m.t) + '</div>';
         if (m.r === 'a') return m.t ? '<div class="aim a">' + esc(m.t) + '</div>' : '';
         if (m.r === 'n') return '<div class="aim n">' + esc(m.t).replace(/\n/g, '<br>') + '</div>';
         if (m.r === 'p') return propHtml(m);

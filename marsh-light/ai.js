@@ -38,6 +38,7 @@ async function context(snap, history){
   plans.forEach(p => lines.push([p.id, p.date, p.spotName, U.str(p.note, 80)].join(' | ')));
   if (typeof EVENTS !== 'undefined') { const ev = EVENTS.filter(e => (e.end || e.start) >= B.today()).slice(0, 6); if (ev.length) lines.push('\nFestivals coming up: ' + ev.map(e => e.name + ' ' + e.start).join('; ')); }
   if (window.MLLaunch && MLLaunch.upcoming){ try { const L = MLLaunch.upcoming().slice(0, 3); if (L.length) lines.push('Cape launches: ' + L.map(l => MLLaunch.short(l) + ', ' + MLLaunch.whenLine(l)).join('; ')); } catch(e){} }
+  try { const G = window.MLGear ? MLGear.list() : []; lines.push('\nHer Gear list (name | detail | packed): ' + (G.length ? G.map(g => [g.n, g.h, g.on ? 'packed' : ''].join(' | ')).join('; ') : 'empty')); } catch(e){}
   lines.push('\nChanges made from this console, newest first (change id | when | what):\n' + (history || 'none'));
   return lines.join('\n');
 }
@@ -144,12 +145,23 @@ async function build(name, x){
     else { rows.push(row('Where', '', s.name), row('Day', '', day(date))); if (note) rows.push(row('Note', '', note)); }
     return { label: (edit ? 'Change outing to ' : 'Outing to ') + s.name, rows, items: [{ col: 'plans', id: edit ? cur.id : null, fields: rec }] };
   }
+  if (name === 'add_gear'){
+    if (!window.MLGear) return { error: 'The Gear tab isn\'t ready.' };
+    const n = U.str(x.name, 60), h = x.detail ? U.str(x.detail, 80) : '', notes = x.notes ? String(x.notes).trim().slice(0, 800) : '';
+    if (!n) return { error: 'What should I call it?' };
+    if (MLGear.list().some(g => g.n.toLowerCase() === n.toLowerCase())) return { error: n + ' is already on your Gear list.' };
+    const p = MLGear.planAdd(n, h), rows = [row('Gear', '', n)];
+    if (h) rows.push(row('Detail', '', h));
+    if (notes){ p.items.push({ col: 'notes', id: 'gear:' + p.id, fields: { text: notes } }); rows.push(row('Notes', '', notes.length > 160 ? notes.slice(0, 157) + '…' : notes)); }
+    return { label: 'Add ' + n + ' to Gear', rows, items: p.items, done: () => { if (B.tabs.current() === 'gear') MLGear.render(); } };
+  }
   return { error: 'I can\'t do that one from here.' };
 }
 
 function chips(snap){
   if (snap.sheet && snap.title) return ['I saw something here', 'Add a note to this place', 'Is today good here?'];
   if (snap.tab === 'birds') return ['Log a sighting', 'I got the photo of the last one'];
+  if (snap.tab === 'gear') return ['Add gear from a photo', 'Add gear from a link'];
   if (snap.tab === 'cal') return ['What\'s good this weekend?', 'Plan an outing'];
   return ['What\'s good today?', 'Log a sighting', 'Save a place'];
 }

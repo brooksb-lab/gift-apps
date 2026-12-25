@@ -146,7 +146,7 @@ async function build(name, x){
 
 function chips(snap){
   if (snap.sheet && snap.title) return ['Is today good here?', 'Plan a round here', 'Add a note here'];
-  if (snap.tab === 'bag') return ['Add a disc', 'Move a disc to the shelf'];
+  if (snap.tab === 'bag') return ['Add a disc from a photo', 'Add a disc from a link', 'Move a disc to the shelf'];
   if (snap.tab === 'cal') return ['Best day to play this week?', 'Plan a round'];
   if (snap.tab === 'career') return ['Log a round I played'];
   return ['When should I play today?', 'Add a disc', 'Plan a round'];

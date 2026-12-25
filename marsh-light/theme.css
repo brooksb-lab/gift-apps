@@ -458,6 +458,7 @@ body{background:var(--bg)}
 .prow.on .pc::after{content:'';width:11px;height:6px;border:solid var(--on-acc);border-width:0 0 2.2px 2.2px;transform:translateY(-1px) rotate(-45deg)}
 .prow.on b{color:var(--muted)}
 .pdel{flex:none;width:44px;height:44px;margin-right:-14px;display:grid;place-items:center;color:var(--muted)}
+.pnote{flex:none;width:44px;height:44px;display:grid;place-items:center;color:var(--muted);opacity:.7}.pnote.on{color:var(--accent);opacity:1}
 .padd{display:flex;align-items:center;border-top:1px solid var(--line)}
 .padd input{flex:1;min-width:0;height:54px;border:0;outline:0;background:none;font:inherit;font-size:17px;color:var(--ink)}
 .padd button{min-width:44px;height:44px;font-weight:600;color:var(--accent-ink)}

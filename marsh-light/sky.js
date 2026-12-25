@@ -78,7 +78,8 @@ function light(h, w, now){
   // Words go dark or light by what the glass really shows: the tint over the map behind it.
   sky.classList.toggle('lit', (lum(s[0]) + lum(s[1])) / 4 + (B.dark() ? .1 : .93) / 2 > .6);
   q('.skyh').textContent = phase(h); q('.skytime').textContent = now ? next(h) : wx.time(h);
-  q('.skyr2').textContent = w.none ? (wx.ready ? '' : 'No forecast yet') : wx.day < 0 ? (w.wet > .1 ? 'Rained' : 'Dry') : w.rain >= 10 ? w.rain + '% rain' : now ? 'Near home' : '';
+  const pl = wx.place, at = pl.home ? '' : pl.name.length > 18 ? pl.name.slice(0, 17).trim() + '…' : pl.name; // a place card is open: its weather, by name
+  q('.skyr2').textContent = w.none ? (wx.ready ? '' : 'No forecast yet') : wx.day < 0 ? (at ? at + ' · ' : '') + (w.wet > .1 ? 'Rained' : 'Dry') : w.rain >= 10 ? (at ? at + ' · ' : '') + w.rain + '% rain' : at || (now ? 'Near home' : '');
   if (onLight) onLight(h, g);
 }
 B.say = (text, o) => !bar || sky.classList.contains('off') || B.tabs.current() !== 'mapview' || text.length > (o && o.run ? 26 : 40) ? false : bar.say(text, o);

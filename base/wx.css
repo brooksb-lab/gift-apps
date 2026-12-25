@@ -53,3 +53,34 @@
 .wxlayer{position:absolute;left:0;top:0;pointer-events:none}
 .picking .wbar,.picking .dayrow{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.dl.sl,.dayrow.on{animation:none}}
+/* The full weather card (B.wxSheet in base/wx.js). */
+.wxs{--sunf:var(--gold,var(--accent));--rain:var(--accent);--glassfill:var(--card,var(--bg))}
+.wxs .wxg{width:24px;height:24px}
+.wxs-now{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
+.wxs-now .wxs-g .wxg{width:44px;height:44px}
+.wxs-now>b{font-size:52px;font-weight:600;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.wxs-nl{display:flex;flex-direction:column;gap:4px}.wxs-nl b{font-size:17px}.wxs-nl small{font-size:14px;color:var(--muted);white-space:pre}
+.wxs-hours{gap:4px}
+.wxs-h{min-width:52px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:16px;background:var(--card,var(--bg));border:1px solid var(--line)}
+.wxs-h.now{background:var(--accent);color:var(--on-acc,var(--btn-ink,#fff));border-color:transparent;--sunf:currentColor;--rain:currentColor;--glassfill:transparent}
+.wxs-h small{font-size:12px;font-weight:600;white-space:nowrap;opacity:.8}.wxs-h b{font-size:16px;font-variant-numeric:tabular-nums}
+.wxs-h.sun b{font-size:12px}.wxs-h em{font-style:normal;font-size:12px;min-height:16px;font-weight:600;font-variant-numeric:tabular-nums}.wxs-h em.r{color:var(--rain)}.wxs-h.now em.r{color:inherit}.wxs-h em i{font-style:normal;font-weight:500;opacity:.7}
+.wxs-days{border-radius:16px;background:var(--card,var(--bg));border:1px solid var(--line);padding:4px 12px}
+.wxs-d{display:grid;grid-template-columns:52px 28px 52px 32px 1fr 32px;align-items:center;gap:4px;min-height:44px;font-variant-numeric:tabular-nums}
+.wxs-d+.wxs-d{border-top:1px solid var(--line)}
+.wxs-d b{font-size:16px}.wxs-d .g{display:grid;place-items:center}.wxs-d .p{font-size:13px;font-weight:600;color:var(--rain)}
+.wxs-d .lo{color:var(--muted);text-align:right}.wxs-d .hi{text-align:right;font-weight:600}
+.wxs-d .rg{position:relative;height:6px;border-radius:3px;background:var(--line);margin:0 4px}
+.wxs-d .rg i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--rain),var(--sunf))}
+.wxs-d .rg u{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--card,#fff);border:2px solid var(--ink)}
+.wxs-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.wxs-t{position:relative;display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:16px;background:var(--card,var(--bg));border:1px solid var(--line);min-height:112px}
+.wxs-t small{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.wxs-t b{font-size:28px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}.wxs-t b i{font-style:normal;font-size:15px;font-weight:600;margin-left:2px}
+.wxs-t span{font-size:14px;line-height:1.3;color:var(--muted)}
+.wxs-arr,.wxs-moon{position:absolute;right:12px;top:12px;width:28px;height:28px}
+.wxs-moon .dk{fill:var(--line)}.wxs-moon .lt{fill:var(--sunf)}
+.wxs-lead{margin:8px 0 4px}
+.wxs-read{padding:12px;border-radius:16px;background:var(--card,var(--bg));border:1px solid var(--line);font-size:15px;line-height:1.4;margin-top:8px}
+.wxs-read b{display:block;font-size:16px;margin-bottom:4px}
+.wxs-read+.wxs-read{margin-top:8px}

@@ -60,4 +60,15 @@ await call({ app: 'disc-golf', context: '', messages: [{ role: 'assistant', text
 assert.equal(lastBody.messages.length, 1); assert.equal(lastBody.messages[0].role, 'user');
 assert.ok(lastBody.tools.some(t => t.name === 'add_disc'));
 
+// A photo goes to the model as an image block; a bad one is refused; a link turns on web fetch.
+reply = msg([{ type: 'tool_use', id: 't9', name: 'add_gear', input: { name: 'Sony 200-600mm lens', detail: null, notes: null } }], 'tool_use');
+r = await call({ ...ask('add this'), image: { media_type: 'image/jpeg', data: 'A'.repeat(200000) } }, env);
+assert.equal(r.status, 200); assert.equal(r.j.actions[0].name, 'add_gear');
+assert.equal(lastBody.messages.at(-1).content[1].type, 'image'); assert.ok(!lastBody.tools.some(t => t.name === 'web_fetch'));
+r = await call({ ...ask('add this'), image: { media_type: 'text/html', data: 'AAAA' } }, env); assert.equal(r.status, 400);
+r = await call(ask('x'.repeat(10)).messages && { ...ask('hi'), context: 'y'.repeat(70000) }, env); assert.equal(r.status, 413, 'a big body with no photo is still refused');
+reply = msg([{ type: 'text', text: 'ok' }], 'end_turn');
+await call({ app: 'disc-golf', context: '', messages: [{ role: 'user', text: 'add https://www.infinitediscs.com/Innova-Star-Destroyer' }] }, env);
+assert.ok(lastBody.tools.some(t => t.type === 'web_fetch_20260318'));
+
 console.log('relay tests passed');

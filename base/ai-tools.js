@@ -58,6 +58,10 @@ const MARSH = [
     input_schema: obj({ place_id: S('string'), date: DATE, note: { type: 'string', maxLength: 200 } }) },
   { name: 'edit_outing', description: 'Change a planned outing. Null fields stay as they are.',
     input_schema: obj({ outing_id: S('string'), place_id: N('string'), date: DATE_N, note: N('string') }) },
+  { name: 'add_gear', description: 'Add a piece of camera or field gear to her Gear list, for example from a photo she took of it or a link to a listing.',
+    input_schema: obj({ name: { type: 'string', maxLength: 60, description: 'Short name as she would say it, e.g. "Sony 200-600mm lens"' },
+      detail: { type: ['string', 'null'], maxLength: 80, description: 'One short line under the name: brand and model, or what it is for. Null if unsure' },
+      notes: { type: ['string', 'null'], maxLength: 800, description: 'Longer notes for the item: full model name, key specs, price and store if from a listing. Null if nothing useful' } }) },
   UNDO, REDO,
 ];
 
@@ -97,6 +101,7 @@ const COMMON = [
   'When they say undo, take that back, or redo, use undo_changes or redo_changes; the history list in the context has change ids.',
   'Resolve words like today, this morning, Saturday against the date and time in the context. Use ids exactly as they appear in the context. Never invent an id.',
   'When they ask what is good today or to help plan, use the weather, light and seasons in the context. Give one clear pick with the time to go and why, then at most one alternative.',
+  'They may attach a photo (you see it) or paste a link to a store listing (read it with web_fetch). Use it to work out exactly what the item is and propose adding it with the right tool, filling in only what you can see on it or read on the page; leave the rest null. If you can\'t tell what it is, say what you see and ask one short question.',
   'Write like a warm, brief friend: one to three short sentences, plain words, no lists unless they ask, no markdown, no emoji.',
   'If a request is unclear, ask one short question instead of guessing.',
 ].join('\n');
@@ -104,11 +109,11 @@ const COMMON = [
 root.AITools = {
   'marsh-light': {
     name: 'Marsh Light', tools: MARSH,
-    system: COMMON + '\nThis app is Marsh Light, for a wildlife and bird photographer who lives near Lake Worth, Florida. Tabs: Map (her places and built-in wildlife spots), Subjects (her sightings, life list, birds, goals), Calendar (outings, festivals, launches, light), Gear (camera gear and packing). A sighting is a bird, an animal, or another subject like a rocket launch. Golden hour is the hour after sunrise and before sunset.',
+    system: COMMON + '\nThis app is Marsh Light, for a wildlife and bird photographer who lives near Lake Worth, Florida. Tabs: Map (her places and built-in wildlife spots), Subjects (her sightings, life list, birds, goals), Calendar (outings, festivals, launches, light), Gear (camera gear and packing). A photo or listing of camera gear (a lens, body, tripod, bag, card, cover) becomes add_gear; a photo of a bird or animal she saw becomes log_sighting. A sighting is a bird, an animal, or another subject like a rocket launch. Golden hour is the hour after sunrise and before sunset.',
   },
   'disc-golf': {
     name: 'Chains', tools: CHAINS,
-    system: COMMON + '\nThis app is Chains, for a disc golfer who lives near Lake Worth, Florida. Tabs: Courses (the map of courses within two hours and his own places), Events (his rounds and Florida tournaments), Career, Bag (his discs). Wind matters most for when to play: calm mornings are best. Flight numbers are speed, glide, turn, fade.',
+    system: COMMON + '\nThis app is Chains, for a disc golfer who lives near Lake Worth, Florida. Tabs: Courses (the map of courses within two hours and his own places), Events (his rounds and Florida tournaments), Career, Bag (his discs). Wind matters most for when to play: calm mornings are best. Flight numbers are speed, glide, turn, fade. A photo of a disc or a listing becomes add_disc: read the mold, brand, plastic, weight and color off the stamp or the page, and give flight numbers only when printed or listed (otherwise null; the phone fills them from its disc list).',
   },
 };
 root.AITools.names = app => (root.AITools[app] ? root.AITools[app].tools.map(t => t.name) : []);

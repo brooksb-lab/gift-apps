@@ -6,7 +6,8 @@ const CFG = window.APP_CONFIG || {}, { IC: ICO, flip, tlab } = window.DGB, DGB =
 const NOW = new Date(), TODAY = ymd(NOW);
 B.watchDay(() => ymd(new Date()));
 
-const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs'] });
+const store = B.createStore({ app: 'disc-golf', ns: 'dg', collections: ['favs', 'courses', 'rounds', 'discs', 'notes'] });
+B.notes.init(store);
 const cloud = B.cloud.setup(store, { app: 'disc-golf', ns: 'dg' });
 let mine = [], stops = [], rounds = [], favs = new Set(), events = [], eventsAt = null, results = [], pdgaNum = '', player = null;
 let calMode = 'events', evReach = 120, evOnMap = false, divs = {}, ma60 = localStorage.getItem('dg:ma60') === '1';
@@ -370,7 +371,7 @@ function wetHTML(c){
 
 /* ---------- sheet ---------- */
 B.sheet.init();
-B.sheet.onClose = () => { if (selId){ selId = null; renderPins(); } };
+B.sheet.onClose = () => { B.wx.focus(null); if (selId){ selId = null; renderPins(); } };
 const X = B.X;
 
 /* ---------- course card ---------- */
@@ -389,6 +390,7 @@ const rowb = (id, ic, t, s, cls) => '<button class="rowb'+(cls ? ' '+cls : '')+'
 function openCourse(id, fly){
   const c = courseById(id); if (!c) return;
   selId = id; renderPins();
+  B.wx.focus({ lat: c.lat, lon: c.lon, name: c.short || c.name }); // the board shows this place's wind until the card closes
   if (fly && gm) gm.flyTo(c.lat, c.lon, 14);
   const lays = (c.layouts || []).map(l => '<div class="lay"><span class="ln">'+esc(l.n)+'</span><span class="lf">'+fmtFt(l.ft)+'</span>'+
     (l.lv ? '<span class="lv '+l.lv.replace(' ','')+'">'+(LV[l.lv] || esc(l.lv))+'</span>' : '')+'</div>').join('');
@@ -413,10 +415,11 @@ function openCourse(id, fly){
     (bits.length ? '<div class="small">'+bits.join(' · ')+'</div>' : '')+
     (c.udisc ? '<div class="small">Rated by '+(c.ratings||0).toLocaleString('en-US')+' players. <a href="https://udisc.com/courses/'+esc(c.udisc)+'" target="_blank" rel="noopener">Hole maps on UDisc</a></div>' : '')+
     nearStops(c)+
+    B.notes.html('course:'+c.id, 'Tricky holes, where to park, which tees')+
     '<div class="rows">'+rowb('planbtn', 'Plan', 'Plan a round', 'Pick a day, see the wind')+rowb('carbtn', 'Car', 'Send to Tesla')+(c.mine ? rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn') : '')+'</div>'+
     '<div class="acts dk"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a><button class="btn pri" id="playbtn">Keep score</button></div>',
     b => {
-      B.satellite(b.querySelector('.hero') || $('#sheethead .hero'), { key: CFG.mapsKey, lat: c.lat, lon: c.lon });
+      B.satellite(b.querySelector('.hero') || $('#sheethead .hero'), { key: CFG.mapsKey, lat: c.lat, lon: c.lon }); B.notes.bind(b);
       b.querySelector('#satgo').onclick = () => { B.sheet.close(); satOn = true; mapFlags(); if (gm){ gm.setSatellite(true); gm.setCenter(c.lat, c.lon, 16); } };
       windSlot(c.lat, c.lon, TODAY, 'cwx');
       const wire = () => { const m = b.querySelector('#mudbtn'); if (m) m.onclick = () => { setMuddy(c, !isMuddy(c)); b.querySelector('#cwet').innerHTML = wetHTML(c); wire(); renderPins(); }; };
@@ -443,16 +446,18 @@ function nearStops(c){
 function openStop(id, fly){
   const p = stops.find(x => x.id === id); if (!p) return;
   selId = id; renderPins();
+  B.wx.focus({ lat: p.lat, lon: p.lon, name: p.short || p.name }); // the board shows this place's wind until the card closes
   if (fly && gm) gm.flyTo(p.lat, p.lon, 14);
   const near = allCourses().map(c => [miles(p, c), c]).sort((a, b) => a[0] - b[0])[0];
   const link = (href, ic, t) => '<a class="rowb" href="'+esc(href)+'"'+(/^http/.test(href) ? ' target="_blank" rel="noopener"' : '')+'>'+ICO[ic]+'<span><b>'+t+'</b></span></a>';
   B.sheet.open('<div class="shead"><h2>'+esc(p.name)+'</h2><div class="meta">'+STOPS[p.kind].t+', '+(p.city ? esc(p.city)+', ' : '')+'about '+driveText(p.drive)+' drive</div>'+X+'</div>'+
     (p.note ? '<p class="p lead">'+esc(p.note)+'</p>' : '')+(p.addr ? '<div class="small">'+esc(p.addr)+'</div>' : '')+
     (near ? '<div class="mlabel">Closest course</div><div class="list"><button class="row" data-near="'+esc(near[1].id)+'"><span class="tx"><span class="t">'+esc(near[1].name)+'</span></span><span class="dt">'+near[0].toFixed(1)+' mi</span></button></div>' : '')+
+    B.notes.html('stop:'+p.id)+
     '<div class="rows">'+(p.phone ? link('tel:'+p.phone.replace(/[^\d+]/g, ''), 'Phone', 'Call '+esc(p.phone)) : '')+(p.web ? link(p.web, 'Web', 'Website') : '')+rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn')+'</div>'+
     '<div class="acts dk"><button class="btn" id="carbtn">'+ICO.Car+'Tesla</button><a class="btn pri" href="'+directions(p)+'" target="_blank" rel="noopener">Directions</a></div>',
     b => {
-      b.querySelector('#carbtn').onclick = () => sendToCar(p);
+      b.querySelector('#carbtn').onclick = () => sendToCar(p); B.notes.bind(b);
       b.querySelector('#editbtn').onclick = () => openStopForm(p);
       b.querySelector('#delbtn').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'courses', p.doc, p.name); };
       const n = b.querySelector('[data-near]'); if (n) n.onclick = () => openCourse(n.dataset.near, true);
@@ -1272,13 +1277,13 @@ function openDisc(id){
     '<div class="dhero">'+flightSvg(d, true)+'<div class="dstats">'+
       [['Speed', d.speed], ['Glide', d.glide], ['Turn', d.turn], ['Fade', d.fade]].map(([l, v]) => '<div><b>'+fnum(v)+'</b><span>'+l+'</span></div>').join('')+
       '<p>'+flightWords(d)+'</p></div></div>'+
-    (d.note ? '<p class="p">'+esc(d.note)+'</p>' : '')+
+    B.notes.html('disc:'+id, 'How it flies for you, what shots it\'s for', { col: 'discs', id, field: 'note' })+
     '<label class="rowf"><span>In the bag</span><input type="checkbox" class="sw" id="dinbag"'+(d.inBag !== false ? ' checked' : '')+'></label>'+
     '<div class="rows"><a class="rowb" href="'+esc(sh.url)+'" target="_blank" rel="noopener">'+ICO.Shop+'<span><b>'+(sh.exact ? 'See it on Infinite Discs' : 'Find it on Infinite Discs')+'</b><small>'+esc(sh.exact ? (d.plastic ? 'The '+sh.what+' page. Pick '+d.plastic+' there' : 'The '+sh.what+' page, every plastic and weight') : sh.what+', since this one isn\'t in the list')+'</small></span></a>'+rowb('ddel', 'Trash', 'Remove', '', 'warn')+'</div>'+
     '<div class="acts dk"><button class="btn pri" id="dedit">Edit</button></div>',
     b => {
       b.querySelector('#dinbag').onchange = e => { store.put('discs', id, { inBag: e.target.checked }); toast(e.target.checked ? 'In the bag' : 'On the shelf'); renderBag(); };
-      b.querySelector('#dedit').onclick = () => openDiscForm(id);
+      b.querySelector('#dedit').onclick = () => openDiscForm(id); B.notes.bind(b);
       b.querySelector('#ddel').onclick = () => { B.sheet.close(); B.removeWithUndo(store, 'discs', id, d.name, renderBag); };
     });
 }
@@ -1321,14 +1326,24 @@ store.onChange(() => { loadFromStore(); paintLive(); const t = B.tabs.current();
 loadFromStore();
 paintLive();
 // The board: wind near home for any hour. Tap it for the hour by hour, and when it's calmest.
-DGB.start(HOME, () => {
-  const h = new Date().getHours(), day = h >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY;
-  Promise.all([B.weather.forDay(HOME.lat, HOME.lon, day), B.weather.hours(HOME.lat, HOME.lon, day).catch(() => null)]).then(([w, hrs]) => {
-    if (!w.fc || !hrs) return toast('The wind needs a signal');
-    const [a, b] = dayHours(day), best = calmest(hrs, a, b);
-    B.sheet.open('<div class="shead"><h2>'+(day === TODAY ? 'Wind today' : 'Wind tomorrow')+'</h2><div class="meta">Near home'+(best ? '. Calmest '+(best.h % 12 || 12)+' to '+hr12(best.h + 2) : '')+'</div>'+X+'</div>'+windHTML(w, hrs, day)+'<div class="acts dk"><button class="btn pri" id="wplan">Plan a round</button></div>', x => x.querySelector('#wplan').onclick = () => openRoundForm(day));
-  }).catch(() => toast('The wind needs a signal'));
-});
+// The board: wind near home, or at the course whose card is open. Tap it for the full weather, throwing and course conditions first.
+DGB.start(HOME, openWeather);
+function openWeather(){
+  const p = B.wx.place, c = !p.home && selId ? (courseById(selId) || null) : null, h = new Date().getHours(), day = h >= dayHours(TODAY)[1] - 2 ? ymd(new Date(Date.now() + 864e5)) : TODAY;
+  B.wxSheet.open({ ns: 'dg', kind: 'wind', place: p, acts: '<div class="acts dk"><button class="btn pri" id="wplan">Plan a round</button></div>',
+    after: x => x.querySelector('#wplan').onclick = () => openRoundForm(day, c && !c.stop ? c.id : undefined),
+    lead: async F => {
+      const [w, hrs] = await Promise.all([B.weather.forDay(p.lat, p.lon, day), B.weather.hours(p.lat, p.lon, day).catch(() => null)]);
+      const g = Math.round(F.c.wind_gusts_10m || 0), v = Math.round(F.c.wind_speed_10m || 0), r = F.past48, k = c && isMuddy(c) ? .5 : 1, lv = r >= 1 * k ? 2 : r >= .4 * k ? 1 : 0;
+      const tips = [];
+      if (v >= 8) tips.push('Into the wind, discs turn over more, so throw something more overstable and keep it low. With the wind at your back they fade sooner and drop.');
+      if (g > v + 6) tips.push('Gusty, up to ' + g + ' mph. Wait for a lull on long shots, and putt firm.');
+      if (v < 8 && g <= v + 6) tips.push('Light wind. Good for hyzer flips and putting with touch.');
+      return '<div class="mlabel">' + (day === TODAY ? 'Wind for throwing today' : 'Wind for throwing tomorrow') + '</div>' + windHTML(w, hrs, day) +
+        (tips.length ? '<div class="wxs-read"><b>Throwing</b>' + esc(tips.join(' ')) + '</div>' : '') +
+        '<div class="wxs-read"><b>' + (c ? 'Course conditions' : 'Ground near home') + '</b>' + (lv === 2 ? 'Likely soggy. ' : lv === 1 ? 'May be wet. ' : 'Dry enough. ') + 'About ' + (r < .05 ? 'no rain' : r.toFixed(r < 1 ? 2 : 1) + ' in of rain') + ' in the last two days.' + (lv === 2 ? ' Expect puddles on low fairways and muddy tee pads.' : '') + (F.next24 >= .1 ? ' More rain coming: about ' + F.next24.toFixed(2) + ' in in the next day.' : '') + '</div>';
+    } });
+}
 
 /* ---------- first open: setup, then a tour of the screen. Replays from Backup. ---------- */
 const IA = B.intro.ART;
@@ -1381,5 +1396,5 @@ const rainWatch = B.rain.watch({ ns: 'dg', foot: () => $('#mapfoot .left'), open
 let rainT = 0; store.onChange(() => { clearTimeout(rainT); rainT = setTimeout(rainWatch.run, 2000); });
 B.intro.first({ ns: 'dg', hasData: () => ['favs', 'courses', 'rounds', 'discs'].some(k => store.count(k) > 0), run: runSetup });
 // Debug hooks for checks. Harmless on the phone.
-window.DG = { store, cloud, initMap, openCourse, openStop, openStopForm, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard, renderCareer, careerStats, checkBadges } };
+window.DG = { store, cloud, initMap, openCourse, openWeather, openStop, openStopForm, openData, openList, openRoundForm, openEvent, renderCal, courseCount: () => allCourses().length, events: () => events, _test: { startScore, courseById, openCard, renderCareer, careerStats, checkBadges } };
 })();

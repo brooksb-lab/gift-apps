@@ -69,3 +69,31 @@ document.addEventListener('scroll', e => { const t = e.target; if (t.classList &
 B.titleBar = () => { document.querySelector('.app').appendChild(bar); };
 B.titleFor = id => { cur = document.getElementById(id); paint(); };
 })();
+
+/* ---------- notes on a card ---------- */
+// A free text box on any card: places, courses, gear, discs, birds. One record per item in the store's
+// 'notes' collection (id like 'spot:abc'), so Backup and the file export carry it. It saves as they type.
+(function(){
+const B = window.Base, { esc } = B; let S = null;
+B.notes = {
+  init(store){ S = store; },
+  // key is 'kind:id' in the notes collection, or pass rec { col, id, field } to keep the text on the item's own record.
+  get(key, rec){ const r = S && (rec ? S.get(rec.col, rec.id) : S.get('notes', key)); return r ? String((rec ? r[rec.field] : r.text) || '') : ''; },
+  html(key, ph, rec){
+    if (!S || !key) return '';
+    const at = rec ? ' data-nc="' + esc(rec.col) + '" data-ni="' + esc(rec.id) + '" data-nf="' + esc(rec.field) + '"' : '';
+    return '<label class="inote"><span class="mlabel">Notes</span><textarea data-nk="' + esc(String(key).slice(0, 78)) + '"' + at + ' rows="2" maxlength="' + (rec ? 1000 : 4000) + '" placeholder="' + esc(ph || 'Anything worth remembering') + '" enterkeyhint="done">' + esc(B.notes.get(key, rec)) + '</textarea></label>';
+  },
+  bind(root){
+    if (!S || !root) return;
+    root.querySelectorAll('textarea[data-nk]').forEach(t => {
+      const k = t.dataset.nk, rec = t.dataset.nc ? { col: t.dataset.nc, id: t.dataset.ni, field: t.dataset.nf } : null; let tm = 0, last = t.value;
+      const fit = () => { t.style.height = 'auto'; t.style.height = Math.min(320, t.scrollHeight + 2) + 'px'; };
+      const save = () => { clearTimeout(tm); const v = t.value.replace(/\s+$/, '').slice(0, rec ? 1000 : 4000); if (v === last) return; last = v; if (rec){ if (S.get(rec.col, rec.id)) S.put(rec.col, rec.id, { [rec.field]: v }); return; } if (!v && !S.get('notes', k)) return; S.put('notes', k, { text: v }); };
+      t.addEventListener('input', () => { fit(); clearTimeout(tm); tm = setTimeout(save, 900); });
+      t.addEventListener('blur', save); t.addEventListener('keydown', e => { if (e.key === 'Enter' && e.metaKey) t.blur(); });
+      requestAnimationFrame(fit);
+    });
+  },
+};
+})();

@@ -56,5 +56,26 @@ function band(at, k){
   const up = o.k > 0 && o.k < 1, x = up ? 34 + o.k * 240 : 270, y = up ? 66 - Math.sin(o.k * Math.PI) * 44 : 24;
   return '<div class="band ' + o.sky + '"><svg viewBox="0 0 375 104" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle class="' + (up ? 'sn' : 'mn') + '" cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + (up ? 15 : 10) + '"/>' + ground(k) + '</svg></div>';
 }
-window.MLLight = { now, card, pill, open, band, _test: { now } };
+// For the full weather card: what the next morning (or this evening) means for birds and photos.
+// F is B.wxSheet.shape(): hourly arrays in the place's own time.
+function birding(F){
+  const { h, i0 } = F, now = h.time[i0], hNow = +now.slice(11, 13), ymd = now.slice(0, 10);
+  const tom = new Date(ymd + 'T12:00'); tom.setDate(tom.getDate() + 1);
+  const morning = hNow < 10, day = morning ? ymd : B.ymd(tom), when = morning ? (hNow < 6 ? 'This morning' : 'The rest of this morning') : 'Tomorrow morning';
+  const ix = []; h.time.forEach((t, i) => { if (t.slice(0, 10) === day && +t.slice(11, 13) >= Math.max(6, morning ? hNow : 6) && +t.slice(11, 13) <= 10) ix.push(i); });
+  if (!ix.length) return '';
+  const avg = k => ix.reduce((m, i) => m + (h[k][i] || 0), 0) / ix.length, max = k => Math.max(...ix.map(i => h[k][i] || 0));
+  const wind = Math.round(avg('wind_speed_10m')), gust = Math.round(max('wind_gusts_10m')), pop = Math.round(max('precipitation_probability')), cloud = Math.round(avg('cloud_cover'));
+  const dir = B.weather.compass(h.wind_direction_10m[ix[0]]), p0 = h.pressure_msl[ix[0]], pb = h.pressure_msl[Math.max(0, ix[0] - 12)];
+  const rainBefore = h.precipitation.slice(Math.max(0, ix[0] - 12), ix[0]).reduce((m, x) => m + (x || 0), 0);
+  const lines = [];
+  lines.push(wind < 8 ? 'Calm, about ' + wind + ' mph. Birds are out and feeding, and still water gives clean reflections.' : wind < 15 ? 'A breeze, about ' + wind + ' mph from the ' + dir + '. Look in sheltered spots, behind trees and on the calm side of ponds.' : 'Windy, ' + wind + ' mph with gusts to ' + gust + '. Small birds stay low; herons, egrets and hawks still show, and a monopod helps.');
+  if (pop >= 50) lines.push('Rain is likely (' + pop + '%). The hour right after it clears is often the busiest, and a lens cover is worth packing.');
+  else if (pop >= 25) lines.push('A chance of showers (' + pop + '%). Keep the lens cover handy.');
+  if (rainBefore >= .1 && pop < 40) lines.push('Rain clears before then, so birds come out to dry off and feed.');
+  if ((/N/.test(dir) && p0 - pb > 1.5) || (p0 - pb > 2.5)) lines.push('A front is passing, with the pressure rising and wind from the ' + dir + '. That can bring new birds in, so it\'s worth an early look.');
+  lines.push(cloud > 75 ? 'Overcast, so the light is soft and even all morning. Good for white birds without blown highlights.' : cloud > 35 ? 'Some clouds, which can make a colorful sunrise.' : 'Clear sky, so the golden hour will be the best light.');
+  return '<div class="wxs-read"><b>' + when + ' for birds</b>' + lines.map(esc).join(' ') + '</div>';
+}
+window.MLLight = { now, card, pill, open, band, birding, _test: { now } };
 })();

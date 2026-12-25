@@ -25,6 +25,7 @@ Christmas 2026 web apps for Brooks's parents, added to the iPhone Home Screen. O
 - "Bring in a Marsh Light file" on any copy merges a file in. Brooks uses this on his copy.
 - Cloud backup (`base/cloud.js`): Firebase Firestore in the ParentOS Google Cloud project (`parentos-517905`, database `(default)` in nam5, web app `gift-apps`). No accounts. Turning on backup makes a private code like `heron-maple-cove-4729`; data lives at `spaces/<app>-<code>/<collection>/<id>`. Any device with the code (a link with `?k=CODE`, or typed once) sees and edits the same data, so a new phone, the car and Brooks's phone all match. What's on the phone uploads first, then changes sync both ways, newest edit wins.
 - Rules are in `firestore.rules` (deploy: `firebase deploy --only firestore:rules`). Nothing can list spaces, so the code is the key. The Firebase web config reaches the site only through the `FIREBASE_CONFIG` Actions secret; with no config the backup section stays hidden.
+- Notes: every place, course, disc, bird and Gear item card has a Notes box (`B.notes` in `base/cards.js`). It saves as they type into the `notes` collection (disc notes stay on the disc's own `note`), so the file export and cloud backup carry it. The cloud copy needs the `notes` rule in `firestore.rules` deployed.
 - Brooks's copy: open the app with the parent's link. Use a clean copy (no test data), because joining uploads what's already on that device.
 
 ## Add a place by name
@@ -54,6 +55,7 @@ A saved place has a `kind`: wildlife spot (default, and every place saved before
 
 ## Weather
 Chains leads with wind: speed, direction, gusts, the calmest two hours of daylight, and the best day this week near home.
+While a place or course card is open, the weather bar shows that place (its name on the bar) and goes back to home when the card closes (`B.wx.focus` in `base/wx.js`). A tap on the bar opens the full weather card (`B.wxSheet`): now, the next 24 hours with sunrise and sunset, 10 days, and tiles for feels like, wind, rain, UV, humidity, pressure, visibility, clouds, sun and moon. Marsh Light puts light, a birding read and tides first; Chains puts wind for throwing and course conditions first.
 Open-Meteo, free, no key. Forecast up to 15 days out, cached 3 hours. Sunrise, sunset and golden hour are worked out on the phone for any date, in the spot's own time zone.
 
 ## AI console (Ask)
@@ -62,6 +64,7 @@ An Ask button (bottom left) opens a small chat in both apps. Mom or Dad types, o
 - What it may do: only the tools in `base/ai-tools.js`. No deletes, no settings, no backup. The phone checks every proposal again in `build()` in `<app>/ai.js`, shows a before and after, and saves nothing until they tap Save or type yes. Built-in spots and courses can't be changed.
 - Undo and redo: every saved change goes in a history kept on that phone (`ml:ai:v1`, `dg:ai:v1`), with Undo per change in the history view (clock button), and by typing "undo", "undo 3", "redo" or "history". These work with no signal and with no relay. The history is not in the cloud backup.
 - The relay: `worker/`, a Cloudflare Worker that holds the Anthropic key as the secret `ANTHROPIC_API_KEY`. The key is never in the repo, the apps or chat. It answers only the two apps' origins, sends only the fixed tools, counts its own spend and stops for the month at `CAP_USD` ($10), and allows 60 asks per phone per day. The model is `MODEL` in `worker/wrangler.toml`. Set a monthly spend limit on the key's workspace in the Anthropic Console too; that is the hard stop.
+- Photos and links: the camera button sends one photo (shrunk to 1280 px JPEG on the phone) with the message, and a link in the message turns on the server-side web fetch tool for that ask, so it can add gear (Marsh Light, `add_gear`) or a disc (Chains) from a picture or a listing. A change to `base/ai-tools.js` or `worker/` reaches the relay only after `cd worker && npx wrangler deploy`.
 - Setup, once, on the Mac: `cd worker && ./setup.sh`. It signs in to Cloudflare, makes the usage store, asks for the key in the terminal, deploys, and sets the GitHub Actions variable `AI_RELAY` so the next deploy writes the relay's address into `config.js`. With no `AI_RELAY`, the console still opens and undo, redo and history work; questions get a line saying it isn't switched on yet.
 - Tests: `cd worker && npm install && npm test` (the relay, offline, with a fake API). `scripts/check.mjs` checks that every tool has a handler and no tool deletes.
 

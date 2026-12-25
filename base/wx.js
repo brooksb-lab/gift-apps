@@ -6,7 +6,9 @@
 const B = window.Base = window.Base || {};
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
 const H0 = 5, H1 = 21, N = H1 - H0, DMIN = -7, DMAX = 15; // the bar runs 5 AM to 9 PM, so June sunsets fit
-let HOME = null, KEY = 'wx', D = null, DAY = 0, base = '', subs = [];
+let HOME = null, LOC = null, KEY = 'wx', D = null, DAY = 0, base = '', subs = [], VER = 0;
+// The bar follows an open place card: LOC is that place, or home. Other places' forecasts stay in memory only.
+const MEM = {}, lk = p => p.lat.toFixed(2) + ',' + p.lon.toFixed(2), atHome = () => !LOC || LOC === HOME;
 const ping = () => subs.forEach(f => f());
 const dayDate = d => { const x = B.parse(base); x.setDate(x.getDate() + d); return x; }, dayStr = d => B.ymd(dayDate(d));
 const nowH = () => { const n = new Date(); return n.getHours() + n.getMinutes() / 60; };
@@ -16,18 +18,25 @@ const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e)
 async function json(url){ const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } }
 let busy = false;
 async function load(){
-  if (busy || !HOME) return; if (D && Date.now() - D.at < 36e5 && D.day === base) return; busy = true;
+  if (busy || !LOC) return; if (D && Date.now() - D.at < 36e5 && D.day === base) return; busy = true; const P = LOC;
   try {
-    const j = await json('https://api.open-meteo.com/v1/forecast?latitude=' + HOME.lat.toFixed(2) + '&longitude=' + HOME.lon.toFixed(2) + '&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&past_days=7&forecast_days=16');
+    const j = await json('https://api.open-meteo.com/v1/forecast?latitude=' + P.lat.toFixed(2) + '&longitude=' + P.lon.toFixed(2) + '&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_direction_10m,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&past_days=7&forecast_days=16');
     const h = j.hourly, r = a => a.map(v => v == null ? null : Math.round(v * 10) / 10);
-    D = { at: Date.now(), day: base, d0: h.time[0].slice(0, 10), t: r(h.temperature_2m), p: r(h.precipitation_probability), q: r(h.precipitation), w: r(h.wind_speed_10m), a: r(h.wind_direction_10m), c: h.weather_code };
-    save(KEY, D); ping();
-  } catch(e){} finally { busy = false; }
+    const nd = { at: Date.now(), day: base, d0: h.time[0].slice(0, 10), t: r(h.temperature_2m), p: r(h.precipitation_probability), q: r(h.precipitation), w: r(h.wind_speed_10m), a: r(h.wind_direction_10m), c: h.weather_code };
+    MEM[lk(P)] = nd; if (P === HOME) save(KEY, nd);
+    if (P === LOC){ D = nd; VER++; ping(); }
+  } catch(e){} finally { busy = false; if (P !== LOC) load(); }
+}
+// Point the bar at a place ({ lat, lon, name }), or back at home with null.
+function focus(p){
+  const n = p && isFinite(p.lat) && isFinite(p.lon) && !(HOME && lk(p) === lk(HOME)) ? { lat: +p.lat, lon: +p.lon, name: String(p.name || '') } : HOME;
+  if (n === LOC || (n && LOC && n !== HOME && LOC !== HOME && lk(n) === lk(LOC) && n.name === LOC.name)) return;
+  LOC = n; const m = MEM[lk(n)]; D = m && (n === HOME || (m.day === base && Date.now() - m.at < 3 * 36e5)) ? m : null; VER++; ping(); load();
 }
 const idx = d => D ? Math.round((dayDate(d) - B.parse(D.d0)) / 864e5) * 24 : -1;
 const at = (a, h, d) => { const i0 = idx(d); if (i0 < 0) return null; const t = clamp(h, 0, 23), i = Math.floor(t), x = a[i0 + i], y = a[i0 + Math.min(23, i + 1)]; return x == null ? null : y == null ? x : lerp(x, y, t - i); };
 const dirAt = (h, d) => { const i0 = idx(d); if (i0 < 0) return null; const i = Math.floor(clamp(h, 0, 23)), x = D.a[i0 + i], y = D.a[i0 + Math.min(23, i + 1)]; if (x == null) return null; return y == null ? x : x + (((y - x) % 360 + 540) % 360 - 180) * (h - i); };
-const sunH = d => { const s = HOME && B.weather.sun(dayStr(d), HOME.lat, HOME.lon), f = ms => { const x = new Date(ms); return x.getHours() + x.getMinutes() / 60; }; return s ? { rise: f(s.rise), set: f(s.set) } : { rise: 7, set: 18 }; };
+const sunH = d => { const s = LOC && B.weather.sun(dayStr(d), LOC.lat, LOC.lon), f = ms => { const x = new Date(ms); return x.getHours() + x.getMinutes() / 60; }; return s ? { rise: f(s.rise), set: f(s.set) } : { rise: 7, set: 18 }; };
 const kindOf = (code, night) => code == null ? null : code >= 80 && code <= 82 || code >= 51 && code <= 57 ? 'showers' : code >= 61 ? 'rain' : code >= 2 ? 'partly' : night ? 'night' : 'sun';
 // Everything about one hour. Null fields mean no forecast. Past days have rain that fell instead of a chance.
 function get(h, d = DAY){
@@ -113,7 +122,7 @@ function bar({ el, kind, paint, onNow, label }){
   // Messages take the bar's words for a moment. Undo gets a real button.
   const say = (text, o) => { const b = msg.querySelector('button'), run = o && o.run; msg.querySelector('b').textContent = text; b.hidden = !run; b.textContent = o && o.action || 'Undo'; el.classList.add('saying'); const end = () => el.classList.remove('saying'); b.onclick = () => { clearTimeout(mt); end(); run(); }; clearTimeout(mt); mt = setTimeout(end, run ? 5000 : 2800); return true; };
   const fresh = () => { restrip(); days(); lastK = null; draw(live ? nowH() : hour); };
-  subs.push(() => { if (D && D !== bar._d){ bar._d = D; fresh(); } });
+  let seen = -1; subs.push(() => { if (seen !== VER){ seen = VER; fresh(); } });
   // Left alone, it goes back to now. A new day starts the row again.
   const tick = () => { if (document.visibilityState !== 'visible') return; if (base !== B.today()){ base = B.today(); DAY = 0; live = true; fresh(); } load(); if (dn || open) return; if (!isNow() && Date.now() - idle > 12e4) toNow(); else if (isNow()) draw(nowH()); };
   setInterval(tick, 3e4); addEventListener('online', () => { failAt = 0; tick(); }); document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (Date.now() - idle > 6e5 && !isNow()) toNow(); tick(); });
@@ -183,7 +192,118 @@ function wind(gm, { on, hour, active, ink }){
   });
 }
 
-B.wx = { H0, H1, navHTML, nowHTML, GLYPH, get, daySum, sunH, time, dayName, bar, rain, wind, nowH, load,
+B.wx = { H0, H1, navHTML, nowHTML, GLYPH, get, daySum, sunH, time, dayName, bar, rain, wind, nowH, load, focus,
   get day(){ return DAY; }, get date(){ return dayStr(DAY); }, get ready(){ return !!D; }, on(f){ subs.push(f); },
-  start({ home, key }){ HOME = home; KEY = key; base = B.today(); D = read(KEY); if (D && D.at < Date.now() - 5 * 864e5) D = null; load(); } };
+  // Where the bar's weather is for: { lat, lon, name, home }.
+  get place(){ const p = LOC || HOME || {}; return { lat: p.lat, lon: p.lon, name: atHome() ? 'Home' : p.name, home: atHome() }; },
+  start({ home, key }){ HOME = LOC = home; KEY = key; base = B.today(); D = read(KEY); if (D && D.at < Date.now() - 5 * 864e5) D = null; if (D) MEM[lk(HOME)] = D; load(); } };
+})();
+
+// The full weather card, opened by a tap on the bar: now, the next 24 hours, 10 days, and tiles for
+// feels like, wind, rain, UV, humidity, pressure, visibility, sun and moon (Open-Meteo, the same free source).
+// The app puts its own block first (light and birding for Marsh Light, throwing and course conditions for Chains).
+// B.wxSheet.open({ ns, place:{ lat, lon, name, home }, kind:'rain'|'wind', lead(F) -> html or Promise, acts, after(root) })
+(function(){
+const B = window.Base, esc = s => B.esc(s), mem = {};
+const LBL = [[0,'Clear'],[1,'Mostly clear'],[2,'Partly cloudy'],[3,'Cloudy'],[45,'Fog'],[48,'Fog'],[51,'Light drizzle'],[53,'Drizzle'],[55,'Drizzle'],[56,'Freezing drizzle'],[57,'Freezing drizzle'],[61,'Light rain'],[63,'Rain'],[65,'Heavy rain'],[66,'Freezing rain'],[67,'Freezing rain'],[71,'Light snow'],[73,'Snow'],[75,'Heavy snow'],[77,'Snow'],[80,'Showers'],[81,'Showers'],[82,'Heavy showers'],[85,'Snow showers'],[86,'Snow showers'],[95,'Thunderstorms'],[96,'Thunderstorms'],[99,'Thunderstorms']];
+const label = c => (LBL.find(x => x[0] === c) || [0, ''])[1];
+const kind = (c, night) => c == null ? 'partly' : c >= 80 && c <= 82 || c >= 51 && c <= 57 ? 'showers' : c >= 61 ? 'rain' : c >= 2 ? 'partly' : night ? 'night' : 'sun';
+const hm = s => { const H = +s.slice(11, 13), M = s.slice(14, 16); return (H % 12 || 12) + ':' + M + (H < 12 ? ' AM' : ' PM'); };
+const hh = s => { const H = +s.slice(11, 13); return H === 12 ? 'Noon' : (H % 12 || 12) + (H < 12 ? ' AM' : ' PM'); };
+const hrs = s => +s.slice(11, 13) + +s.slice(14, 16) / 60;
+const compass = d => B.weather.compass(d);
+async function data(lat, lon, ns){
+  const k = lat.toFixed(2) + ',' + lon.toFixed(2), sk = ns + ':wxfull:' + k;
+  let hit = mem[k]; if (!hit) try { hit = JSON.parse(localStorage.getItem(sk)); } catch(e){}
+  if (hit && Date.now() - hit.at < 30 * 6e4) return hit;
+  const H = 'temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,visibility,uv_index,relative_humidity_2m,pressure_msl,is_day';
+  try {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(3) + '&longitude=' + lon.toFixed(3) +
+      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,uv_index,precipitation,is_day' +
+      '&hourly=' + H + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max,sunrise,sunset' +
+      '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&past_days=2&forecast_days=10', { signal: c.signal }).finally(() => clearTimeout(t));
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(); hit = { at: Date.now(), j }; mem[k] = hit;
+    try { for (const n of Object.keys(localStorage)) if (n.startsWith(ns + ':wxfull:') && n !== sk) localStorage.removeItem(n); localStorage.setItem(sk, JSON.stringify(hit)); } catch(e){}
+    return hit;
+  } catch(e){ return hit || null; }
+}
+// Everything worked out once, for the app's own block and the tiles.
+function shape(j){
+  const h = j.hourly, d = j.daily, c = j.current || {}, now = (c.time || '').slice(0, 13);
+  let i0 = h.time.findIndex(t => t.slice(0, 13) === now); if (i0 < 0) i0 = h.time.findIndex(t => t >= c.time) || 0;
+  const sum = (a, b) => { let s = 0; for (let i = Math.max(0, a); i < Math.min(h.time.length, b); i++) s += h.precipitation[i] || 0; return Math.round(s * 100) / 100; };
+  const today = d.time.indexOf(now.slice(0, 10)), t0 = today < 0 ? 0 : today;
+  const pr = h.pressure_msl, trend = pr[i0] != null && pr[i0 - 3] != null ? pr[i0] - pr[i0 - 3] : 0;
+  return { j, h, d, c, i0, t0, past24: sum(i0 - 24, i0), past48: sum(i0 - 48, i0), next24: sum(i0, i0 + 24), trend,
+    sunrise: d.sunrise[t0], sunset: d.sunset[t0], label: label(c.weather_code), night: c.is_day === 0 };
+}
+// The moon, worked out on the phone.
+function moon(ms){
+  const f = (((ms / 864e5 + 2440587.5 - 2451550.1) / 29.530588853) % 1 + 1) % 1, lit = Math.round((1 - Math.cos(2 * Math.PI * f)) / 2 * 100);
+  const name = f < .03 || f > .97 ? 'New moon' : f < .22 ? 'Waxing crescent' : f < .28 ? 'First quarter' : f < .47 ? 'Waxing gibbous' : f < .53 ? 'Full moon' : f < .72 ? 'Waning gibbous' : f < .78 ? 'Last quarter' : 'Waning crescent';
+  const toFull = Math.round(((.5 - f + 1) % 1) * 29.53), toNew = Math.round(((1 - f) % 1) * 29.53);
+  const r = 15, x = Math.cos(2 * Math.PI * f) * r, sweep = f < .5 ? 1 : 0, big = f < .25 || f > .75 ? 0 : 1;
+  const svg = '<svg class="wxs-moon" viewBox="-18 -18 36 36" aria-hidden="true"><circle r="15" class="dk"/><path class="lt" d="M0 -15A15 15 0 0 ' + sweep + ' 0 15A' + Math.abs(x).toFixed(2) + ' 15 0 0 ' + (big ? sweep : 1 - sweep) + ' 0 -15Z"/></svg>';
+  return { f, lit, name, svg, next: toFull <= toNew ? 'Full moon in ' + (toFull || 'under a') + (toFull === 1 ? ' day' : ' days') : 'New moon in ' + toNew + (toNew === 1 ? ' day' : ' days') };
+}
+const uvWord = u => u < 3 ? 'Low' : u < 6 ? 'Moderate' : u < 8 ? 'High' : u < 11 ? 'Very high' : 'Extreme';
+const visWord = mi => mi >= 9 ? 'Clear view' : mi >= 5 ? 'Good' : mi >= 2 ? 'Some haze' : 'Poor, fog or haze';
+const arrow = d => '<svg class="wxs-arr" viewBox="0 0 20 20" style="rotate:' + Math.round((d || 0) + 180) + 'deg" aria-hidden="true"><path d="M10 2v15M5 7l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const tile = (t, big, sub, wide, extra) => '<div class="wxs-t' + (wide ? ' w' : '') + '"><small>' + t + '</small><b>' + big + '</b>' + (extra || '') + (sub ? '<span>' + sub + '</span>' : '') + '</div>';
+function html(F, o){
+  const { h, d, c, i0, t0 } = F, G = B.wx.GLYPH, wind = o.kind === 'wind';
+  // the next 24 hours, with sunrise and sunset dropped in where they fall
+  let hr = '';
+  const sunAt = [[F.sunrise, 'Sunrise'], [F.sunset, 'Sunset'], [d.sunrise[t0 + 1], 'Sunrise']].filter(x => x[0]);
+  for (let i = i0; i < Math.min(h.time.length, i0 + 25); i++){
+    const t = h.time[i], k = kind(h.weather_code[i], h.is_day[i] === 0), p = h.precipitation_probability[i];
+    hr += '<div class="wxs-h' + (i === i0 ? ' now' : '') + '"><small>' + (i === i0 ? 'Now' : hh(t)) + '</small>' + G[k] + '<b>' + Math.round(h.temperature_2m[i]) + '°</b>' +
+      (wind ? '<em>' + Math.round(h.wind_speed_10m[i]) + '<i> mph</i></em>' : '<em class="' + (p >= 20 ? 'r' : '') + '">' + (p >= 20 ? p + '%' : '') + '</em>') + '</div>';
+    sunAt.forEach(s => { if (s[0] > t && s[0] <= (h.time[i + 1] || '') && i + 1 < i0 + 25) hr += '<div class="wxs-h sun"><small>' + hm(s[0]) + '</small>' + (s[1] === 'Sunrise' ? G.sun : G.night) + '<b>' + s[1] + '</b><em></em></div>'; });
+  }
+  // ten days, with the temperature range drawn against the whole stretch
+  const n = Math.min(10, d.time.length - t0), lo = Math.min(...d.temperature_2m_min.slice(t0, t0 + n)), hi = Math.max(...d.temperature_2m_max.slice(t0, t0 + n)), span = Math.max(1, hi - lo);
+  let days = '';
+  for (let i = t0; i < t0 + n; i++){
+    const a = d.temperature_2m_min[i], b = d.temperature_2m_max[i], p = d.precipitation_probability_max[i], dn = i === t0 ? 'Today' : new Date(d.time[i] + 'T12:00').toLocaleDateString('en-US', { weekday: 'short' });
+    days += '<div class="wxs-d"><b>' + dn + '</b><span class="g">' + G[kind(d.weather_code[i])] + '</span><span class="p">' + (wind ? Math.round(d.wind_speed_10m_max[i]) + ' mph' : p >= 20 ? p + '%' : '') + '</span><span class="lo">' + Math.round(a) + '°</span>' +
+      '<span class="rg"><i style="left:' + ((a - lo) / span * 100).toFixed(1) + '%;right:' + ((hi - b) / span * 100).toFixed(1) + '%"></i>' + (i === t0 && c.temperature_2m != null ? '<u style="left:' + ((c.temperature_2m - lo) / span * 100).toFixed(1) + '%"></u>' : '') + '</span><span class="hi">' + Math.round(b) + '°</span></div>';
+  }
+  // the tiles
+  let nextRain = ''; for (let i = i0; i < i0 + 24 && i < h.time.length; i++) if ((h.precipitation_probability[i] || 0) >= 40){ nextRain = 'Likely from ' + hh(h.time[i]); break; }
+  let uvPeak = i0; for (let i = i0; i < i0 + 14 && i < h.time.length; i++) if ((h.uv_index[i] || 0) > (h.uv_index[uvPeak] || 0)) uvPeak = i;
+  const uv = c.uv_index != null ? c.uv_index : h.uv_index[i0], vis = (c.visibility != null ? c.visibility : h.visibility[i0]) / 1609.34, inhg = (c.pressure_msl || 0) * .02953;
+  const day = (hrs(F.sunset) - hrs(F.sunrise)), m = moon(Date.now()), gust = Math.round(c.wind_gusts_10m || 0), wv = Math.round(c.wind_speed_10m || 0), feels = Math.round(c.apparent_temperature), temp = Math.round(c.temperature_2m);
+  const tiles = tile('Feels like', feels + '°', feels > temp + 2 ? 'Humid, so it feels warmer' : feels < temp - 2 ? 'The wind makes it feel cooler' : 'Close to the real temperature') +
+    tile('Wind', wv + '<i> mph</i>', (gust > wv + 3 ? 'Gusts to ' + gust + ' mph' : 'Steady') + ' from the ' + compass(c.wind_direction_10m), false, arrow(c.wind_direction_10m)) +
+    tile('Rain', (F.past24 < .01 ? '0' : F.past24.toFixed(2)) + '<i> in</i>', 'in the last 24 hours. ' + (nextRain || (F.next24 >= .05 ? F.next24.toFixed(2) + ' in expected in the next day' : 'None expected in the next day'))) +
+    tile('UV index', Math.round(uv) + '<i> ' + uvWord(uv) + '</i>', (h.uv_index[uvPeak] || 0) >= 3 ? 'Highest around ' + hh(h.time[uvPeak]) : 'Low the rest of the day') +
+    tile('Humidity', Math.round(c.relative_humidity_2m) + '%', 'Dew point ' + Math.round(c.dew_point_2m) + '°') +
+    tile('Pressure', inhg.toFixed(2) + '<i> in</i>', F.trend > .8 ? 'Rising' : F.trend < -.8 ? 'Falling' : 'Steady') +
+    tile('Visibility', (vis >= 10 ? '10+' : vis.toFixed(vis < 3 ? 1 : 0)) + '<i> mi</i>', visWord(vis)) +
+    tile('Clouds', Math.round(c.cloud_cover) + '%', c.cloud_cover > 80 ? 'Overcast, soft light' : c.cloud_cover > 35 ? 'Some clouds' : 'Mostly open sky') +
+    tile('Sun', hm(F.sunrise).replace(' AM', '') + '<i> rise</i>', 'Sets ' + hm(F.sunset) + '. ' + Math.floor(day) + ' hr ' + Math.round(day % 1 * 60) + ' min of daylight') +
+    tile('Moon', m.lit + '%', m.name + '. ' + m.next, false, m.svg);
+  return '<div class="wxs-now"><span class="wxs-g">' + G[kind(c.weather_code, F.night)] + '</span><b>' + temp + '°</b><span class="wxs-nl"><b>' + esc(F.label) + '</b><small>H ' + Math.round(d.temperature_2m_max[t0]) + '°  L ' + Math.round(d.temperature_2m_min[t0]) + '°</small></span></div>' +
+    '<div id="wxlead"></div>' +
+    '<div class="mlabel">Next 24 hours</div><div class="strip wxs-hours">' + hr + '</div>' +
+    '<div class="mlabel">10 days</div><div class="wxs-days">' + days + '</div>' +
+    '<div class="wxs-tiles">' + tiles + '</div><div class="note">Forecast from Open-Meteo, updated about every 30 minutes.</div>';
+}
+B.wxSheet = {
+  data, shape, moon, label,
+  async open(o){
+    const p = o.place, title = p.home ? 'Weather at home' : p.name, X = B.X || '';
+    B.sheet.open('<div class="shead"><div style="flex:1"><h2>' + esc(title) + '</h2><div class="meta">' + (o.meta || 'Checking the forecast…') + '</div></div>' + X + '</div><div id="wxsbody" class="wxs"><div class="wind loading">Checking the forecast…</div></div>' + (o.acts || ''), root => { if (o.after) o.after(root); });
+    const hit = await data(p.lat, p.lon, o.ns || 'wx'), el = document.getElementById('wxsbody');
+    if (!el) return;
+    if (!hit){ el.innerHTML = '<p class="p">The full forecast needs a signal. Try again in a minute.</p>'; return; }
+    let F; try { F = shape(hit.j); } catch(e){ el.innerHTML = '<p class="p">The forecast didn\'t come through. Try again in a minute.</p>'; return; }
+    el.innerHTML = html(F, o);
+    const meta = document.querySelector('#sheethead .meta'); if (meta && !o.meta) meta.textContent = (p.home ? 'Near home' : 'At this place') + ', updated ' + new Date(hit.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if (o.lead) try { const x = await o.lead(F), L = document.getElementById('wxlead'); if (L && x) L.innerHTML = x; } catch(e){ console.error(e); }
+  },
+};
 })();

@@ -193,8 +193,10 @@ function openSpecies(name){
     (b && b.m ? monthBars(b) : '') + '<div id="where"></div>' +
     '<div class="grp">Your sightings</div>' +
     (mine.length ? '<div class="list">' + mine.map(sRow).join('') + '</div>' : '<div class="empty">Not on your list yet.</div>') +
+    B.notes.html('bird:' + String(b ? b.n : name).toLowerCase(), 'Where to find it, how it behaves, settings that worked') +
     '<div class="acts"><button class="btn pri" id="slog">Log ' + (mine.length ? 'another' : 'a sighting') + '</button></div>',
     bd => {
+      B.notes.bind(bd);
       bd.querySelector('#slog').onclick = () => openForm({ species: b ? b.n : name, kind: mine[0] ? mine[0].kind : b && b.animal ? 'animal' : 'bird' });
       whereSeen(b ? b.n : name);
       bd.querySelectorAll('[data-s]').forEach(r => r.onclick = () => openSighting(r.dataset.s));
