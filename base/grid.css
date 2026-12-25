@@ -159,3 +159,11 @@ body:has(.dayrow.on) .mapfoot,:root body:has(.dayrow.on) .aibtn{opacity:0;pointe
 /* Dec 25: no nearby cards on the map. The full list lives in the map options menu. */
 .nearby{display:none!important}
 body.hasnear{--wb:var(--clear)}
+/* Dec 25: Google's logo and map data sit in one quiet row on the weather bar's top edge, lined up with its sides; Ask and the round buttons step up to make room. */
+body{--attr:22px}
+:root #map .gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--wb) + var(--wbh) + 2px)!important;transition:bottom .35s var(--ez,ease)}
+:root #map .gm-style>div>div[style*="bottom: 0px"][style*="left: 0px"]{left:calc(var(--m) - 2px)!important}
+:root #map .gm-style>div>div[style*="bottom: 0px"][style*="right: 0px"]{right:calc(var(--m) - 2px)!important}
+:root .sheeton #map .gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--foot) + 4px)!important}
+.mapfoot,.hasnear .mapfoot{bottom:calc(var(--wb) + var(--wbh) + 12px + var(--attr))}
+:root .aibtn,:root .hasnear .aibtn{bottom:calc(var(--wb) + var(--wbh) + 12px + var(--attr) + var(--askup,0px))}
