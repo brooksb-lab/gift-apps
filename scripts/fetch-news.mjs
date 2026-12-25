@@ -25,7 +25,6 @@ const SOURCES = {
     { name: 'WGCU', url: 'https://www.wgcu.org/section/environment.rss', cat: 'florida', max: 5, days: 75, keep: x => WILD.test(x.title + ' ' + x.sum) },
     { name: 'Outdoor Photographer', url: 'https://www.outdoorphotographer.com/feed/', cat: 'photo', max: 5, days: 60, keep: x => !SALE.test(x.title) },
     { name: 'Nature TTL', url: 'https://www.naturettl.com/feed/', cat: 'photo', max: 4, days: 60 },
-    { name: 'Florida State Parks', url: 'https://www.floridastateparks.org/rss.xml', cat: 'florida', max: 4, days: 60 },
     { name: 'National Parks Traveler', url: 'https://www.nationalparkstraveler.org/rss.xml', cat: 'florida', max: 3, days: 30, keep: x => FLORIDA.test(x.title + ' ' + x.sum) },
     { name: 'Audubon Everglades', url: 'https://www.auduboneverglades.org/feed/', cat: 'birds', max: 4, days: 60 },
     { name: 'Everglades National Park', url: 'https://www.nps.gov/feeds/getNewsRSS.htm?id=ever', cat: 'florida', max: 3, keep: x => /everglades/i.test(x.title) },
@@ -39,8 +38,6 @@ const SOURCES = {
   'disc-golf': [
     { name: 'PDGA', url: 'https://www.pdga.com/frontpage/feed', cat: 'news', max: 8, days: 60 },
     { name: 'Disc Golf Pro Tour', url: 'https://www.dgpt.com/feed/', cat: 'news', max: 8, days: 60 },
-    { name: 'Ultiworld Disc Golf', url: 'https://discgolf.ultiworld.com/feed/', cat: 'news', max: 6, days: 45 },
-    { name: 'Discraft', url: 'https://www.discraft.com/blog/feed', cat: 'discs', max: 3, days: 60 },
     { name: 'MVP Disc Sports', url: 'https://mvpdiscsports.com/feed/', cat: 'discs', max: 3, days: 60 },
     { name: 'JomezPro', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCmGyCEbHfY91NFwHgioNLMQ', cat: 'video', max: 6 },
     { name: 'DGPT video', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCw0WzNn6m2Na6ZW7rKqWI3g', cat: 'video', max: 5 },

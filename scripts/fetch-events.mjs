@@ -22,7 +22,8 @@ const miles = (a, b) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
   return 3958.8 * 2 * Math.asin(Math.sqrt(h));
 };
-const unent = s => s.replace(/&amp;/g, '&').replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
+const ENT = { amp: '&', quot: '"', lt: '<', gt: '>', nbsp: ' ', apos: "'", rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…' };
+const unent = s => s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] !== '#' ? (ENT[e.toLowerCase()] ?? m) : String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1)));
 const text = h => unent(h.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 
 // "December 19, 2026" | "January 1 - 2, 2027" | "November 15 - December 20, 2026" | "December 30, 2026 - January 2, 2027"
@@ -117,7 +118,7 @@ async function dgsLeagues(){
     const ys = [...range.matchAll(/(\d{4})|'(\d\d)/g)].map(x => x[1] ? +x[1] : 2000 + +x[2]), end = ys.length ? ys[ys.length - 1] : yr;
     const when = t.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) at (\d{1,2}:\d\d ?[ap]m)/i);
     const fmt = (t.match(/\b(Singles|Doubles|Mixed|Bag Tag|Team|Putting)\b/i) || [])[1] || '';
-    if (!name || !city || end < yr) continue;
+    if (!name || !city || end < yr || out.some(x => x.name === name && x.city === city)) continue;
     seen.add(id); out.push({ id: 'dgsl-' + id, name, url, city, day: when ? when[1] : '', time: when ? when[2].replace(' ', '') : '', format: fmt, pdga: /\bPDGA\b/.test(t) });
   }
   return out;
@@ -129,6 +130,8 @@ async function geocode(city){
   if (geoCache.has(key)) return geoCache.get(key);
   let hit = null;
   // "Ft. Lauderdale" finds nothing; try the spelled-out name too (Dec 25: Winter Entry at Easterlin was dropped for this).
+  const FIX = { 'green acres': 'Greenacres', 'foral city': 'Floral City' }; // typos and spellings seen on the listings
+  if (FIX[city.toLowerCase()]) city = FIX[city.toLowerCase()];
   const tries = [...new Set([city, city.replace(/\bFt\.?\s/i, 'Fort ').replace(/\bSt\.?\s/i, 'Saint ').replace(/\bPt\.?\s/i, 'Port ').replace(/\bMt\.?\s/i, 'Mount '), city.replace(/\bSt\.?\s/i, 'St. ')])];
   for (const name of tries){
     try {

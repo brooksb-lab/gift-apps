@@ -26,7 +26,7 @@ const ymd = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…' };
 const unent = s => String(s || '').replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] !== '#' ? (ENT[e.toLowerCase()] ?? m) : String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1)));
 const text = h => unent(String(h || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
-const STOP = new Set(['the','and','park','state','nature','center','preserve','national','wildlife','refuge','area','beach','county','florida','of','at','nwr','sp']);
+const STOP = new Set(['the','and','park','state','nature','center','preserve','national','wildlife','refuge','area','beach','county','florida','of','at','nwr','sp','stormwater','treatment','river','district','park']);
 const words = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3 && !STOP.has(w));
 // A spot counts when two of its name's words (or its one distinctive word) show up in the venue or title.
 function spotFor(where, title){
