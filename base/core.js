@@ -1,3 +1,19 @@
+/* ---------- weather through the apps' own site ----------
+   On the live site, Open-Meteo requests go to api/wx.js first (cached at Vercel's edge for everyone), and straight to
+   Open-Meteo only if that fails. So a phone or car browser that can't reach Open-Meteo still gets a forecast. Dec 25. */
+(function(){
+  if (!/(^|\.)vercel\.app$/.test(location.hostname)) return;
+  const go = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const m = /^https:\/\/(api|archive-api)\.open-meteo\.com(\/v1\/(?:forecast|archive)\?.*)$/.exec(url);
+    if (!m) return go(input, init);
+    const direct = () => go(input, init);
+    return go('/api/wx?h=' + m[1] + '&q=' + encodeURIComponent(m[2]), init)
+      .then(r => r.ok ? r : direct(), e => (init && init.signal && init.signal.aborted) ? Promise.reject(e) : direct());
+  };
+})();
+
 // Shared base: small UI kit and date helpers. Plain script, exposes window.Base.
 (function(){
 const B = window.Base = window.Base || {};

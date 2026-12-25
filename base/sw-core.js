@@ -12,6 +12,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
   const u = new URL(r.url);
+  if (u.origin === location.origin && u.pathname.startsWith('/api/')) return; // live answers: weather, Ask
   if (u.origin === location.origin){
     // Revalidate with the server so a new page never pairs with a stale browser-cached file.
     const net = fetch(r, { cache: 'no-cache' }).then(res => {
