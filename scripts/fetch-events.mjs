@@ -103,6 +103,26 @@ async function dgsEvents(){
   return out;
 }
 
+// Disc Golf Scene's weekly leagues in Florida (Dec 25: Dad plays local leagues; PDGA's search leaves them out).
+async function dgsLeagues(){
+  const html = await (await get('https://www.discgolfscene.com/leagues/Florida')).text();
+  const out = [], seen = new Set(), yr = new Date().getUTCFullYear();
+  for (const m of html.matchAll(/<a[^>]+href="(https:\/\/www\.discgolfscene\.com\/league\/(\d+)\/([a-z0-9-]+))"[^>]*>([\s\S]*?)<\/a>/g)){
+    const [, url, id, slug, inner] = m; if (seen.has(id)) continue;
+    const t = text(inner); if (!/, FL\b/.test(t)) continue;
+    let name = text((inner.match(/<span class="name">([\s\S]*?)<\/span>/) || [])[1] || '');
+    if (!name || !t.startsWith(name)){ const k = t.search(new RegExp('\\b' + slug.split('-').slice(-1)[0] + '\\b', 'i')); name = k >= 0 ? t.slice(0, k + slug.split('-').slice(-1)[0].length) : slug.replace(/-/g, ' '); }
+    const city = ((t.slice(name.length).match(/^\s*(.+?), FL/) || [])[1] || '').trim();
+    const range = (t.match(/, FL · (.+?\b(?:\d{4}|'\d\d))/) || [])[1] || '';
+    const ys = [...range.matchAll(/(\d{4})|'(\d\d)/g)].map(x => x[1] ? +x[1] : 2000 + +x[2]), end = ys.length ? ys[ys.length - 1] : yr;
+    const when = t.match(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) at (\d{1,2}:\d\d ?[ap]m)/i);
+    const fmt = (t.match(/\b(Singles|Doubles|Mixed|Bag Tag|Team|Putting)\b/i) || [])[1] || '';
+    if (!name || !city || end < yr) continue;
+    seen.add(id); out.push({ id: 'dgsl-' + id, name, url, city, day: when ? when[1] : '', time: when ? when[2].replace(' ', '') : '', format: fmt, pdga: /\bPDGA\b/.test(t) });
+  }
+  return out;
+}
+
 const geoCache = new Map();
 async function geocode(city){
   const key = city.toLowerCase();
@@ -169,8 +189,11 @@ async function build(){
     const p = await place(ev, x.city, x.venue); if (p) events.push(p);
   }
   events.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
+  try { for (const l of await dgsLeagues()){ const p = await place(l, l.city, ''); if (p) LEAGUES.push(p); } LEAGUES.sort((a, b) => a.drive - b.drive || a.name.localeCompare(b.name)); }
+  catch(e){ console.error('Disc Golf Scene leagues skipped: ' + e.message); }
   return events;
 }
+const LEAGUES = [];
 
 let events = null, note = '';
 try { events = await build(); } catch(e){ note = 'PDGA fetch failed: ' + e.message; }
@@ -185,5 +208,5 @@ if (!events || !events.length){
     process.exit(0);
   } catch(e){ events = []; note += '; no live list either'; }
 }
-process.stdout.write(JSON.stringify({ fetched: new Date().toISOString(), source: 'PDGA', events }) + '\n');
-console.error('events: ' + events.length + (note ? ' (' + note + ')' : ''));
+process.stdout.write(JSON.stringify({ fetched: new Date().toISOString(), source: 'PDGA', events, leagues: LEAGUES }) + '\n');
+console.error('events: ' + events.length + ', leagues: ' + LEAGUES.length + (note ? ' (' + note + ')' : ''));

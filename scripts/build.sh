@@ -17,5 +17,6 @@ put disc-golf/news.json '{"items":[]}'
 put marsh-light/launches.json '{"launches":[]}'
 put marsh-light/news.json '{"items":[]}'
 put marsh-light/ebird.json '{"hotspots":[]}'
+put marsh-light/events.json '{"events":[]}'
 rm -f _site/marsh-light/icons/icon.svg _site/disc-golf/icons/icon.svg
 echo "built $(du -sh _site | cut -f1)"

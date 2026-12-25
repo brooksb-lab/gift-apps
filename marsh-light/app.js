@@ -54,6 +54,21 @@ function loadFromStore(){
   renderPins();
   if (B.tabs.current() === 'cal') renderCal();
 }
+// Live events (bird walks, field trips, talks) from Florida groups' public calendars, merged into the hand-picked festivals.
+fetch('events.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+  if (!j || !Array.isArray(j.events)) return;
+  const key = e => String(e.name).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24) + e.start;
+  const have = new Set(EVENTS.map(key));
+  for (const e of j.events){
+    if (!e || typeof e.name !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.start) || !/^https:\/\//.test(e.url || '') || have.has(key(e))) continue;
+    if (e.spot && !SPOTS.some(s => s.id === e.spot)) e.spot = '';
+    EVENTS.push({ id: String(e.id), name: e.name.slice(0, 120), start: e.start, end: e.end, where: String(e.where || e.src || '').slice(0, 80) + (e.time ? ' · ' + fmtClock(e.time) : ''), spot: e.spot || '', url: e.url, live: true });
+    have.add(key(e));
+  }
+  EVENTS.sort((a, b) => a.start.localeCompare(b.start));
+  if (B.tabs.current() === 'cal') renderCal();
+}).catch(() => {});
+function fmtClock(t){ const [h, m] = t.split(':').map(Number); return ((h + 11) % 12 + 1) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); }
 const allSpots = () => SPOTS.concat(places);
 const spotById = id => allSpots().find(s => s.id === id);
 const inSeason = (s, m) => (s.months||[]).includes(m || CUR_M);

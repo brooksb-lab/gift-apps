@@ -6,6 +6,8 @@ const APP = process.argv[2];
 const LIVE = process.env.FALLBACK_URL || 'https://brooks-gifts.vercel.app/' + APP + '/news.json';
 
 const WILD = /\b(birds?|birding|birders?|wildlife|manatees?|sea turtles?|turtles?|gators?|alligators?|crocodiles?|panthers?|(black )?bears?|herons?|egrets?|spoonbills?|storks?|cranes?|ibis|flaming(o|oes|os)|pelicans?|eagles?|ospreys?|owls?|hawks?|falcons?|kites?|vultures?|woodpeckers?|scrub-?jays?|ducks?|shorebirds?|terns?|plovers?|buntings?|warblers?|hummingbirds?|sparrows?|rookery|nesting|migrat(ion|ory|ing)|dolphins?|whales?|sharks?|manta rays?|stingrays?|otters?|bobcats?|coyotes?|deer|foxes|iguanas?|pythons?|snakes?|tortoises?|frogs?|butterfl(y|ies)|monarchs?|pollinators?|everglades|wetlands?|marsh(es)?|refuges?|preserves?|wildflowers?|springs)\b/i;
+// Dec 25: Marsh Light is now about getting outdoors and shooting generally, not only birds.
+const OUTDOOR = /\b(landscapes?|nature|outdoors?|national parks?|state parks?|hik(e|es|ing)|trails?|sunrise|sunset|golden hour|blue hour|milky way|astrophotography|night sky|stars?|eclipse|aurora|macro|seascapes?|beaches|coast(al)?|wetlands?|swamps?|springs?|kayak|camping|wildflowers?|butterfl(y|ies)|insects?)\b/i;
 const FLORIDA = /\b(florida|everglades|palm beach|miami|keys|okeechobee|tampa|sarasota|orlando|big cypress|sanibel|loxahatchee|jupiter|boynton|delray|merritt island|canaveral)\b/i;
 const GRIM = /\b(murder|homicide|shooting|shot dead|stabb|arrest|sexual|suicide|overdose|lawsuits?|sues?|suing|killed|killing|hunt(s|ing|ers?)?|seaquarium)\b/i;
 const SALE = /\b(sales?|deals?|doorbuster|giveaway|gift cards?|coupon|discount|% off|shipping deadlines?|prize draw|black friday|cyber monday)\b/i;
@@ -21,17 +23,25 @@ const SOURCES = {
     { name: 'WLRN', url: 'https://www.wlrn.org/environment.rss', cat: 'florida', max: 6, keep: x => WILD.test(x.title + ' ' + x.sum) },
     { name: 'WUSF', url: 'https://www.wusf.org/environment.rss', cat: 'florida', max: 5, keep: x => WILD.test(x.title + ' ' + x.sum) },
     { name: 'WGCU', url: 'https://www.wgcu.org/section/environment.rss', cat: 'florida', max: 5, days: 75, keep: x => WILD.test(x.title + ' ' + x.sum) },
+    { name: 'Outdoor Photographer', url: 'https://www.outdoorphotographer.com/feed/', cat: 'photo', max: 5, days: 60, keep: x => !SALE.test(x.title) },
+    { name: 'Nature TTL', url: 'https://www.naturettl.com/feed/', cat: 'photo', max: 4, days: 60 },
+    { name: 'Florida State Parks', url: 'https://www.floridastateparks.org/rss.xml', cat: 'florida', max: 4, days: 60 },
+    { name: 'National Parks Traveler', url: 'https://www.nationalparkstraveler.org/rss.xml', cat: 'florida', max: 3, days: 30, keep: x => FLORIDA.test(x.title + ' ' + x.sum) },
+    { name: 'Audubon Everglades', url: 'https://www.auduboneverglades.org/feed/', cat: 'birds', max: 4, days: 60 },
     { name: 'Everglades National Park', url: 'https://www.nps.gov/feeds/getNewsRSS.htm?id=ever', cat: 'florida', max: 3, keep: x => /everglades/i.test(x.title) },
     // Launches she can watch from the coast: Florida pads only, not Texas or California.
     { name: 'Spaceflight Now', url: 'https://spaceflightnow.com/feed/', cat: 'space', max: 6, days: 30, keep: x => /canaveral|kennedy|cape|florida|space coast|falcon|starliner|artemis|new glenn|vulcan|atlas v|blue origin|ula\b/i.test(x.title + ' ' + x.sum) && !/starbase|boca chica|vandenberg|texas/i.test(x.title) },
-    { name: 'PetaPixel', url: 'https://petapixel.com/feed/', cat: 'photo', max: 4, keep: x => WILD.test(x.title) },
-    { name: 'Photography Life', url: 'https://photographylife.com/feed', cat: 'photo', max: 4, days: 60, keep: x => WILD.test(x.title + ' ' + x.sum) || /telephoto|teleconverter|[4-8]00mm/i.test(x.title) },
-    { name: 'Fstoppers', url: 'https://fstoppers.com/rss.xml', cat: 'photo', max: 3, keep: x => WILD.test(x.title) },
-    { name: 'DPReview', url: 'https://www.dpreview.com/feeds/news.xml', cat: 'photo', max: 3, keep: x => WILD.test(x.title) || /telephoto|teleconverter|[4-8]00mm/i.test(x.title) },
+    { name: 'PetaPixel', url: 'https://petapixel.com/feed/', cat: 'photo', max: 5, keep: x => WILD.test(x.title) || OUTDOOR.test(x.title) },
+    { name: 'Photography Life', url: 'https://photographylife.com/feed', cat: 'photo', max: 5, days: 60, keep: x => WILD.test(x.title + ' ' + x.sum) || OUTDOOR.test(x.title) || /telephoto|teleconverter|[4-8]00mm/i.test(x.title) },
+    { name: 'Fstoppers', url: 'https://fstoppers.com/rss.xml', cat: 'photo', max: 4, keep: x => WILD.test(x.title) || OUTDOOR.test(x.title) },
+    { name: 'DPReview', url: 'https://www.dpreview.com/feeds/news.xml', cat: 'photo', max: 4, keep: x => WILD.test(x.title) || OUTDOOR.test(x.title) || /telephoto|teleconverter|[4-8]00mm/i.test(x.title) },
   ],
   'disc-golf': [
     { name: 'PDGA', url: 'https://www.pdga.com/frontpage/feed', cat: 'news', max: 8, days: 60 },
     { name: 'Disc Golf Pro Tour', url: 'https://www.dgpt.com/feed/', cat: 'news', max: 8, days: 60 },
+    { name: 'Ultiworld Disc Golf', url: 'https://discgolf.ultiworld.com/feed/', cat: 'news', max: 6, days: 45 },
+    { name: 'Discraft', url: 'https://www.discraft.com/blog/feed', cat: 'discs', max: 3, days: 60 },
+    { name: 'MVP Disc Sports', url: 'https://mvpdiscsports.com/feed/', cat: 'discs', max: 3, days: 60 },
     { name: 'JomezPro', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCmGyCEbHfY91NFwHgioNLMQ', cat: 'video', max: 6 },
     { name: 'DGPT video', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UCw0WzNn6m2Na6ZW7rKqWI3g', cat: 'video', max: 5 },
     { name: 'Gatekeeper Media', url: 'https://www.youtube.com/feeds/videos.xml?channel_id=UC9a1V9evArQaHOlkqeY63Iw', cat: 'video', max: 5 },

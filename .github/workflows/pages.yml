@@ -48,6 +48,7 @@ jobs:
           keep data/marsh-light/news.json node scripts/fetch-news.mjs marsh-light
           keep data/disc-golf/news.json node scripts/fetch-news.mjs disc-golf
           keep data/marsh-light/ebird.json node scripts/fetch-ebird.mjs
+          keep data/marsh-light/events.json node scripts/fetch-ml-events.mjs
           keep data/disc-golf/results.json node scripts/fetch-results.mjs
           keep data/disc-golf/player.json node scripts/fetch-player.mjs
       - name: Commit if anything changed

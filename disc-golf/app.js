@@ -92,12 +92,14 @@ const evRange = e => e.end && e.end !== e.start ? fmtDay(e.start)+' to '+fmtDay(
 const evOn = (e, d) => d >= e.start && d <= (e.end || e.start);
 const evCourse = e => courseById(e.course || e.near);
 const evWhere = e => e.course && courseById(e.course) ? courseById(e.course).name : esc(e.city)+', near '+(courseById(e.near) ? courseById(e.near).short || courseById(e.near).name : 'a course');
+let leagues = []; // weekly leagues from Disc Golf Scene, in events.json
 const TIER = { A:'A-tier', B:'B-tier', C:'C-tier', XA:'A-tier', XB:'B-tier', XC:'C-tier', M:'Major', NT:'Elite', ES:'Elite Series', L:'League' };
 async function loadEvents(){
   try {
     const r = await fetch('events.json', { cache: 'no-cache' }); if (!r.ok) return;
     const j = await r.json();
     events = (j.events || []).filter(e => e && typeof e.start === 'string' && (e.end || e.start) >= TODAY);
+    leagues = (j.leagues || []).filter(l => l && l.name && l.url && /^https:\/\/www\.discgolfscene\.com\//.test(l.url));
     eventsAt = j.fetched || null;
     if (B.tabs.current() === 'cal') renderCal();
     renderPins();
@@ -649,6 +651,9 @@ function renderEvents(){
   if (!list.length) h += '<div class="empty">'+(!events.length ? 'The tournament list didn\'t load. It needs a signal.' : ma60 ? 'No MA60 sign-ups this close yet. Try a longer drive, or check back as events fill.' : 'Nothing posted this close yet. Try a longer drive.')+'</div>';
   let month = '';
   list.forEach(e => { const mk = e.start.slice(0, 7); if (mk !== month){ month = mk; const d = parse(e.start); h += '<div class="grp mhead">'+MF[d.getMonth()]+(d.getFullYear() !== NOW.getFullYear() ? ' '+d.getFullYear() : '')+'</div>'; } h += evCard(e); });
+  const lg = leagues.filter(l => (l.drive || 999) <= evReach);
+  if (lg.length && !ma60){ h += '<div class="grp mhead">Weekly leagues</div>' + lg.map(l => '<a class="evcard" href="'+esc(l.url)+'" target="_blank" rel="noopener"><span class="dtile"><b>'+esc(l.day || 'Wk')+'</b><span>'+esc(l.time || '')+'</span></span>'+
+    '<span class="tx"><span class="t">'+esc(l.name)+'</span><span class="s">'+esc(l.city)+'</span><span class="tags"><em>League</em>'+(l.format ? '<em>'+esc(l.format)+'</em>' : '')+'<em class="dr">'+driveText(l.drive)+'</em>'+(l.course && evHome({course:l.course}) ? '<em class="home">Your course</em>' : '')+'</span></span></a>').join(''); }
   h += '<div class="note">From PDGA and Disc Golf Scene'+(eventsAt ? ', updated '+fmtDay(eventsAt.slice(0,10)) : '')+'. Drive times are estimates from home.</div>';
   c.innerHTML = h;
   wireSeg(c);
