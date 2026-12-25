@@ -1,3 +1,5 @@
+// Home Screen app: tag the root first thing, so base/grid.css can size it to the full screen before the first layout.
+if (window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) document.documentElement.classList.add('standalone');
 // Opening animation engine. Each app's splash.js gives it a scene, the moves for its wordmark and its way out.
 // Everything is drawn on a canvas (Safari cuts moving SVG shapes at the edge) at 12 drawings a second, with a small boil and
 // paper grain on each, off one clock that never jumps while the app is busy loading. A tap skips to the way out.

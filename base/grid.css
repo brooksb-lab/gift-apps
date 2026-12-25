@@ -10,7 +10,7 @@
    --gap    from the bottom of the screen to the tab bar
    --foot   from the bottom of the screen to the top of the tab bar
    --clear  the bottom of whatever floats on the map: above the tab bar, with room for the Google mark
-   --vgap   what iOS left off the bottom of the page (measured in dock.js, normally 0) */
+   --vgap   kept at 0: nothing is pushed below the screen edge any more (iOS draws nothing there) */
 :root{
   --m:16px; --in:16px; --vgap:0px;
   --head:max(var(--top),12px);
@@ -19,6 +19,12 @@
 }
 
 /* ---------- edges: nothing between the app and the end of the screen ---------- */
+/* iOS 26 opens Home Screen apps with a viewport one clock-area short and draws nothing below it (WebKit 301108), so the
+   tab bar was cut off. A root taller than that short viewport makes iOS give the page the whole screen. 100vh is the full
+   screen there; the min() keeps a browser tab from growing a scroll. */
+@media (display-mode: standalone){html,body{height:100vh}html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}}
+html.standalone,html.standalone body{height:100vh}
+html.standalone{min-height:min(100lvh,calc(100% + env(safe-area-inset-top)))}
 .app,.game,#intro,#scrim,#tour{bottom:calc(var(--vgap)*-1)}
 :root #dock{left:var(--m);right:var(--m);max-width:var(--col);bottom:calc(max(var(--gap),calc(var(--kb) + 8px)) - var(--vgap))}
 :root #sheet{bottom:calc(var(--vgap)*-1);max-width:calc(var(--col) + var(--m)*2);box-shadow:inset 0 1px 0 var(--glass-hi),0 -20px 50px -20px #0006,0 120px 0 var(--sheet)}

@@ -114,15 +114,11 @@ if (window.visualViewport){
 const left = $('.mapfoot .left');
 if (left && window.ResizeObserver) new ResizeObserver(() => { const h = left.offsetHeight; document.documentElement.style.setProperty('--askup', (h ? h + 8 : 0) + 'px'); }).observe(left);
 
-/* From the Home Screen, iOS sometimes lays the page out short of the real screen (by the height of the clock area), or leaves it
-   shifted after the keyboard closes. Either one shows as a bar along the bottom. --vgap is how much is missing; base/grid.css
-   stretches everything pinned to the bottom by it. It is 0 on a page that fits. */
+/* From the Home Screen, iOS 26 lays the page out short of the real screen (by the clock area) and draws nothing below it.
+   base/grid.css fixes that by making the root fill the screen. Here we only undo a scroll left behind by the keyboard. */
 if (B.isStandalone()){
-  const ruler = document.createElement('div'); ruler.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none'; document.body.append(ruler);
-  let was = -1;
   const typing = () => /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '');
-  const fit = () => { if (typing()) return; if (scrollY || (window.visualViewport && visualViewport.offsetTop && visualViewport.scale < 1.05)) scrollTo(0, 0);
-    const g = Math.round(ruler.offsetHeight - innerHeight), v = g > 0 && g <= 120 ? g : 0; if (v !== was){ was = v; document.documentElement.style.setProperty('--vgap', v + 'px'); } };
+  const fit = () => { if (typing()) return; if (scrollY || (window.visualViewport && visualViewport.offsetTop && visualViewport.scale < 1.05)) scrollTo(0, 0); };
   const soon = () => { fit(); setTimeout(fit, 120); setTimeout(fit, 600); };
   ['resize', 'pageshow', 'orientationchange', 'focusout'].forEach(t => addEventListener(t, soon));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) soon(); });
