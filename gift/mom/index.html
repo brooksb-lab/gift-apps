@@ -220,7 +220,7 @@ body.open:not(.shown) .rv{animation-play-state:paused}
     }
     function edges() {
       const n = pts.length, L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
-      const T = L[n - 1] || 1, maxG = Math.min(18, T * .05), a = [], b = [];
+      const T = L[n - 1] || 1, maxG = Math.min(30, T * .09), a = [], b = [];
       for (let i = 0; i < n; i++) {
         const p = pts[i], q = pts[Math.min(n - 1, i + 1)], r = pts[Math.max(0, i - 1)], dx = q.x - r.x, dy = q.y - r.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
         const g = maxG * Math.pow(1 - L[i] / T, .8) / 2, k = Math.min(1, g / 2);
@@ -232,7 +232,8 @@ body.open:not(.shown) .rv{animation-play-state:paused}
     function fibre(c, ps) { // the white core of the paper along a torn edge, with a soft shadow under it
       c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
       c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
-      c.strokeStyle = pal().edge; c.lineWidth = 2.4; line(c, ps); c.stroke(); c.restore();
+      c.strokeStyle = pal().edge; c.lineWidth = 3.2; line(c, ps); c.stroke();
+      c.shadowColor = 'transparent'; c.globalAlpha = .55; c.lineWidth = 1.2; line(c, ps.map((p, i) => ({ x: p.x + Math.sin(i * 1.7) * 1.4, y: p.y + Math.cos(i * 2.3) * 1.4 }))); c.stroke(); c.restore();
     }
     function draw() {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0);
