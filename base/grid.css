@@ -180,5 +180,6 @@ body,body.hasnear{--wb:calc(var(--foot) + 12px)}
   :root #sheet.tall,:root #sheet.withhero{height:calc(100dvh - var(--foot) - 32px)}
   :root .sheeton .wbar{top:auto;bottom:var(--wb);left:calc(var(--dockl) + var(--dockw) + 24px);right:24px}
   :root .sheeton.wxsheet .wbar{left:calc(var(--dockl) + var(--dockw) + 24px)}
+  :root .sheeton #dock[data-on=acts]{left:var(--dockl);right:auto;width:var(--dockw);max-width:var(--dockw);margin:0}
   :root .sheeton #map .gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--wb) + var(--wbh) + 2px)!important}
 }
