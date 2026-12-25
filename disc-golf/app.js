@@ -225,7 +225,7 @@ function ruler(v, now){
   const n = Math.max(10, Math.min(120, Math.round(v / 5) * 5)); range = v >= 117.5 ? 120 : v + .5;
   const k = allCourses().filter(inReach).length; DGB.words(range >= 120 ? 'Any drive' : 'Within ' + tlab(n), k + (k === 1 ? ' course' : ' courses'));
   if (!gm) return;
-  const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#C8552D', strokeWeight: 2.5, strokeOpacity: .9 });
+  const mi = reachMiles(v); gm.reach(HOME, mi); gm.ring(HOME, mi, { strokeColor: '#C8552D', strokeWeight: 2.5, strokeOpacity: .9 }); if (gm._ring) gm._ring.setVisible(document.body.classList.contains('driving')); // the drive circle shows only while picking a drive
   const key = allCourses().concat(stops).filter(inReach).map(c => c.id).join(); if (now || key !== shown){ shown = key; renderPins(); }
 }
 function renderPins(){
@@ -264,9 +264,12 @@ $('#mapopts').onclick = () => quitPick() || B.dock.menu([
     if (!events.length) return toast('No tournaments posted right now');
     evOnMap = !evOnMap; mapFlags(); renderPins(); if (evOnMap && gm) gm.fitBox(boxOf(events.filter(e => e.lat && e.drive <= 180).map(e => ({ lat: e.lat, lon: e.lon })))); } },
   { icon: ICO.Wind, t: windOn ? 'Hide wind on the map' : 'Wind on the map', s: windOn ? 'Follows the hour on the board' : 'See which way it blows', run(){ windOn = !windOn; B.lset('dg:wind', windOn ? '1' : '0'); } },
+  { icon: ICO.Car, t: 'How far to drive', s: $('#drivet').textContent || 'Closer or farther courses', run(){ DGB.drive(true); } },
   { icon: ICO.Layers, t: satOn ? 'Plain map' : 'Satellite', s: satOn ? 'Roads and water' : 'See the fairways from above', run(){ satOn = !satOn; mapFlags(); if (gm) gm.setSatellite(satOn); } },
 ], '<div class="key"><span><i style="background:var(--pri)"></i>18 holes</span><span><i style="background:var(--short)"></i>Short</span><span><i style="background:var(--hot)"></i>Favorite</span></div>');
 $('#listbtn').onclick = openList;
+// The drive circle only shows while the drive picker is open (opened from the map options menu).
+{ const drive0 = DGB.drive; DGB.drive = on => { drive0(on); if (gm && gm._ring) gm._ring.setVisible(on); }; }
 
 /* ---------- wind-first weather ---------- */
 // Gusts count: a 6 mph day with 26 mph gusts is not calm on a putt.
@@ -1369,7 +1372,6 @@ function startTour(){
   setTimeout(() => B.intro.tour({ stops: [
     { el: '#board', title: 'The board', text: 'Wind and temperature. Drag across it for any hour. The arrows change the day, and the round button brings you back to now.', pad: 4 },
     { el: '#aibtn', title: 'Ask', text: 'Ask a question, or say what you played and it fills in the round. Nothing saves until you say so. On the other tabs it\'s at the top right.', pad: 4 },
-    { el: '#drivepill', title: 'How far to drive', text: 'Tap to show closer or farther courses.' },
     { el: '#listbtn', title: 'All courses', text: 'Your favorites first, then the closest.' },
     { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, moving wind, and more.' },
     { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', pad: -2, round: 28 },

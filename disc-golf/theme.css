@@ -341,3 +341,6 @@ body{background:var(--bg)}
 
 /* Date row under Today: side to side only, so a swipe never wanders up and down (Dec 25) */
 .dayrow{overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain}
+
+/* The drive-time pill is gone from the map; How far to drive lives in the map options menu (Dec 25) */
+#drivepill{display:none!important}
