@@ -296,7 +296,11 @@ B.wxSheet = {
   data, shape, moon, label,
   async open(o){
     const p = o.place, title = p.home ? 'Weather at home' : p.name, X = B.X || '';
+    // The weather bar stays at the bottom and the sheet rises out of it, so it never jumps to the top for this sheet.
+    if (!B.sheet._wx){ B.sheet._wx = 1; const open0 = B.sheet.open; B.sheet.open = function(){ document.body.classList.remove('wxsheet'); return open0.apply(this, arguments); };
+      new MutationObserver(() => { if (!document.body.classList.contains('sheeton')) document.body.classList.remove('wxsheet'); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
     B.sheet.open('<div class="shead"><div style="flex:1"><h2>' + esc(title) + '</h2><div class="meta">' + (o.meta || 'Checking the forecast…') + '</div></div>' + X + '</div><div id="wxsbody" class="wxs"><div class="wind loading">Checking the forecast…</div></div>' + (o.acts || ''), root => { if (o.after) o.after(root); });
+    document.body.classList.add('wxsheet');
     const hit = await data(p.lat, p.lon, o.ns || 'wx'), el = document.getElementById('wxsbody');
     if (!el) return;
     if (!hit){ el.innerHTML = '<p class="p">The full forecast needs a signal. Try again in a minute.</p>'; return; }

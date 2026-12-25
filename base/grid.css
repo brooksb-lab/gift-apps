@@ -169,3 +169,5 @@ body{--attr:22px}
 :root .aibtn,:root .hasnear .aibtn{bottom:calc(var(--wb) + var(--wbh) + 12px + var(--attr) + var(--askup,0px))}
 /* Dec 25: the weather bar sits one grid step (12px) above the tab bar, the same gap as Ask above the bar. */
 body,body.hasnear{--wb:calc(var(--foot) + 12px)}
+/* Dec 25: opening the full weather keeps the bar at the bottom; it fades into the sheet rising over it. */
+:root .sheeton.wxsheet .wbar{top:auto;bottom:var(--wb);opacity:0;transform:translateY(-16px) scale(.98);pointer-events:none;transition:opacity .25s,transform .35s var(--ez,ease)}
