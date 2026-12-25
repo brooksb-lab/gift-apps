@@ -79,15 +79,15 @@ li small{display:block;color:var(--ink2);font-size:14px;margin-top:2px}
 .rv{opacity:0;translate:0 18px}
 body.open .rv{animation:up .8s var(--ease) forwards}
 @keyframes up{to{opacity:1;translate:0 0}}
-
-.hero .sun{transform-box:view-box;transform-origin:512px 512px}
-body.open .hero .sun{animation:rise 2.2s cubic-bezier(.22,.8,.25,1) .15s both}
-@keyframes rise{from{transform:translateY(520px)}to{transform:none}}
-body.open .hero .heron{animation:fade 1.4s ease .9s both}
-body.open .hero .refl rect{transform-box:fill-box;transform-origin:50% 50%;animation:ripple 1.4s var(--ease) 1.2s both}
-body.open .hero .refl rect:nth-child(2){animation-delay:1.35s}body.open .hero .refl rect:nth-child(3){animation-delay:1.5s}
-@keyframes ripple{from{transform:scaleX(0);opacity:0}}
-@keyframes fade{from{opacity:0;transform:translateY(14px)}}
+/* the opening: the app's own splash plays over the page, then opens onto it (Dec 25, his ask: match the app openings exactly) */
+.splash{position:fixed;inset:0;overflow:hidden;z-index:96;pointer-events:none;animation:splash .5s 10s cubic-bezier(.22,1,.36,1) forwards}
+.splash.done{animation:splash .5s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes splash{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
+.splash canvas{display:block;width:100%;height:100%} .hwm{position:absolute;left:50%;translate:-50% 0;overflow:visible;pointer-events:none;filter:drop-shadow(0 4px 14px #0006)}
+.hwm{top:73.5%;width:min(80%,318px)} .hwm .sk{transform:skewX(-9deg);transform-origin:0 150px}
+.splash.in{animation:sin .22s ease-out both}
+@keyframes sin{from{opacity:0}}
+body.open:not(.shown) .rv{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;translate:none}}
 </style>
 </head>
@@ -119,6 +119,7 @@ body.open .hero .refl rect:nth-child(2){animation-delay:1.35s}body.open .hero .r
  <p class="hint"><i></i>Tap to open</p>
 </section>
 
+<template id="splashT"><div class="splash" aria-hidden="true"><canvas></canvas><svg class="hwm ml" viewBox="-10 -30 1275 210" fill="none" stroke="#F4EFE6" stroke-width="26" stroke-linejoin="round"><clipPath id="hmc"><path d="M-30-5H1285V155H-30z"/></clipPath><g class="sk"><g clip-path="url(#hmc)"><path class="l" d="M15 150V0M15 10L53 100L91 10M91 150V0"/><path class="l" d="M142 150V33Q142 15 160 15H194Q212 15 212 33V150"/><path class="l" d="M269 150V0M269 15H321Q339 15 339 33V57Q339 75 321 75H269M312 75L339 150"/><path class="l" d="M466 45V33Q466 15 448 15H414Q396 15 396 33V55Q396 73 414 75L448 77Q466 79 466 97V117Q466 135 448 135H414Q396 135 396 117V105"/><path class="l" d="M523 0V150M593 0V150M523 75H593"/><path class="l" d="M728 0V150M728 135H795"/><path class="l" d="M852 0V150"/><path class="l" d="M979 45V33Q979 15 961 15H927Q909 15 909 33V117Q909 135 927 135H961Q979 135 979 117V85H949"/><path class="l" d="M1036 0V150M1106 0V150M1036 75H1106"/><path class="l" d="M1156 15H1240M1198 15V150"/></g><clipPath id="hsc"><path d="M147 20H207 V87H147 Z"/></clipPath><g clip-path="url(#hsc)"><g class="sr"><circle cx="177" cy="87" r="24" fill="#FFA25A" stroke="none"/></g></g><path class="hz" d="M131 92H223" stroke="#6FD1CC" stroke-width="12" stroke-linecap="round"/></g></svg></div></template>
 <main id="open">
  <div class="hero"><svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="hs" gradientUnits="userSpaceOnUse" x1="0" y1="88" x2="0" y2="936"><stop stop-color="#A8EAE4"/><stop offset=".5" stop-color="#56B7B2"/><stop offset="1" stop-color="#2E8C8A"/></linearGradient><linearGradient id="hk" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5B3866"/><stop offset=".6" stop-color="#4A2C52"/><stop offset="1" stop-color="#26142C"/></linearGradient><clipPath id="hu"><rect width="1024" height="790"/></clipPath></defs>
 <g clip-path="url(#hu)"><circle class="sun" cx="512" cy="512" r="424" fill="url(#hs)"/></g>
@@ -135,8 +136,8 @@ body.open .hero .refl rect:nth-child(2){animation-delay:1.35s}body.open .hero .r
    <a class="cta" id="cta" href="https://brooks-gifts.vercel.app/marsh-light/" target="_blank" rel="noopener">Open Marsh Light<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
    <div class="copyrow"><button class="copy" id="copy">Copy link</button></div>
   </div>
-  <section class="rv" style="animation-delay:1.6s" aria-labelledby="hs">
-   <h2 id="hs">Add it to your Home Screen</h2>
+  <section class="rv" style="animation-delay:1.6s" aria-labelledby="homescreen">
+   <h2 id="homescreen">Add it to your Home Screen</h2>
    <p class="sub">Do this once and it opens like any other app.</p>
    <ol>
     <li><span class="n">1</span><p>Tap <b>Open Marsh Light</b> above.<small>It opens in Safari.</small></p></li>
@@ -150,7 +151,18 @@ body.open .hero .refl rect:nth-child(2){animation-delay:1.35s}body.open .hero .r
 <script>
 {
  const b=document.body,btn=document.getElementById('openBtn'),url="https://brooks-gifts.vercel.app/marsh-light/";
- const open=()=>{if(b.classList.contains('open'))return;b.classList.add('open');window.scrollTo(0,0);setTimeout(()=>document.querySelector('h1').setAttribute('tabindex','-1'),0);};
+ const shown=()=>b.classList.add('shown');
+ // the app's own opening, from the app's own files: base/splash.js runs it, the app's splash.js gives it the scene
+ const play=()=>{
+  const t=document.getElementById('splashT'); if(!t){shown();return;}
+  document.body.appendChild(t.content.cloneNode(true)); const L=document.querySelector('.splash'); L.classList.add('in');
+  new MutationObserver((m,o)=>{ if(!L.isConnected||L.style.pointerEvents==='none'||L.classList.contains('done')){o.disconnect();shown();} }).observe(L,{attributes:true,attributeFilter:['style','class']});
+  new MutationObserver((m,o)=>{ if(!L.isConnected){o.disconnect();shown();} }).observe(document.body,{childList:true});
+  const load=(src,next)=>{const e=document.createElement('script');e.src=src;e.onload=next;e.onerror=()=>{L.remove();shown();};document.body.appendChild(e);};
+  load('/base/splash.js',()=>load('/marsh-light/splash.js'));
+  setTimeout(shown,12000);
+ };
+ const open=()=>{if(b.classList.contains('open'))return;b.classList.add('open');window.scrollTo(0,0);setTimeout(()=>document.querySelector('h1').setAttribute('tabindex','-1'),0);setTimeout(play,location.hash==='#open'?0:650);};
  btn.addEventListener('click',open);
  if(location.hash==='#open')open();
  const c=document.getElementById('copy');
