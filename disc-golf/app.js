@@ -137,12 +137,15 @@ const seniorCount = e => { const d = divsOf(e); return d && d[SENIOR] ? d[SENIOR
 const evShown = (e, reach) => (e.drive || 999) <= reach && (!ma60 || seniorCount(e) > 0);
 // Send to Tesla: the iPhone share sheet with the course name and a map link.
 // The Tesla app shows up in that list and sends it to the car's navigation.
+// Already in the car (the Tesla browser): Send to Tesla has nothing to send to, so the card leaves it out.
+const INCAR = /\bTesla\b|QtCarBrowser/.test(navigator.userAgent);
 function sendToCar(c){
   const where = c.mine ? c.name : c.name + ', ' + c.city + ', FL';
   const url = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.lat.toFixed(5) + ',' + c.lon.toFixed(5));
   // If the share sheet can't open (not if he just closed it), copy instead, and failing that open the map link.
   const fallback = () => (navigator.clipboard ? navigator.clipboard.writeText(where + ' ' + url) : Promise.reject())
     .then(() => toast('Copied. Paste it in the Tesla app.'), () => { window.open(url, '_blank', 'noopener'); });
+  if (INCAR) return window.open(url, '_blank', 'noopener');
   if (navigator.share){
     navigator.share({ title: c.name, text: where, url }).catch(err => { if (!err || err.name !== 'AbortError') fallback(); });
     try { if (!localStorage.getItem('dg:teslatip')){ localStorage.setItem('dg:teslatip', '1'); toast('Choose Tesla in the list'); } } catch(e){}
@@ -420,7 +423,7 @@ function openCourse(id, fly){
     (c.udisc ? '<div class="small">Rated by '+(c.ratings||0).toLocaleString('en-US')+' players. <a href="https://udisc.com/courses/'+esc(c.udisc)+'" target="_blank" rel="noopener">Hole maps on UDisc</a></div>' : '')+
     nearStops(c)+
     B.notes.html('course:'+c.id, 'Tricky holes, where to park, which tees')+
-    '<div class="rows">'+rowb('planbtn', 'Plan', 'Plan a round', 'Pick a day, see the wind')+rowb('carbtn', 'Car', 'Send to Tesla')+(c.mine ? rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn') : '')+'</div>'+
+    '<div class="rows">'+rowb('planbtn', 'Plan', 'Plan a round', 'Pick a day, see the wind')+(INCAR ? '' : rowb('carbtn', 'Car', 'Send to Tesla'))+(c.mine ? rowb('editbtn', 'Edit', 'Edit')+rowb('delbtn', 'Trash', 'Remove', '', 'warn') : '')+'</div>'+
     '<div class="acts dk"><a class="btn" href="'+directions(c)+'" target="_blank" rel="noopener">'+ICO.Go+'Directions</a><button class="btn pri" id="playbtn">Keep score</button></div>',
     b => {
       B.satellite(b.querySelector('.hero') || $('#sheethead .hero'), { key: CFG.mapsKey, lat: c.lat, lon: c.lon }); B.notes.bind(b);
@@ -431,7 +434,7 @@ function openCourse(id, fly){
       b.querySelectorAll('[data-stop]').forEach(x => x.onclick = () => openStop(x.dataset.stop, true));
       b.querySelector('#favbtn').onclick = () => { toggleFav(c); const f = b.querySelector('#favbtn'); f.classList.toggle('on', isFav(c)); f.setAttribute('aria-pressed', isFav(c)); };
       b.querySelector('#planbtn').onclick = () => openRoundForm(null, c.id);
-      b.querySelector('#carbtn').onclick = () => sendToCar(c);
+      const cb = b.querySelector('#carbtn'); if (cb) cb.onclick = () => sendToCar(c);
       b.querySelector('#playbtn').onclick = () => startScore(c);
       b.querySelectorAll('[data-round]').forEach(x => x.onclick = () => openRound(x.dataset.round));
       b.querySelectorAll('[data-ev]').forEach(x => x.onclick = () => openEvent(x.dataset.ev));
