@@ -208,7 +208,8 @@ body.open:not(.shown) .rv{animation-play-state:paused}
     const cv = document.getElementById('paper'), el = o.closed; if (!cv) return null;
     const ctx = cv.getContext('2d'), mq = matchMedia('(prefers-color-scheme: light)'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const mk = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; };
-    const pal = () => mq.matches ? o.pal.light : o.pal.dark;
+    const QS = new URLSearchParams(location.search).get('scheme'); // ?scheme=dark or light, for checking
+    const pal = () => (QS ? QS === 'light' : mq.matches) ? o.pal.light : o.pal.dark;
     let W = 0, H = 0, dpr = 1, img = null, pts = [], axis = null, dir = 1, start = null, moved = false, busy = false, torn = false;
     const P = (x, y) => ({ x, y, j1: (Math.random() - .5) * 2.4, j2: (Math.random() - .5) * 2.4 });
     function render() {
