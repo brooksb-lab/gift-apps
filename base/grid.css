@@ -154,3 +154,4 @@ body.hasnear{--wb:calc(var(--clear) + var(--card-h) + 12px)}
 .dayrow.on{animation-name:drowup}@keyframes drowup{from{opacity:0;transform:translateY(10px) scale(.97)}}
 .nearby .nall{flex:none;width:auto;min-width:112px;justify-content:center;text-align:center}
 .nearby .nall .ntx{padding:0 18px}
+body:has(.dayrow.on) .mapfoot,:root body:has(.dayrow.on) .aibtn{opacity:0;pointer-events:none}
