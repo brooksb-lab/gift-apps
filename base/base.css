@@ -19,6 +19,11 @@ h1,h2,h3{font-family:var(--font-display);font-weight:560;margin:0;letter-spacing
 /* ---------- map ---------- */
 #map{position:absolute;inset:0;background:var(--water)}
 .gpins{position:absolute;left:0;top:0}
+.gspider{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:3;color:var(--ink)}
+.gspider line{stroke:currentColor;stroke-width:1.5;stroke-opacity:.55;stroke-linecap:round;animation:fanline .3s var(--ease) backwards}
+.gspider circle{fill:currentColor;stroke:#fff;stroke-width:2}
+@keyframes fanline{from{stroke-opacity:0}}
+.gpin.fan{z-index:6!important}
 .gpin{position:absolute;transform:translate(-50%,-50%);padding:14.5px;line-height:0}
 .gpin.cluster .dot::before,.gpin.cluster .dot::after{display:none}
 .gpin.cluster .dot{width:28px;height:28px;margin:-6.5px;display:grid;place-items:center;font:700 13px/1 var(--font-ui);color:#fff}

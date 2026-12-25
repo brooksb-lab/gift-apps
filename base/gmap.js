@@ -60,7 +60,7 @@ B.createMap = async function(opts){
         if (!el){
           el = document.createElement('button'); el.className = 'gpin'; el.type = 'button';
           el.innerHTML = '<span class="dot"></span><span class="lbl"></span>';
-          el.addEventListener('click', e => { e.stopPropagation(); if (opts.onTap && !d.static) opts.onTap(el.dataset.id); });
+          el.addEventListener('click', e => { e.stopPropagation(); if (this.spread){ this.spread = null; this.draw(); } if (opts.onTap && !d.static) opts.onTap(el.dataset.id); });
           g.maps.OverlayView.preventMapHitsFrom(el);
           this.box.appendChild(el); this.els.set(d.id, el);
         }
@@ -86,13 +86,25 @@ B.createMap = async function(opts){
       if (opts.avoid) document.querySelectorAll(opts.avoid).forEach(e => { const r = e.getBoundingClientRect();
         if (r.width && r.height) taken.push({ x0: r.left - R.left + ox - 4, x1: r.right - R.left + ox + 4, y0: r.top - R.top + oy - 4, y1: r.bottom - R.top + oy + 4, id: 'ui' }); });
       this.items.forEach(d => pts.set(d.id, pr.fromLatLngToDivPixel(new g.maps.LatLng(d.lat, d.lon))));
+      // Places on the very same spot fan out around it when their number is tapped, each tied back to the spot by a line.
+      const fan = this.spread ? this.items.filter(d => this.spread.has(d.id)) : [];
+      if (this.spread && fan.length < 2) this.spread = null;
+      const hub = this.spread ? fan.reduce((a, d) => ({ x: a.x + pts.get(d.id).x / fan.length, y: a.y + pts.get(d.id).y / fan.length }), { x: 0, y: 0 }) : null;
+      if (hub){
+        const n = fan.length, r = n === 2 ? 40 : Math.min(110, 34 + n * 7), a0 = n === 2 ? Math.PI : -Math.PI / 2;
+        fan.forEach((d, i) => { const a = a0 + i * 2 * Math.PI / n; pts.set(d.id, { x: hub.x + r * Math.cos(a), y: hub.y + r * Math.sin(a), dx: Math.cos(a), dy: Math.sin(a) }); });
+      }
+      if (!this.web){ this.web = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); this.web.setAttribute('class', 'gspider'); this.box.prepend(this.web); }
+      this.web.innerHTML = hub ? fan.map(d => { const q = pts.get(d.id); return '<line x1="' + hub.x + '" y1="' + hub.y + '" x2="' + q.x + '" y2="' + q.y + '"/>'; }).join('') + '<circle cx="' + hub.x + '" cy="' + hub.y + '" r="4"/>' : '';
+      if (hub) taken.push({ x0: hub.x - 6, x1: hub.x + 6, y0: hub.y - 6, y1: hub.y + 6, id: 'hub' });
       const order = this.items.slice().sort((a,b) => (b.id===this.sel) - (a.id===this.sel) || (b.rank||0) - (a.rank||0));
       // Pins closer than a fingertip join a group: one numbered bubble that zooms in when tapped.
       const groups = [];
       order.forEach(d => {
         const p = pts.get(d.id);
-        const gr = d.static || d.dim || d.id === this.sel ? null : groups.find(x => !x.lock && Math.hypot(x.x - p.x, x.y - p.y) < 30);
-        if (gr) gr.m.push(d); else groups.push({ x: p.x, y: p.y, m: [d], lock: !!d.static || !!d.dim || d.id === this.sel });
+        const fanned = !!(this.spread && this.spread.has(d.id));
+        const gr = d.static || d.dim || d.id === this.sel || fanned ? null : groups.find(x => !x.lock && Math.hypot(x.x - p.x, x.y - p.y) < 30);
+        if (gr) gr.m.push(d); else groups.push({ x: p.x, y: p.y, m: [d], lock: !!d.static || !!d.dim || d.id === this.sel || fanned });
       });
       this.clusters = this.clusters || [];
       let ci = 0;
@@ -102,13 +114,13 @@ B.createMap = async function(opts){
         let el = this.clusters[ci];
         if (!el){
           el = document.createElement('button'); el.type = 'button'; el.innerHTML = '<span class="dot"></span>';
-          el.addEventListener('click', e => { e.stopPropagation(); this.zoomTo(el._m); });
+          el.addEventListener('click', e => { e.stopPropagation(); this.spread = null; if (this.sameSpot(el._m)){ this.spread = new Set(el._m.map(d => d.id)); this.draw(); } else this.zoomTo(el._m); });
           g.maps.OverlayView.preventMapHitsFrom(el);
           this.box.appendChild(el); this.clusters[ci] = el;
         }
         el._m = x.m; el.className = 'gpin cluster ' + (x.m[0].cls || '').replace(/\bsel\b/, '');
         el.querySelector('.dot').textContent = x.m.length;
-        el.setAttribute('aria-label', x.m.length + ' places here. Tap to zoom in.');
+        el.setAttribute('aria-label', x.m.length + (this.sameSpot(x.m) ? ' places at this spot. Tap to show them.' : ' places here. Tap to zoom in.'));
         el.style.left = x.x + 'px'; el.style.top = x.y + 'px'; el.style.display = ''; el.style.zIndex = 4;
         taken.push({ x0:x.x-14, x1:x.x+14, y0:x.y-14, y1:x.y+14, id:'c'+ci });
         ci++;
@@ -119,9 +131,9 @@ B.createMap = async function(opts){
         const el = this.els.get(d.id), p = pts.get(d.id), lbl = el.querySelector('.lbl');
         el.style.display = hidden.has(d.id) ? 'none' : '';
         if (hidden.has(d.id)) return;
-        el.style.left = p.x+'px'; el.style.top = p.y+'px';
+        el.style.left = p.x+'px'; el.style.top = p.y+'px'; el.classList.toggle('fan', p.dx != null);
         lbl.className = 'lbl';
-        if (!d.label || (d.dim && d.id !== this.sel) || !(showAll || d.id === this.sel || d.alwaysLabel)){ lbl.style.display = 'none'; return; }
+        if (!d.label || (d.dim && d.id !== this.sel && p.dx == null) || !(showAll || d.id === this.sel || d.alwaysLabel || p.dx != null)){ lbl.style.display = 'none'; return; }
         const isSel = d.id === this.sel;
         if (!isSel && taken.some(t => t.id === 'ui' && p.x > t.x0 && p.x < t.x1 && p.y > t.y0 && p.y < t.y1)){ lbl.style.display = 'none'; return; } // its pin is behind a button
         const o = isSel ? (/\bkind\b/.test(d.cls) ? 23 : 16) : /\bkind\b/.test(d.cls) ? 17 : /\bhome\b/.test(d.cls) ? 14 : 12;
@@ -131,15 +143,20 @@ B.createMap = async function(opts){
           { x0:p.x-w/2, x1:p.x+w/2, y0:p.y+o-1, y1:p.y+o+15, side:'b', t },
           { x0:p.x-w/2, x1:p.x+w/2, y0:p.y-o-15, y1:p.y-o+1, side:'t', t } ]; };
         const sh = shorter(d.label), cands = around(d.label).concat(sh ? around(sh) : []);
+        if (p.dx != null){ const out = Math.abs(p.dx) >= Math.abs(p.dy) ? (p.dx < 0 ? 'l' : 'r') : (p.dy < 0 ? 't' : 'b'); cands.sort((a, b) => (b.side === out) - (a.side === out)); } // a fanned name reads away from the spot
         const inside = b => b.x0 >= edge.x0 && b.x1 <= edge.x1 && b.y0 >= edge.y0 && b.y1 <= edge.y1;
         const free = b => inside(b) && !taken.some(t => t.id !== d.id && b.x0 < t.x1 && b.x1 > t.x0 && b.y0 < t.y1 && b.y1 > t.y0);
         let b = cands.find(free);
-        if (!b && (d.id === this.sel || d.alwaysLabel)) b = cands.find(inside) || cands[0];
+        if (!b && (d.id === this.sel || d.alwaysLabel || p.dx != null)) b = cands.find(inside) || cands[0];
         if (!b){ lbl.style.display = 'none'; return; }
         taken.push(b); lbl.textContent = b.t; lbl.style.display = ''; lbl.classList.add(b.side);
       });
     }
   }
+  // Within about 30 m of each other: zooming in would never pull them apart.
+  PinLayer.prototype.sameSpot = function(m){
+    return m.every(d => Math.abs(d.lat - m[0].lat) < 0.0003 && Math.abs(d.lon - m[0].lon) < 0.0003) || map.getZoom() >= 18;
+  };
   PinLayer.prototype.zoomTo = function(m){
     const b = new g.maps.LatLngBounds(); m.forEach(d => b.extend({ lat: d.lat, lng: d.lon }));
     const z = map.getZoom();
@@ -150,7 +167,7 @@ B.createMap = async function(opts){
   map.addListener('zoom_changed', () => layer.draw());
   map.addListener('idle', () => layer.draw()); // after a drag, names move clear of the buttons again
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layer.draw());
-  map.addListener('click', () => { if (opts.onMapTap) opts.onMapTap(); });
+  map.addListener('click', () => { if (layer.spread){ layer.spread = null; layer.draw(); return; } if (opts.onMapTap) opts.onMapTap(); });
   if (opts.onIdle) map.addListener('idle', opts.onIdle);
 
 
