@@ -108,12 +108,16 @@ async function geocode(city){
   const key = city.toLowerCase();
   if (geoCache.has(key)) return geoCache.get(key);
   let hit = null;
-  try {
-    const j = await (await get('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&country_code=US&name=' + encodeURIComponent(city))).json();
-    // Several towns share a name; take the biggest one in Florida.
-    hit = (j.results || []).filter(x => x.admin1 === 'Florida').sort((a, b) => (b.population || 0) - (a.population || 0))[0] || null;
-    if (hit) hit = { lat: hit.latitude, lon: hit.longitude };
-  } catch(e){}
+  // "Ft. Lauderdale" finds nothing; try the spelled-out name too (Dec 25: Winter Entry at Easterlin was dropped for this).
+  const tries = [...new Set([city, city.replace(/\bFt\.?\s/i, 'Fort ').replace(/\bSt\.?\s/i, 'Saint ').replace(/\bPt\.?\s/i, 'Port ').replace(/\bMt\.?\s/i, 'Mount '), city.replace(/\bSt\.?\s/i, 'St. ')])];
+  for (const name of tries){
+    try {
+      const j = await (await get('https://geocoding-api.open-meteo.com/v1/search?count=10&language=en&country_code=US&name=' + encodeURIComponent(name))).json();
+      // Several towns share a name; take the biggest one in Florida.
+      hit = (j.results || []).filter(x => x.admin1 === 'Florida').sort((a, b) => (b.population || 0) - (a.population || 0))[0] || null;
+      if (hit){ hit = { lat: hit.latitude, lon: hit.longitude }; break; }
+    } catch(e){}
+  }
   geoCache.set(key, hit);
   return hit;
 }
@@ -122,7 +126,11 @@ const STOP = new Set(['park','disc','golf','course','dgc','the','at','of','and',
 const words = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w));
 
 async function place(base, city, venue){
-  const at = await geocode(city); if (!at) return null;
+  let at = await geocode(city);
+  if (!at){ // no town match: use the course itself when its name is in the venue or event name
+    const ew = new Set(words(venue + ' ' + base.name)), c = COURSES.find(c => words(c.name).some(w => ew.has(w)));
+    if (c) at = { lat: c.lat, lon: c.lon }; else { console.error('events: no place for ' + base.name + ' (' + city + ')'); return null; }
+  }
   const near = COURSES.map(c => ({ c, mi: miles(at, c) })).filter(x => x.mi <= 15).sort((a, b) => a.mi - b.mi);
   // A course counts as the venue only when its own name shows up in the venue or event name.
   const ew = new Set(words(venue + ' ' + base.name));
