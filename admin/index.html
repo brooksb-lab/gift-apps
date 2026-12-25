@@ -276,7 +276,7 @@ for (const a of APPS) {
     }).catch(() => {});
 }
 
-// Latest deploy and open pull requests, from GitHub's public API.
+// Latest Vercel deploy (the status Vercel posts on main) and open pull requests, from GitHub's public API.
 const ago = d => {
   const m = Math.round((Date.now() - new Date(d)) / 6e4);
   if (m < 1) return 'just now';
@@ -285,13 +285,14 @@ const ago = d => {
   return h < 24 ? h + (h === 1 ? ' hour ago' : ' hours ago') : new Date(d).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
 };
 const gh = p => fetch('https://api.github.com/repos/' + REPO + p, {headers:{Accept:'application/vnd.github+json'}}).then(r => r.ok ? r.json() : Promise.reject(r.status));
-Promise.allSettled([gh('/actions/runs?per_page=1'), gh('/pulls?state=open&per_page=10')]).then(([runs, prs]) => {
+Promise.allSettled([gh('/commits/main'), gh('/commits/main/status'), gh('/pulls?state=open&per_page=10')]).then(([cm, st, prs]) => {
   const rows = [];
-  const run = runs.status === 'fulfilled' && runs.value.workflow_runs && runs.value.workflow_runs[0];
-  if (run) {
-    const live = run.status !== 'completed', ok = run.conclusion === 'success';
+  const c = cm.status === 'fulfilled' && cm.value;
+  const v = st.status === 'fulfilled' && (st.value.statuses || []).find(x => x.context === 'Vercel');
+  if (c && v) {
+    const live = v.state === 'pending', ok = v.state === 'success';
     const what = live ? 'Deploying now' : ok ? 'Last deploy went live' : 'Last deploy failed';
-    rows.push(`<div class="brow"><span class="dot ${live ? 'run' : ok ? 'ok' : 'bad'}"></span><div class="t"><b>${what}</b><small>${esc(ago(run.updated_at))} · ${esc((run.head_commit && run.head_commit.message || run.display_title || '').split('\n')[0].slice(0, 90))}</small></div><a class="more" href="${esc(run.html_url)}" target="_blank" rel="noopener">Details</a></div>`);
+    rows.push(`<div class="brow"><span class="dot ${live ? 'run' : ok ? 'ok' : 'bad'}"></span><div class="t"><b>${what}</b><small>${esc(ago(v.updated_at))} · ${esc(c.sha.slice(0, 7))} · ${esc((c.commit.message || '').split('\n')[0].slice(0, 80))}</small></div><a class="more" href="${esc(v.target_url || 'https://vercel.com/brooksb-labs-projects/brooks-gifts/deployments')}" target="_blank" rel="noopener">Details</a></div>`);
   } else {
     rows.push(`<div class="brow"><span class="dot"></span><div class="t"><b>Deploy status didn’t load</b><small>${onSite ? 'GitHub didn’t answer; the Deploys link below always works.' : 'Shows on the Home Screen copy of this page.'}</small></div></div>`);
   }
