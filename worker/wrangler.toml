@@ -13,4 +13,4 @@ PER_PHONE_DAY = "60"        # asks per phone per day
 # setup.sh fills in the id after it makes the namespace.
 [[kv_namespaces]]
 binding = "USAGE"
-id = "REPLACE_WITH_KV_ID"
+id = "0f047d1f718e470e8178227072c6417d"
