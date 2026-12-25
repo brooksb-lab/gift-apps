@@ -257,6 +257,7 @@ $$('#dock .tab').forEach(t => t.insertAdjacentHTML('afterbegin', TABIC[t.dataset
 $('#scflap').innerHTML = DGB.flap(1);
 function mapFlags(){ $('#mapopts').classList.toggle('on', favOnly || evOnMap || satOn); }
 $('#mapopts').onclick = () => quitPick() || B.dock.menu([
+  { icon: ICO.List, t: 'All courses', s: 'Favorites first, then the closest', run(){ openList(); } },
   { icon: ICO.Star, t: favOnly ? 'Show every course' : 'Only my favorites', s: favOnly ? 'Favorites are showing now' : 'The ones with a star', run(){
     if (!favOnly && !favs.size) return toast('Star a course first');
     favOnly = !favOnly; mapFlags(); renderPins(); if (favOnly && gm) gm.fitBox(boxOf(allCourses().filter(isFav))); else ruler(DGB.range(), true); } },
@@ -1372,8 +1373,7 @@ function startTour(){
   setTimeout(() => B.intro.tour({ stops: [
     { el: '#board', title: 'The board', text: 'Wind and temperature. Drag across it for any hour. The arrows change the day, and the round button brings you back to now.', pad: 4 },
     { el: '#aibtn', title: 'Ask', text: 'Ask a question, or say what you played and it fills in the round. Nothing saves until you say so. On the other tabs it\'s at the top right.', pad: 4 },
-    { el: '.nall', title: 'All courses', text: 'See all, at the end of these cards: your favorites first, then the closest.' },
-    { el: '#mapopts', title: 'What the map shows', text: 'Favorites only, tournaments nearby, moving wind, and more.' },
+    { el: '#mapopts', title: 'What the map shows', text: 'The full list is in here too. Favorites only, tournaments nearby, moving wind, and more.' },
     { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', pad: -2, round: 28 },
     { el: '#plus', title: 'Start a round', text: 'Keep score hole by hole, or add a course, a place or a disc.', pad: 4, round: 40 },
     { el: '[data-tab=career]', title: 'Career', text: 'Levels, badges and tournament results. The cloud button at the top of Career is Backup, and this tour is in there too.', pad: -2, round: 28 },

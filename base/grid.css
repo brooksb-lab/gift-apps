@@ -155,3 +155,7 @@ body.hasnear{--wb:calc(var(--clear) + var(--card-h) + 12px)}
 .nearby .nall{flex:none;width:auto;min-width:112px;justify-content:center;text-align:center}
 .nearby .nall .ntx{padding:0 18px}
 body:has(.dayrow.on) .mapfoot,:root body:has(.dayrow.on) .aibtn{opacity:0;pointer-events:none}
+
+/* Dec 25: no nearby cards on the map. The full list lives in the map options menu. */
+.nearby{display:none!important}
+body.hasnear{--wb:var(--clear)}

@@ -165,6 +165,7 @@ const TABIC = {Map: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="cur
 $$('#dock .tab').forEach(t => t.insertAdjacentHTML('afterbegin', TABIC[t.dataset.ic] || ICO[t.dataset.ic]));
 const mapFlags = () => $('#mapopts').classList.toggle('on', seasonOn || satOn || curView !== 'home');
 $('#mapopts').onclick = () => quitPick() || B.dock.menu([
+  { icon: ICO.List, t: 'Every place', s: 'All your spots, closest first', run(){ openList(); } },
   { icon: ICO.Home, t: 'Near home', s: curView === 'home' ? 'Showing now' : 'Palm Beach County', run(){ goView('home'); mapFlags(); } },
   { icon: ICO.Map, t: 'All of Florida', s: curView === 'fl' ? 'Showing now' : 'Every spot in the state', run(){ goView('fl'); mapFlags(); } },
   { icon: ICO.Globe, t: 'Around the country', s: curView === 'us' ? 'Showing now' : 'Spots worth a trip', run(){ goView('us'); mapFlags(); } },
@@ -551,8 +552,7 @@ function startTour(){
   setTimeout(() => B.intro.tour({ stops: [
     { el: '#skyb', title: 'The light, hour by hour', text: 'Drag across the sky for the light and rain at any hour. The arrows change the day. Tap Today to pick any day, and Now to come back.', pad: 4 },
     { el: '#aibtn', title: 'Ask', text: 'Ask a question, or say what you saw and it fills in the sighting. Nothing saves until you say so. On the other tabs it\'s at the top right.', pad: 4 },
-    { el: '.nall', title: 'Every place', text: 'See all, at the end of these cards, lists your spots, closest first, with what\'s good this month.' },
-    { el: '#mapopts', title: 'What the map shows', text: 'Near home, all of Florida, the season, rain, or satellite.' },
+    { el: '#mapopts', title: 'What the map shows', text: 'The full list is in here too. Near home, all of Florida, the season, rain, or satellite.' },
     { el: '[data-tab=birds]', title: 'Subjects', text: 'Birds, wildlife, scenic light and launches. Your life list, goals and bird ID are here. The cloud button at the top is Backup, and this tour is in there too.', pad: -2, round: 28 },
     { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', pad: 4, round: 40 },
     { el: '[data-tab=cal]', title: 'Calendar', text: 'Plan a day out around the weather and the light.', pad: -2, round: 28 },
