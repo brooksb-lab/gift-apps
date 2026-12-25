@@ -189,7 +189,9 @@ B.createMap = async function(opts){
     flyTo(lat, lon, zoom){
       if (zoom && map.getZoom() < zoom) map.setZoom(zoom);
       map.panTo({ lat, lng: lon });
-      setTimeout(() => map.panBy(0, el.clientHeight * 0.2), 350);
+      // On a wide landscape screen the card docks on the left: put the point in the middle of the open part instead.
+      const side = matchMedia('(min-width:1100px) and (orientation:landscape)').matches;
+      setTimeout(() => side ? map.panBy(-232, 0) : map.panBy(0, el.clientHeight * 0.2), 350);
     },
     // Show a circle of `miles` around a point, in the part of the map nothing covers. No animation: call it every frame.
     reach(at, miles){
