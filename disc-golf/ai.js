@@ -39,7 +39,7 @@ async function context(snap, history){
   const favs = new Set(store.all('favs').map(r => r.id));
   L.push('\nCourses and places (id | name | town | holes | drive minutes | favorite | rating). His own start with u_ (courses) or p_ (other places):');
   all().forEach(c => L.push([c.id, c.name, c.city || '', c.stop ? STOPS[c.kind] || 'Place' : (c.holes || '?') + ' holes', c.drive || '', favs.has(c.id) ? 'fav' : '', c.rating || ''].join(' | ') + (c.mine && c.note ? ' | note: ' + U.str(c.note, 100) : '')));
-  const discs = store.all('discs').sort((a, b) => (b.inBag ? 1 : 0) - (a.inBag ? 1 : 0) || (b.speed || 0) - (a.speed || 0));
+  const discs = store.all('discs').filter(d => d && d.name).sort((a, b) => (b.inBag ? 1 : 0) - (a.inBag ? 1 : 0) || (b.speed || 0) - (a.speed || 0));
   L.push('\nHis discs (id | name | brand | flight | plastic | weight | color | bag or shelf | note):' + (discs.length ? '' : ' none yet'));
   discs.forEach(d => L.push([d.id, d.name, d.brand || '', flight(d), d.plastic || '', d.weight || '', cname(d.color), d.inBag ? 'bag' : 'shelf', U.str(d.note, 60)].join(' | ')));
   const rounds = store.all('rounds').slice().sort((a, b) => b.date.localeCompare(a.date));

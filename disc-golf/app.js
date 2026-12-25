@@ -1204,7 +1204,6 @@ function openData(){
 // Buy goes to the disc's page on Infinite Discs when it's in the catalog, otherwise a search there.
 const KINDS = [['driver','Distance drivers'],['fairway','Fairway drivers'],['midrange','Midranges'],['putter','Putters']];
 const DCOLORS = ['#E8682A','#F3C14B','#2F6B45','#8FA86A','#2E5E8E','#7B5EA7','#D94F70','#F2F0EA','#2B2B2B'];
-let bagView = 'bag';
 const myDiscs = () => store.all('discs').filter(d => d && d.name);
 const fnum = n => (Math.round((+n || 0) * 10) / 10).toString();
 const kindOf = d => d.kind || (d.speed >= 10 ? 'driver' : d.speed >= 6 ? 'fairway' : d.speed >= 4 ? 'midrange' : 'putter');
@@ -1254,23 +1253,40 @@ function flightSvg(d, big){
     '<circle cx="'+p3[0]+'" cy="'+p3[1]+'" r="'+(big?5:2.6)+'" fill="'+(col === '#F2F0EA' ? 'var(--muted)' : col)+'"/></svg>';
 }
 const discDot = (d, size) => '<span class="ddot" style="width:'+size+'px;height:'+size+'px;background:'+(d.color || 'var(--pri)')+'"></span>';
+// The Bag tab: his library of discs, the bag for the next round built from it (a tap per disc),
+// and saved bags ("Windy day", "Tournament") that load in one tap. 'inBag' on each disc is what's in the bag now.
+const PLUSI = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 2v10M2 7h10"/></svg>';
+const TICKI = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5 5.5 10.5 11.5 3.5"/></svg>';
+const bySpeed = (a, b) => b.speed - a.speed || a.name.localeCompare(b.name);
+const KONE = { driver: ['driver', 'drivers'], fairway: ['fairway', 'fairways'], midrange: ['midrange', 'midranges'], putter: ['putter', 'putters'] };
+function applyBag(ids, name){
+  const was = myDiscs().map(d => ({ id: d.id, fields: { inBag: d.inBag !== false } }));
+  B.putMany(store, 'discs', myDiscs().map(d => ({ id: d.id, fields: { inBag: ids.has(d.id) } })));
+  renderBag(); toast(name + ' is in the bag', { action: 'Undo', run: () => { B.putMany(store, 'discs', was); renderBag(); } });
+}
+const BLO = B.loadouts({ store, col: 'discs', word: 'bag', things: 'discs', ph: 'Windy day, Tournament', saveText: '+ Save this bag', now: 'the bag is now',
+  items: () => myDiscs().sort(bySpeed).map(d => ({ id: d.id, n: d.name, sub: [d.brand, [d.speed, d.glide, d.turn, d.fade].map(fnum).join(' / ')].filter(Boolean).join(', ') })),
+  current: () => new Set(myDiscs().filter(d => d.inBag !== false).map(d => d.id)), apply: applyBag, changed: () => renderBag() });
 function renderBag(){
   const el = $('#bag'); if (!el) return;
-  const all = myDiscs(), inBag = all.filter(d => d.inBag !== false), shelf = all.filter(d => d.inBag === false);
-  const list = bagView === 'bag' ? inBag : shelf;
-  const row = d => '<div class="dline"><button class="drow" data-id="'+esc(d.id)+'">'+discDot(d, 62)+
+  const all = myDiscs(), inBag = all.filter(d => d.inBag !== false).sort(bySpeed);
+  const row = d => { const on = d.inBag !== false; return '<div class="dline"><button class="drow" data-id="'+esc(d.id)+'">'+discDot(d, 62)+
     '<span class="tx"><b>'+esc(d.name)+'</b><span class="fnums">'+[d.speed, d.glide, d.turn, d.fade].map(fnum).join(' / ')+'</span><small>'+esc([d.brand, d.plastic, d.weight ? d.weight+'g' : ''].filter(Boolean).join(', '))+'</small></span>'+flightSvg(d)+'</button>'+
-    '<a class="dbuy" href="'+esc(buyUrl(d))+'" target="_blank" rel="noopener" aria-label="'+esc(d.name)+' on Infinite Discs">'+ICO.Shop+'</a></div>';
-  const groups = KINDS.map(([k, t]) => { const xs = list.filter(d => kindOf(d) === k).sort((a, b) => b.speed - a.speed || a.name.localeCompare(b.name)); return xs.length ? '<div class="grp">'+t+' <span class="cnt">'+xs.length+'</span></div><div class="list">'+xs.map(row).join('')+'</div>' : ''; }).join('');
-  el.innerHTML = '<div class="phead"><div><h1>Your bag</h1><div class="meta">'+(inBag.length ? inBag.length+' disc'+(inBag.length===1?'':'s')+' in the bag'+(shelf.length ? ', '+shelf.length+' on the shelf' : '') : 'Every disc you throw, and how it flies')+'</div></div>'+
+    '<button class="ladd'+(on ? ' on' : '')+'" data-bt="'+esc(d.id)+'" aria-pressed="'+on+'" aria-label="'+(on ? 'Take '+esc(d.name)+' out of the bag' : 'Put '+esc(d.name)+' in the bag')+'"><i>'+(on ? TICKI : PLUSI)+'</i></button></div>'; };
+  const groups = KINDS.map(([k, t]) => { const xs = all.filter(d => kindOf(d) === k).sort(bySpeed); return xs.length ? '<div class="grp">'+t+' <span class="cnt">'+xs.filter(d => d.inBag !== false).length+' of '+xs.length+' in the bag</span></div><div class="list">'+xs.map(row).join('')+'</div>' : ''; }).join('');
+  const mix = KINDS.map(([k]) => { const n = inBag.filter(d => kindOf(d) === k).length; return n ? n+' '+KONE[k][n === 1 ? 0 : 1] : ''; }).filter(Boolean).join(', ');
+  el.innerHTML = '<div class="phead"><div><h1>Bag</h1><div class="meta">'+(all.length ? inBag.length+' in the bag, '+all.length+' disc'+(all.length===1?'':'s')+' in all' : 'Every disc you throw, and how it flies')+'</div></div>'+
     '<button class="btn pri sm" id="adddisc">+ Disc</button></div>'+
-    (all.length ? '<div class="seg bagseg"><button class="'+(bagView==='bag'?'on':'')+'" data-v="bag">In the bag</button><button class="'+(bagView==='shelf'?'on':'')+'" data-v="shelf">On the shelf</button></div>' : '')+
-    (all.length ? (groups || '<p class="empty">Nothing '+(bagView==='bag'?'in the bag':'on the shelf')+' yet.</p>') :
-      '<div class="bagempty">'+flightSvg({ speed: 9, glide: 5, turn: -1, fade: 2, color: '#E8682A' }, true)+'<h3>Start your bag</h3><p>Add the discs you carry. Each one gets its flight drawn out, and a link to buy another when it ends up in a pond.</p><button class="btn pri" id="addfirst">Add your first disc</button></div>')+
+    (all.length ? '<div class="bagcard">'+BLO.chips()+
+      (inBag.length ? '<div class="bagmix">'+mix+'</div><div class="bchips">'+inBag.map(d => '<button class="bchip" data-id="'+esc(d.id)+'">'+discDot(d, 22)+'<b>'+esc(d.name)+'</b><small>'+fnum(d.speed)+'</small></button>').join('')+'</div>' :
+        '<p class="pempty">Nothing in the bag. Tap + beside a disc below, or pick a saved bag.</p>')+'</div>'+
+      '<div class="sec"><h3>Your discs <span class="cnt">'+all.length+'</span></h3>'+groups+'</div>' :
+      '<div class="bagempty">'+flightSvg({ speed: 9, glide: 5, turn: -1, fade: 2, color: '#E8682A' }, true)+'<h3>Start your library</h3><p>Add the discs you own. Each one gets its flight drawn out. Then build a bag for each round, and save the ones you use most.</p><button class="btn pri" id="addfirst">Add your first disc</button></div>')+
     '<a class="shopcard" href="https://infinitediscs.com/" target="_blank" rel="noopener"><span class="sl">ID</span><span class="tx"><b>Shop Infinite Discs</b><br><span>New discs, used discs, bags and baskets</span></span><span class="go">›</span></a>'+
-    (all.length ? '<p class="fine">Flight numbers: speed, glide, turn, fade. Paths are drawn for a right-handed backhand. Tap a disc for its flight, or the cart for its page on Infinite Discs.</p>' : '');
-  el.querySelectorAll('.drow').forEach(b => b.onclick = () => openDisc(b.dataset.id));
-  el.querySelectorAll('.bagseg button').forEach(b => b.onclick = () => { bagView = b.dataset.v; renderBag(); });
+    (all.length ? '<p class="fine">Flight numbers: speed, glide, turn, fade. Paths are drawn for a right-handed backhand. Tap a disc for its flight, notes and a link to buy another on Infinite Discs.</p>' : '');
+  BLO.bind(el);
+  el.querySelectorAll('.drow,.bchip').forEach(b => b.onclick = () => openDisc(b.dataset.id));
+  el.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { const d = store.get('discs', b.dataset.bt); if (d){ store.put('discs', d.id, { inBag: d.inBag === false }); renderBag(); } });
   const a = el.querySelector('#adddisc'); if (a) a.onclick = () => openDiscForm(null);
   const f = el.querySelector('#addfirst'); if (f) f.onclick = () => openDiscForm(null);
 }
@@ -1318,7 +1334,7 @@ function openDiscForm(id){
       const rec = { name: d.name.trim().slice(0, 40), brand: d.brand.trim().slice(0, 40), speed: num(d.s, 1, 15), glide: num(d.g, 0, 7), turn: num(d.t, -5, 2), fade: num(d.f, 0, 6),
         plastic: d.plastic.trim().slice(0, 30), weight: Math.round(num(d.weight, 0, 200)) || null, color: d.color, note: d.note.trim().slice(0, 200) };
       rec.kind = d.kind || kindOf(rec); if (!id){ rec.inBag = true; rec.created = Date.now(); }
-      if (store.put('discs', id, rec)) B.saved(btn, () => { B.sheet.close(); if (!id) bagView = 'bag'; B.tabs.go('bag'); if (!id) toast(rec.name+' is in the bag'); }); } });
+      if (store.put('discs', id, rec)) B.saved(btn, () => { B.sheet.close(); B.tabs.go('bag'); if (!id) toast(rec.name+' is in the bag'); }); } });
 }
 
 B.titleBar();
@@ -1377,7 +1393,7 @@ function startTour(){
     { el: '[data-tab=cal]', title: 'Events', text: 'Your rounds, Florida tournaments, and the wind for the week.', pad: -2, round: 28 },
     { el: '#plus', title: 'Start a round', text: 'Keep score hole by hole, or add a course, a place or a disc.', pad: 4, round: 40 },
     { el: '[data-tab=career]', title: 'Career', text: 'Levels, badges and tournament results. The cloud button at the top of Career is Backup, and this tour is in there too.', pad: -2, round: 28 },
-    { el: '[data-tab=bag]', title: 'Bag', text: 'Every disc you carry, with its flight drawn out.', pad: -2, round: 28 }
+    { el: '[data-tab=bag]', title: 'Bag', text: 'Every disc you own, the bag for your next round, and saved bags that load in one tap.', pad: -2, round: 28 }
   ] }), 450);
 }
 

@@ -1,0 +1,34 @@
+/* Shared base: loadouts (saved sets) and the library rows that add to a list in one tap. */
+.lolab{display:flex;align-items:center;justify-content:space-between;font:600 13px var(--font-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:2px 0 8px}
+.lomore{font:600 15px var(--font-ui);text-transform:none;letter-spacing:0;color:var(--pri);min-height:36px;padding:0 0 0 12px}
+.lorow{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px 12px;padding:0 16px 2px}
+.lorow::-webkit-scrollbar{display:none}
+.lochip{flex:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-height:50px;padding:6px 14px;border-radius:14px;background:var(--sel);color:var(--ink);text-align:left;transition:transform .2s var(--ease,ease),background .25s}
+.lochip b{font-weight:600;font-size:15px;white-space:nowrap}.lochip small{font-size:12px;color:var(--muted)}
+.lochip.on{background:var(--pri);color:var(--on-pri,#fff)}.lochip.on small{color:inherit;opacity:.8}
+.lochip.add{background:none;box-shadow:inset 0 0 0 1.5px var(--line2,var(--line));color:var(--pri);font-weight:600;font-size:15px;white-space:nowrap}
+.lochip:active{transform:scale(.96)}
+.loname{display:block;width:100%;height:52px;border:0;outline:0;border-radius:14px;background:var(--sel);padding:0 14px;font:inherit;font-size:17px;color:var(--ink);margin:4px 0 14px}
+.loform{display:flex;flex-direction:column}.loform .btn{flex:none}
+.lolist{display:flex;flex-direction:column}
+.lorowb{display:flex;align-items:center;gap:12px;min-height:60px;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
+.lorowb span{flex:1;min-width:0}.lorowb b{display:block;font-weight:600;font-size:17px}.lorowb small{display:block;font-size:14px;color:var(--muted)}
+.lorowb i{font-style:normal;font-size:22px;color:var(--muted)}
+.lopick span{flex:1;min-width:0}.lopick b{display:block;font-weight:500}.lopick small{display:block;font-size:13px;color:var(--muted)}
+/* The round button beside a library row: + puts it on the list, the check takes it off. */
+.ladd{flex:none;width:44px;height:44px;margin-right:-8px;display:grid;place-items:center}
+.ladd i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.8px var(--border,var(--line2));color:var(--pri);transition:background .2s,transform .2s var(--ease,ease)}
+.ladd.on i{background:var(--pri);color:var(--on-pri,#fff);box-shadow:none}
+.ladd:active i{transform:scale(.88)}
+.ladd svg{width:14px;height:14px}
+.pempty{color:var(--muted);font-size:15px;margin:0;padding:14px 0;border-top:1px solid var(--line)}
+/* Chains: the bag for the next round, above the disc library. */
+.bagcard{padding:14px 16px 16px;border-radius:22px;background:var(--card);box-shadow:var(--lift,0 1px 3px rgba(0,0,0,.08));margin-bottom:24px}
+.bagmix{font-size:14px;color:var(--muted);margin:2px 0 10px}
+.bchips{display:flex;flex-wrap:wrap;gap:8px}
+.bchip{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 12px 4px 5px;border-radius:999px;background:var(--sel);color:var(--ink);transition:transform .2s var(--ease,ease)}
+.bchip:active{transform:scale(.96)}
+.bchip b{font-weight:600;font-size:15px;white-space:nowrap}.bchip small{font-size:12px;color:var(--muted)}
+.bchip .ddot{flex:none}
+.bagcard .pempty{border-top:0;padding:4px 0 0}
+.dline .ladd{margin-left:2px}

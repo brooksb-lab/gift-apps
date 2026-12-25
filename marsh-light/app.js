@@ -509,7 +509,7 @@ function openData(){
   const what = parts.length > 1 ? parts.slice(0, -1).join(', ')+' and '+parts[parts.length-1] : parts.join('');
   B.sheet.open('<div class="shead"><h2>Backup</h2><div class="meta">'+(what ? 'You\'ve added '+what+'.' : 'Nothing added yet.')+'</div>'+X+'</div>'+
     '<div id="cloudbox"></div>'+(cloud.code ? '<details class="more"><summary>More: send or bring in a file</summary>' : '<div class="grp">Send a file</div>')+
-    '<p class="p">This makes one file with every place, outing, sighting and goal you\'ve added, and your packing list. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
+    '<p class="p">This makes one file with every place, outing, sighting and goal you\'ve added, and your gear and loadouts. Send it to Brooks by Messages, Mail or AirDrop.</p>'+
     '<div class="acts"><button class="btn pri" id="dsend">Send to Brooks</button></div>'+
     '<div class="grp">Got a file?</div>'+
     '<div class="acts" style="margin-top:0"><button class="btn" id="dimp">Bring in a Marsh Light file</button></div>'+
@@ -556,7 +556,7 @@ function startTour(){
     { el: '[data-tab=birds]', title: 'Subjects', text: 'Birds, wildlife, scenic light and launches. Your life list, goals and bird ID are here. The cloud button at the top is Backup, and this tour is in there too.', pad: -2, round: 28 },
     { el: '#plus', title: 'Add anything', text: 'A place, an outing or a sighting. It saves on this phone right away.', pad: 4, round: 40 },
     { el: '[data-tab=cal]', title: 'Calendar', text: 'Plan a day out around the weather and the light.', pad: -2, round: 28 },
-    { el: '[data-tab=gear]', title: 'Gear', text: 'A packing list for your next outing. Change it to suit your bag.', pad: -2, round: 28 }
+    { el: '[data-tab=gear]', title: 'Gear', text: 'All your gear in one place. Tap + to pack it for an outing, or load a saved loadout in one tap.', pad: -2, round: 28 }
   ] }), 450);
 }
 

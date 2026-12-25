@@ -38,7 +38,7 @@ async function context(snap, history){
   plans.forEach(p => lines.push([p.id, p.date, p.spotName, U.str(p.note, 80)].join(' | ')));
   if (typeof EVENTS !== 'undefined') { const ev = EVENTS.filter(e => (e.end || e.start) >= B.today()).slice(0, 6); if (ev.length) lines.push('\nFestivals coming up: ' + ev.map(e => e.name + ' ' + e.start).join('; ')); }
   if (window.MLLaunch && MLLaunch.upcoming){ try { const L = MLLaunch.upcoming().slice(0, 3); if (L.length) lines.push('Cape launches: ' + L.map(l => MLLaunch.short(l) + ', ' + MLLaunch.whenLine(l)).join('; ')); } catch(e){} }
-  try { const G = window.MLGear ? MLGear.list() : []; lines.push('\nHer Gear list (name | detail | packed): ' + (G.length ? G.map(g => [g.n, g.h, g.on ? 'packed' : ''].join(' | ')).join('; ') : 'empty')); } catch(e){}
+  try { const G = window.MLGear ? MLGear.list() : []; lines.push('\nHer gear library (name | detail | on the packing list | packed): ' + (G.length ? G.map(g => [g.n, g.h, g.list ? 'on the list' : '', g.on ? 'packed' : ''].join(' | ')).join('; ') : 'empty')); } catch(e){}
   lines.push('\nChanges made from this console, newest first (change id | when | what):\n' + (history || 'none'));
   return lines.join('\n');
 }
@@ -149,7 +149,7 @@ async function build(name, x){
     if (!window.MLGear) return { error: 'The Gear tab isn\'t ready.' };
     const n = U.str(x.name, 60), h = x.detail ? U.str(x.detail, 80) : '', notes = x.notes ? String(x.notes).trim().slice(0, 800) : '';
     if (!n) return { error: 'What should I call it?' };
-    if (MLGear.list().some(g => g.n.toLowerCase() === n.toLowerCase())) return { error: n + ' is already on your Gear list.' };
+    if (MLGear.list().some(g => g.n.toLowerCase() === n.toLowerCase())) return { error: n + ' is already in your gear.' };
     const p = MLGear.planAdd(n, h), rows = [row('Gear', '', n)];
     if (h) rows.push(row('Detail', '', h));
     if (notes){ p.items.push({ col: 'notes', id: 'gear:' + p.id, fields: { text: notes } }); rows.push(row('Notes', '', notes.length > 160 ? notes.slice(0, 157) + '…' : notes)); }

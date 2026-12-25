@@ -58,7 +58,7 @@ const MARSH = [
     input_schema: obj({ place_id: S('string'), date: DATE, note: { type: 'string', maxLength: 200 } }) },
   { name: 'edit_outing', description: 'Change a planned outing. Null fields stay as they are.',
     input_schema: obj({ outing_id: S('string'), place_id: N('string'), date: DATE_N, note: N('string') }) },
-  { name: 'add_gear', description: 'Add a piece of camera or field gear to her Gear list, for example from a photo she took of it or a link to a listing.',
+  { name: 'add_gear', description: 'Add a piece of camera or field gear to her gear library (not the packing list), for example from a photo she took of it or a link to a listing.',
     input_schema: obj({ name: { type: 'string', maxLength: 60, description: 'Short name as she would say it, e.g. "Sony 200-600mm lens"' },
       detail: { type: ['string', 'null'], maxLength: 80, description: 'One short line under the name: brand and model, or what it is for. Null if unsure' },
       notes: { type: ['string', 'null'], maxLength: 800, description: 'Longer notes for the item: full model name, key specs, price and store if from a listing. Null if nothing useful' } }) },

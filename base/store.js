@@ -54,6 +54,16 @@ B.createStore = function({ app, ns, collections }){
       if (cloud) cloud.push(col, [r]).catch(() => {});
       return id;
     },
+    // Several records with one save and one change event. All or nothing: if the save fails, every one is rolled back.
+    putMany(col, list){
+      const prev = {}, recs = [], t = Date.now();
+      list.forEach(x => { const id = x.id || B.newId(); if (!(id in prev)) prev[id] = data[col][id]; const r = Object.assign({}, data[col][id] || {}, x.fields, { id, updated: t }); delete r.deleted; data[col][id] = r; recs.push(r); });
+      if (!recs.length) return true;
+      if (!write()){ Object.keys(prev).forEach(id => { if (prev[id]) data[col][id] = prev[id]; else delete data[col][id]; }); return false; }
+      emit();
+      if (cloud) cloud.push(col, recs).catch(() => {});
+      return true;
+    },
     remove(col, id){
       const prev = data[col][id];
       if (!prev) return true;
