@@ -41,7 +41,7 @@ body.open:not(.torn) #paper{display:none}
 .tag{display:block;width:100%;border-radius:0 0 14px 14px;filter:drop-shadow(0 26px 40px #0009);transition:transform .9s var(--ease)}
 .tagbtn{display:block;width:100%;border-radius:16px}
 .tagbtn:focus-visible{outline:3px solid var(--acc);outline-offset:8px}
-.hint{margin-top:auto;margin-bottom:max(28px,4vh);font-size:15px;font-weight:500;color:var(--ink2);display:flex;align-items:center;gap:10px;animation:breathe 2.6s ease-in-out infinite}
+.hint{margin-top:auto;margin-bottom:max(28px,4vh);font-size:15px;font-weight:500;color:#fff;padding:9px 16px 9px 14px;border-radius:999px;background:rgba(16,10,20,.5);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:inset 0 0 0 .5px #ffffff2e;display:flex;align-items:center;gap:10px;animation:breathe 2.6s ease-in-out infinite}
 .hint i{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 0 var(--acc);animation:ping 2.6s ease-out infinite}
 @keyframes sway{0%,100%{rotate:-1.6deg}50%{rotate:1.6deg}}
 @keyframes breathe{50%{opacity:.65}}
@@ -190,10 +190,10 @@ body.open:not(.shown) .rv{animation-play-state:paused}
     for (let d = -H; d < W + H; d += 13) { c.moveTo(d, 0); c.lineTo(d - H * .55, H); }
     c.stroke(); c.restore();
     // the mark, printed in a staggered grid
-    const sp = 74, sz = 30, draw = motif === 'sun' ? motifSun : motifDisc;
+    const sp = 56, sz = 19, draw = motif === 'sun' ? motifSun : motifDisc;
     for (let r = -1, y = sp * .45; y < H + sp; r++, y += sp * .82) {
       for (let x = (r % 2 ? sp / 2 : 0) + sp * .3; x < W + sp; x += sp) {
-        c.save(); c.translate(x, y); c.rotate((r % 2 ? 1 : -1) * .14); draw(c, 0, 0, sz, m); c.restore();
+        c.save(); c.globalAlpha = m.ma; c.translate(x, y); c.rotate((r % 2 ? 1 : -1) * .14); draw(c, 0, 0, sz, m); c.restore();
       }
     }
     // a soft satin sheen and a little depth at the edges
@@ -323,7 +323,7 @@ body.open:not(.shown) .rv{animation-play-state:paused}
   setTimeout(shown,12000);
  };
  const open=()=>{if(b.classList.contains('open'))return;b.classList.add('open');window.scrollTo(0,0);setTimeout(()=>document.querySelector('h1').setAttribute('tabindex','-1'),0);setTimeout(play,location.hash==='#open'||b.classList.contains('torn')?0:650);};
- const pp=window.Paper&&Paper({closed:document.getElementById('closed'),motif:"disc",pal:{"dark":{"base1":"#284A78","base2":"#122641","stripe":"rgba(243,238,230,.06)","m1":"#E3764E","m2":"#F4B08C","edge":"#FBF8F2","sheen":0.07,"vig":0.35,"grain":0.07},"light":{"base1":"#F7F2E9","base2":"#EADFCD","stripe":"rgba(29,53,87,.08)","m1":"#E3764E","m2":"#F4B08C","edge":"#FFFFFF","sheen":0.35,"vig":0.08,"grain":0.05}},onOpen:()=>{b.classList.add('torn');open();}});
+ const pp=window.Paper&&Paper({closed:document.getElementById('closed'),motif:"disc",pal:{"dark":{"base1":"#284A78","base2":"#122641","stripe":"rgba(243,238,230,.06)","m1":"#E3764E","m2":"#F4B08C","edge":"#FBF8F2","sheen":0.07,"vig":0.35,"grain":0.07,"ma":0.55},"light":{"base1":"#F7F2E9","base2":"#EADFCD","stripe":"rgba(29,53,87,.08)","m1":"#E3764E","m2":"#F4B08C","edge":"#FFFFFF","sheen":0.35,"vig":0.08,"grain":0.05,"ma":0.42}},onOpen:()=>{b.classList.add('torn');open();}});
  btn.addEventListener('click',e=>{ if(e.detail===0){ if(pp)pp.tap(); else open(); } else if(!pp) open(); });
  if(location.hash==='#open')open();
  const c=document.getElementById('copy');
