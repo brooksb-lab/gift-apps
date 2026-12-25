@@ -338,3 +338,6 @@ body{background:var(--bg)}
 #scdrop{margin-top:24px;border-bottom:0;min-height:48px}
 /* gold, silver and bronze stay light in dark mode, so their numbers stay dark */
 .row.tour .p1,.row.tour .p2,.row.tour .p3{color:#16233D}
+
+/* Date row under Today: side to side only, so a swipe never wanders up and down (Dec 25) */
+.dayrow{overflow-y:hidden;touch-action:pan-x;overscroll-behavior:contain}
