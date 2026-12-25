@@ -1,5 +1,8 @@
 // Home Screen app: tag the root first thing, so base/grid.css can size it to the full screen before the first layout.
 if (window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) document.documentElement.classList.add('standalone');
+// iPhone and iPad: newer iOS lays a frosted strip under the clock in Home Screen apps, which blurs anything that sits right
+// below the status bar. grid.css moves titles, buttons and bars down clear of it (Dec 25).
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ios');
 // Opening animation engine. Each app's splash.js gives it a scene, the moves for its wordmark and its way out.
 // Everything is drawn on a canvas (Safari cuts moving SVG shapes at the edge) at 12 drawings a second, with a small boil and
 // paper grain on each, off one clock that never jumps while the app is busy loading. A tap skips to the way out.

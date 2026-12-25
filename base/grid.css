@@ -183,3 +183,8 @@ body,body.hasnear{--wb:calc(var(--foot) + 12px)}
   :root .sheeton #dock[data-on=acts]{left:var(--dockl);right:auto;width:var(--dockw);max-width:var(--dockw);margin:0}
   :root .sheeton #map .gm-style>div>div[style*="bottom: 0px"]{bottom:calc(var(--wb) + var(--wbh) + 2px)!important}
 }
+
+/* ---------- iOS Home Screen app: keep the top clear of the system's frosted strip under the clock (Dec 25) ----------
+   On recent iOS the status bar area of a Home Screen web app is frosted, and the blur reaches about 34px below it, so the big
+   page title and the round buttons came out soft and washed. Everything that hangs from the top starts below that. */
+html.standalone.ios{--head:calc(max(var(--top),12px) + 34px)}
