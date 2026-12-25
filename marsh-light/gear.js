@@ -54,11 +54,7 @@ function render(){
   el.innerHTML = '<div class="phead"><h1>Gear</h1></div>' +
     '<p class="gsub">' + (p ? 'Packing for ' + esc(p.spotName || 'your outing') + ', ' + when : 'Your gear, and what to pack for the next outing') + '</p>' +
     '<div class="pack">' + LO.chips() +
-      '<div class="packn"><b>' + n + '</b><small>of ' + list.length + ' packed</small>' + (n ? '<button class="nmore" id="gstart">Unpack</button>' : list.length ? '<button class="nmore" id="gclear">Clear</button>' : '') + '<span class="pbar"><i style="width:' + (list.length ? n / list.length * 100 : 0) + '%"></i></span></div>' +
-      (list.length ? list.map(x => { const h = sub(x); return '<div class="prow' + (x.on ? ' on' : '') + '"><button class="pt" data-g="' + esc(x.id) + '" aria-pressed="' + x.on + '"><span class="pc"></span><span class="tx"><b>' + esc(x.n) + '</b>' + (h ? '<small>' + esc(h) + '</small>' : '') + '</span></button>' +
-        '<button class="pdel" data-gx="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off the list">' + XI + '</button></div>'; }).join('') :
-        '<p class="pempty">Nothing on the list yet. Tap + beside your gear below, or pick a loadout.</p>') +
-      '<form class="padd" id="gadd"><input id="gnew" maxlength="60" placeholder="Add something to pack" aria-label="Add something to pack" autocomplete="off" enterkeyhint="done"><button aria-label="Add">Add</button></form></div>' +
+      '<button class="packn packgo" id="gpack"><b>' + n + '</b><small>of ' + list.length + ' packed' + (list.length ? '' : '. Tap + beside your gear to start') + '</small><span class="go">Check off ›</span><span class="pbar"><i style="width:' + (list.length ? n / list.length * 100 : 0) + '%"></i></span></button></div>' +
     '<div class="sec glib"><h3>Your gear <span class="cnt">' + items.length + '</span></h3><div class="pack">' +
       items.map(x => { const h = sub(x), nt = B.notes.get('gear:' + x.id); return '<div class="prow lrow"><button class="pt" data-gl="' + esc(x.id) + '"><span class="tx"><b>' + esc(x.n) + '</b>' + (h ? '<small>' + esc(h) + '</small>' : '') + '</span></button>' +
         (nt ? '<span class="pnote on" aria-hidden="true">' + NOTE + '</span>' : '') +
@@ -69,16 +65,28 @@ function render(){
       '<div class="strip gtiles">' + FIND.map(f => '<a class="gtile" href="' + amazon(f[0]) + '" target="_blank" rel="noopener"><b>' + f[0] + '</b><small>' + f[1] + '</small><span>Amazon</span></a>').join('') + '</div>' +
       '<div class="note">These open a search on Amazon. They aren\'t picks or recommendations.</div></div>';
   LO.bind(el);
-  el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { begin(); const x = read().find(i => i.id === b.dataset.g); if (x) put([{ ...x, on: !x.on }]); render(); });
-  el.querySelectorAll('[data-gx]').forEach(b => b.onclick = () => setList(b.dataset.gx, false));
+  el.querySelector('#gpack').onclick = openPack;
   el.querySelectorAll('[data-ga]').forEach(b => b.onclick = () => { const x = read().find(i => i.id === b.dataset.ga); if (x) setList(x.id, !x.list); });
   el.querySelectorAll('[data-gl]').forEach(b => b.onclick = () => openItem(b.dataset.gl));
-  const so = el.querySelector('#gstart'); if (so) so.onclick = () => { const was = read().filter(x => x.on); put(was.map(x => ({ ...x, on: false }))); render(); B.toast('All unpacked', { action: 'Undo', run: () => { put(was); render(); } }); };
-  const cl = el.querySelector('#gclear'); if (cl) cl.onclick = () => { begin(); const was = read().filter(x => x.list); put(was.map(x => ({ ...x, list: false, on: false }))); render(); B.toast('List cleared. Your gear is all still here', { action: 'Undo', run: () => { put(was); render(); } }); };
-  const add = (inp, onList) => { const v = inp.value.trim(); if (!v) return; begin(); put([{ id: B.newId(), n: v.slice(0, 60), h: '', wx: false, on: false, list: onList, ord: nextOrd() }]); render(); const i = $(onList ? '#gnew' : '#lnew'); if (i) i.focus({ preventScroll: true }); };
-  el.querySelector('#gadd').onsubmit = e => { e.preventDefault(); add($('#gnew'), true); };
-  el.querySelector('#ladd').onsubmit = e => { e.preventDefault(); add($('#lnew'), false); };
+  el.querySelector('#ladd').onsubmit = e => { e.preventDefault(); const i = $('#lnew'), v = i.value.trim(); if (!v) return; begin(); put([{ id: B.newId(), n: v.slice(0, 60), h: '', wx: false, on: false, list: false, ord: nextOrd() }]); render(); const j = $('#lnew'); if (j) j.focus({ preventScroll: true }); };
   el.querySelector('#gfind').onsubmit = e => { e.preventDefault(); const v = $('#gq').value.trim(); window.open(amazon(v || 'bird photography gear'), '_blank', 'noopener'); };
+}
+// The packing list for the outing: check things off as they go in the bag. Taking one off the list leaves it in her gear.
+function openPack(){
+  const body = () => { const items = read(), list = items.filter(x => x.list), n = list.filter(x => x.on).length, p = next(), m = morning(p);
+    return '<div class="packn"><b>' + n + '</b><small>of ' + list.length + ' packed</small>' + (n ? '<button class="nmore" id="gstart">Unpack</button>' : list.length ? '<button class="nmore" id="gclear">Clear</button>' : '') + '<span class="pbar"><i style="width:' + (list.length ? n / list.length * 100 : 0) + '%"></i></span></div>' +
+      (list.length ? list.map(x => { const nt = B.notes.get('gear:' + x.id).split('\n')[0], h = x.wx && m ? m : x.h || nt; return '<div class="prow' + (x.on ? ' on' : '') + '"><button class="pt" data-g="' + esc(x.id) + '" aria-pressed="' + x.on + '"><span class="pc"></span><span class="tx"><b>' + esc(x.n) + '</b>' + (h ? '<small>' + esc(h) + '</small>' : '') + '</span></button>' +
+        '<button class="pdel" data-gx="' + esc(x.id) + '" aria-label="Take ' + esc(x.n) + ' off the list">' + XI + '</button></div>'; }).join('') : '<p class="pempty">Nothing on the list yet. Pick a loadout, or tap + beside your gear.</p>') +
+      '<form class="padd" id="gadd"><input id="gnew" maxlength="60" placeholder="Add something to pack" aria-label="Add something to pack" autocomplete="off" enterkeyhint="done"><button aria-label="Add">Add</button></form>'; };
+  const p = next(), day = p ? dayOf(p.date) : 0, when = !p ? '' : day < 2 ? B.wx.dayName(day).toLowerCase() : B.fmtDay(p.date);
+  B.sheet.open('<div class="shead"><div style="flex:1"><h2>Packing list</h2><div class="meta">' + (p ? 'For ' + esc(p.spotName || 'your outing') + ', ' + when : 'For your next outing') + '</div></div>' + B.X + '</div><div class="pack psheet" id="pbody">' + body() + '</div>', b => {
+    const wire = () => { const el = b.querySelector('#pbody'); el.innerHTML = body();
+      el.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { begin(); const y = read().find(i => i.id === x.dataset.g); if (y) put([{ ...y, on: !y.on }]); wire(); render(); });
+      el.querySelectorAll('[data-gx]').forEach(x => x.onclick = () => { setList(x.dataset.gx, false); wire(); });
+      const so = el.querySelector('#gstart'); if (so) so.onclick = () => { const was = read().filter(x => x.on); put(was.map(x => ({ ...x, on: false }))); wire(); render(); B.toast('All unpacked', { action: 'Undo', run: () => { put(was); wire(); render(); } }); };
+      const cl = el.querySelector('#gclear'); if (cl) cl.onclick = () => { begin(); const was = read().filter(x => x.list); put(was.map(x => ({ ...x, list: false, on: false }))); wire(); render(); B.toast('List cleared. Your gear is all still here', { action: 'Undo', run: () => { put(was); wire(); render(); } }); };
+      el.querySelector('#gadd').onsubmit = e => { e.preventDefault(); const v = el.querySelector('#gnew').value.trim(); if (!v) return; begin(); put([{ id: B.newId(), n: v.slice(0, 60), h: '', wx: false, on: false, list: true, ord: nextOrd() }]); wire(); render(); const i = b.querySelector('#gnew'); if (i) i.focus({ preventScroll: true }); }; };
+    wire(); });
 }
 // One piece of gear, with room for notes: which lens, the serial number, what to check before going.
 function openItem(id){

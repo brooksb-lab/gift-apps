@@ -32,3 +32,7 @@
 .bchip .ddot{flex:none}
 .bagcard .pempty{border-top:0;padding:4px 0 0}
 .dline .ladd{margin-left:2px}
+/* Marsh Light: the packing summary is one tap to the list. */
+.packgo{width:100%;text-align:left;color:var(--ink)}
+.packgo .go{font:600 15px var(--font-ui);color:var(--pri);margin-left:auto}
+.psheet{box-shadow:none;background:none;padding:0}
