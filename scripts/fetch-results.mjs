@@ -22,17 +22,26 @@ const out = { fetched: new Date().toISOString(), player: NUM, results: prev.resu
 if (!NUM){ process.stdout.write(JSON.stringify(out) + '\n'); console.error('results: no PDGA_NUMBER, kept ' + out.results.length); process.exit(0); }
 
 try {
-  const today = new Date(), from = new Date(Date.now() - 60 * 864e5);
+  // Normally the last 60 days. RESULTS_FROM/RESULTS_TO (YYYY-MM-DD) widen it for a one-off backfill, read a month at a time.
+  const today = new Date(), from = process.env.RESULTS_FROM ? new Date(process.env.RESULTS_FROM + 'T00:00:00Z') : new Date(Date.now() - 60 * 864e5);
+  const to = process.env.RESULTS_TO ? new Date(process.env.RESULTS_TO + 'T00:00:00Z') : today;
   const ids = [];
-  for (let page = 0; page < 6; page++){
-    const html = await (await get('https://www.pdga.com/tour/search?State%5B%5D=FL&date_filter%5Bmin%5D%5Bdate%5D=' + ymd(from) + '&date_filter%5Bmax%5D%5Bdate%5D=' + ymd(today) + (page ? '&page=' + page : ''))).text();
-    const found = [...new Set([...html.matchAll(/\/tour\/event\/(\d+)/g)].map(m => m[1]))];
-    found.forEach(id => { if (!ids.includes(id)) ids.push(id); });
-    if (!found.length || !html.includes('page=' + (page + 1))) break;
-    await sleep(10000);
+  for (let a = new Date(from); a <= to; a = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 1))){
+    const b = new Date(Math.min(to, Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 0)));
+    for (let page = 0; page < 40; page++){
+      let html; try { html = await (await get('https://www.pdga.com/tour/search?State%5B%5D=FL&date_filter%5Bmin%5D%5Bdate%5D=' + ymd(a) + '&date_filter%5Bmax%5D%5Bdate%5D=' + ymd(b) + (page ? '&page=' + page : ''))).text(); }
+      catch(e){ console.error('results: search page failed ' + e.message); break; }
+      const found = [...new Set([...html.matchAll(/\/tour\/event\/(\d+)/g)].map(m => m[1]))];
+      found.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+      await sleep(10000);
+      if (!found.length || !html.includes('page=' + (page + 1))) break;
+    }
   }
+  console.error('results: ' + ids.length + ' Florida events from ' + ymd(from) + ' to ' + ymd(to) + ', ' + ids.filter(i => !out.checked.includes(i)).length + ' not checked yet');
+  const stopAt = Date.now() + (+process.env.RESULTS_BUDGET_MIN || 1e6) * 60000;
   for (const id of ids){
     if (out.checked.includes(id)) continue;
+    if (Date.now() > stopAt){ console.error('results: out of time, the rest wait for the next run'); break; }
     await sleep(10000);
     let html; try { html = await (await get('https://www.pdga.com/tour/event/' + id)).text(); } catch(e){ continue; }
     const dm = html.match(/tournament-date"><strong>Date<\/strong>:\s*([^<]+)</);
@@ -63,7 +72,7 @@ try {
     console.error('found result: ' + title);
   }
 } catch(e){ console.error('results: PDGA check failed, kept the live list: ' + e.message); }
-out.checked = out.checked.slice(-400);
+out.checked = out.checked.slice(-6000);
 out.results.sort((a, b) => b.start.localeCompare(a.start));
 process.stdout.write(JSON.stringify(out) + '\n');
-console.error('results: ' + out.results.length + ', events checked ' + out.checked.length);
+console.error('results: ' + out.results.length + ' (' + out.results.filter(r => r.place === 1).length + ' wins), events checked ' + out.checked.length);

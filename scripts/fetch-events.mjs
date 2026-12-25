@@ -2,7 +2,7 @@
 // Disc Golf Scene's Florida list (which also has local unsanctioned events, the venue,
 // and how many have signed up). Disc Golf Scene asks crawlers for 20 s between pages;
 // we read one page a day.
-// Runs in the deploy (daily on a schedule). Keeps every Florida event (not leagues),
+// Runs in the deploy (daily on a schedule). Keeps every Florida event, leagues included,
 // with where it is and a rough drive time from home, and links it to a course in
 // disc-golf/data.js when one is within 15 miles. Writes JSON to stdout.
 // If PDGA can't be reached, reuses the events.json that is live now (FALLBACK_URL),
@@ -142,7 +142,7 @@ async function build(){
   const today = ymd(new Date());
   const events = [];
   for (const e of raw){
-    if (/^L$/i.test(e.tier)) continue; // leagues
+    // Leagues and winter series are kept now (Dec 25: Dad was looking for one), marked as leagues.
     const d = parseDates(e.when); if (!d) continue;
     const city = e.loc.split(',')[0].trim();
     const ev = { id: e.id, name: e.name, url: 'https://www.pdga.com/tour/event/' + e.id, pdgaUrl: 'https://www.pdga.com/tour/event/' + e.id,
@@ -154,9 +154,10 @@ async function build(){
   // Local events PDGA doesn't list.
   for (const x of scene){
     if (x.used || (x.end || x.start) < today || x.start > ymd(new Date(Date.now() + 400 * 864e5)) || !x.city) continue;
-    if (/league|membership/i.test(x.name)) continue;
+    if (/membership/i.test(x.name)) continue;
+    const lg = /league|weekly|series|doubles night|bag tag/i.test(x.name);
     const ev = { id: 'dgs-' + x.url.split('/').pop().slice(0, 60), name: x.name, url: x.url, start: x.start, end: x.end || undefined,
-      tier: x.tier, cls: x.pdga ? 'PDGA' : 'Local', venue: x.venue, players: x.players, format: x.format };
+      tier: lg ? 'L' : x.tier, cls: x.pdga ? 'PDGA' : 'Local', venue: x.venue, players: x.players, format: x.format };
     const p = await place(ev, x.city, x.venue); if (p) events.push(p);
   }
   events.sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));

@@ -1,0 +1,44 @@
+name: Results backfill
+# One-off: reads every Florida PDGA event in a date range for Dad's results (10 s between pages, as PDGA asks),
+# then merges what it found into data/disc-golf/results.json. Run it by hand from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: 'From (YYYY-MM-DD)', required: true, default: '2026-01-01' }
+      to: { description: 'To (YYYY-MM-DD, blank for today)', required: false, default: '' }
+permissions:
+  contents: write
+concurrency: { group: results-backfill, cancel-in-progress: false }
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Read the events
+        env:
+          PDGA_NUMBER: ${{ vars.PDGA_NUMBER }}
+          RESULTS_FROM: ${{ inputs.from }}
+          RESULTS_TO: ${{ inputs.to }}
+          RESULTS_BUDGET_MIN: '320'
+        run: node scripts/fetch-results.mjs > /tmp/new.json
+      - name: Merge and commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node -e '
+              const fs=require("fs"),f="data/disc-golf/results.json";
+              const a=JSON.parse(fs.readFileSync("/tmp/new.json","utf8")); let b={results:[],checked:[]}; try{b=JSON.parse(fs.readFileSync(f,"utf8"))}catch(e){}
+              const by=new Map(); for(const r of [...(b.results||[]),...(a.results||[])]) by.set(r.id,r);
+              const out={fetched:new Date().toISOString(),player:a.player||b.player,results:[...by.values()].sort((x,y)=>y.start.localeCompare(x.start)),checked:[...new Set([...(b.checked||[]),...(a.checked||[])])].slice(-6000)};
+              fs.writeFileSync(f,JSON.stringify(out)+"\n"); console.log("results",out.results.length,"wins",out.results.filter(r=>r.place===1).length,"checked",out.checked.length);'
+            git add data/disc-golf/results.json
+            git diff --cached --quiet && { echo "nothing new"; exit 0; }
+            git commit -qm "Results backfill ${{ inputs.from }}" && git push -q origin HEAD:main && exit 0
+            sleep 15
+          done
+          exit 1

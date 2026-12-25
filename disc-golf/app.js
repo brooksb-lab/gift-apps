@@ -92,7 +92,7 @@ const evRange = e => e.end && e.end !== e.start ? fmtDay(e.start)+' to '+fmtDay(
 const evOn = (e, d) => d >= e.start && d <= (e.end || e.start);
 const evCourse = e => courseById(e.course || e.near);
 const evWhere = e => e.course && courseById(e.course) ? courseById(e.course).name : esc(e.city)+', near '+(courseById(e.near) ? courseById(e.near).short || courseById(e.near).name : 'a course');
-const TIER = { A:'A-tier', B:'B-tier', C:'C-tier', XA:'A-tier', XB:'B-tier', XC:'C-tier', M:'Major', NT:'Elite', ES:'Elite Series' };
+const TIER = { A:'A-tier', B:'B-tier', C:'C-tier', XA:'A-tier', XB:'B-tier', XC:'C-tier', M:'Major', NT:'Elite', ES:'Elite Series', L:'League' };
 async function loadEvents(){
   try {
     const r = await fetch('events.json', { cache: 'no-cache' }); if (!r.ok) return;
