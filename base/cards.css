@@ -24,7 +24,7 @@
 .satgo{white-space:nowrap}.hero .satgo svg{flex:none;width:20px;height:20px}.sat .satgo{display:flex}
 .satdot{position:absolute;left:50%;top:50%;z-index:2;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #fff;background:var(--accent);box-shadow:0 1px 6px #0009;display:none;pointer-events:none}.sat .satdot{display:block}
 /* title bar */
-.tbar{position:absolute;left:0;right:0;top:0;z-index:12;height:calc(var(--top) + 46px);padding-top:var(--top);display:flex;align-items:center;justify-content:center;font:600 18px var(--font-display);color:var(--ink);pointer-events:none;visibility:hidden;opacity:var(--p,0);background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 1px 0 var(--line)}
+.tbar{position:absolute;left:0;right:0;top:0;z-index:12;height:calc(var(--top) + 46px);padding-top:var(--top);display:flex;align-items:center;justify-content:center;font:600 18px var(--font-display);color:var(--ink);pointer-events:none;visibility:hidden;opacity:var(--p,0);background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 10px 24px -20px #0008}
 .tbar.on{visibility:visible}.tbar span{transform:translateY(calc((1 - var(--p,0)) * 8px))}
 /* Notes on a card (B.notes in base/cards.js) */
 .inote{display:block;margin:16px 0 8px}

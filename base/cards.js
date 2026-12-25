@@ -64,8 +64,12 @@ B.satellite = async (el, { key, lat, lon, zoom = 16 }) => {
 // The page's title, on glass under the clock, once the big one has scrolled away.
 const bar = document.createElement('div'); bar.className = 'tbar'; bar.setAttribute('aria-hidden', 'true'); bar.innerHTML = '<span></span>';
 let cur = null;
-const paint = () => { const h = cur && cur.querySelector('h1'), p = h && !cur.classList.contains('off') ? Math.max(0, Math.min(1, (bar.offsetHeight + 12 - h.getBoundingClientRect().bottom + cur.getBoundingClientRect().top) / 20)) : 0;
-  if (h && p) bar.firstChild.textContent = h.textContent; bar.style.setProperty('--p', p); bar.classList.toggle('on', p > .02); };
+// Dec 25: driven by how far the page has scrolled, not by where the big title sits. The bar is as tall as the space above the big
+// title's baseline, so measuring the title said "60% scrolled" before the page moved, and both titles showed at once. Now the
+// bar stays clear until the big title has gone up under the clock, then the two swap: the big one fades as the small one arrives.
+const paint = () => { const h = cur && cur.querySelector('h1'), y = cur ? cur.scrollTop : 0, p = h && !cur.classList.contains('off') ? Math.max(0, Math.min(1, (y - 22) / 22)) : 0;
+  if (h){ if (p) bar.firstChild.textContent = h.textContent; h.style.opacity = p ? String(1 - p) : ''; }
+  bar.style.setProperty('--p', p); bar.classList.toggle('on', p > .02); };
 document.addEventListener('scroll', e => { const t = e.target; if (t.classList && t.classList.contains('page')){ cur = t; paint(); } }, { capture: true, passive: true });
 B.titleBar = () => { document.querySelector('.app').appendChild(bar); };
 B.titleFor = id => { cur = document.getElementById(id); paint(); };
