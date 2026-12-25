@@ -157,11 +157,11 @@ body.open:not(.shown) .rv{animation-play-state:paused}
 <script>
 {
  const b=document.body,btn=document.getElementById('openBtn'),url="https://brooks-gifts.vercel.app/disc-golf/";
- const shown=()=>b.classList.add('shown');
+ const shown=()=>{b.classList.add('shown');document.documentElement.style.overflow='';};
  // the app's own opening, from the app's own files: base/splash.js runs it, the app's splash.js gives it the scene
  const play=()=>{
   const t=document.getElementById('splashT'); if(!t){shown();return;}
-  document.body.appendChild(t.content.cloneNode(true)); const L=document.querySelector('.splash'); L.classList.add('in');
+  document.documentElement.style.overflow='hidden'; document.body.appendChild(t.content.cloneNode(true)); const L=document.querySelector('.splash'); L.classList.add('in');
   new MutationObserver((m,o)=>{ if(!L.isConnected||L.style.pointerEvents==='none'||L.classList.contains('done')){o.disconnect();shown();} }).observe(L,{attributes:true,attributeFilter:['style','class']});
   new MutationObserver((m,o)=>{ if(!L.isConnected){o.disconnect();shown();} }).observe(document.body,{childList:true});
   const load=(src,next)=>{const e=document.createElement('script');e.src=src;e.onload=next;e.onerror=()=>{L.remove();shown();};document.body.appendChild(e);};
