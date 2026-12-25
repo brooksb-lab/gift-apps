@@ -21,6 +21,7 @@
 <link rel="apple-touch-icon" href="https://brooks-gifts.vercel.app/marsh-light/icons/apple-touch-icon.png">
 <meta name="claude:search" content="A Christmas gift reveal for a phone app called Marsh Light. A gift tag hangs on a cord; tapping it unwraps the gift, plays a short animation of the app's mark, and shows a button that opens the app plus three steps to add it to an iPhone Home Screen. Like a digital gift card or present tag.">
 <meta name="theme-color" content="#170C1A">
+<link rel="preload" href="/base/splash.js" as="script"><link rel="preload" href="/marsh-light/splash.js" as="script">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
 <style>
@@ -31,7 +32,10 @@ body{overflow-x:clip}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit}
 /* closed: the tag */
-#closed{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0 20px env(safe-area-inset-bottom);transition:opacity .5s .35s}
+#paper{position:fixed;inset:0;width:100%;height:100%;z-index:97;touch-action:none;display:block}
+body.open #paper{pointer-events:none}
+body.open:not(.torn) #paper{display:none}
+#closed{z-index:98;touch-action:none;-webkit-user-select:none;user-select:none;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:0 20px env(safe-area-inset-bottom);transition:opacity .5s .35s}
 .hang{position:relative;width:min(76vw,46vh,380px);transform-origin:50% -8%;animation:sway 6s ease-in-out infinite}
 .hang svg.cord{position:relative;z-index:2;display:block;width:22%;height:14vh;margin:0 auto -10.5%;overflow:visible;pointer-events:none}
 .tag{display:block;width:100%;border-radius:0 0 14px 14px;filter:drop-shadow(0 26px 40px #0009);transition:transform .9s var(--ease)}
@@ -85,6 +89,7 @@ body.open .rv{animation:up .8s var(--ease) forwards}
 @keyframes splash{to{opacity:0;visibility:hidden;transform:scale(1.04)}}
 .splash canvas{display:block;width:100%;height:100%} .hwm{position:absolute;left:50%;translate:-50% 0;overflow:visible;pointer-events:none;filter:drop-shadow(0 4px 14px #0006)}
 .hwm{top:73.5%;width:min(80%,318px)} .hwm .sk{transform:skewX(-9deg);transform-origin:0 150px}
+.splash{background:#0E0812}
 .splash.in{animation:sin .22s ease-out both}
 @keyframes sin{from{opacity:0}}
 body.open:not(.shown) .rv{animation-play-state:paused}
@@ -92,7 +97,8 @@ body.open:not(.shown) .rv{animation-play-state:paused}
 </style>
 </head>
 <body>
-<section id="closed" aria-label="A gift tag">
+<canvas id="paper" aria-hidden="true"></canvas>
+<section id="closed" aria-label="A gift, wrapped">
  <div class="hang" id="hang">
   <svg class="cord" viewBox="0 0 100 140" aria-hidden="true" preserveAspectRatio="none"><path d="M18 -10C20 60 44 110 48 140M82 -10C80 60 56 110 52 140" fill="none" stroke="#2E8C8A" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M18 -10C20 60 44 110 48 140M82 -10C80 60 56 110 52 140" fill="none" stroke="#6FD1CC" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
   <button class="tagbtn" id="openBtn" aria-label="Open your gift">
@@ -116,7 +122,7 @@ body.open:not(.shown) .rv{animation-play-state:paused}
    </svg>
   </button>
  </div>
- <p class="hint"><i></i>Tap to open</p>
+ <p class="hint"><i></i>Swipe to open</p>
 </section>
 
 <template id="splashT"><div class="splash" aria-hidden="true"><canvas></canvas><svg class="hwm ml" viewBox="-10 -30 1275 210" fill="none" stroke="#F4EFE6" stroke-width="26" stroke-linejoin="round"><clipPath id="hmc"><path d="M-30-5H1285V155H-30z"/></clipPath><g class="sk"><g clip-path="url(#hmc)"><path class="l" d="M15 150V0M15 10L53 100L91 10M91 150V0"/><path class="l" d="M142 150V33Q142 15 160 15H194Q212 15 212 33V150"/><path class="l" d="M269 150V0M269 15H321Q339 15 339 33V57Q339 75 321 75H269M312 75L339 150"/><path class="l" d="M466 45V33Q466 15 448 15H414Q396 15 396 33V55Q396 73 414 75L448 77Q466 79 466 97V117Q466 135 448 135H414Q396 135 396 117V105"/><path class="l" d="M523 0V150M593 0V150M523 75H593"/><path class="l" d="M728 0V150M728 135H795"/><path class="l" d="M852 0V150"/><path class="l" d="M979 45V33Q979 15 961 15H927Q909 15 909 33V117Q909 135 927 135H961Q979 135 979 117V85H949"/><path class="l" d="M1036 0V150M1106 0V150M1036 75H1106"/><path class="l" d="M1156 15H1240M1198 15V150"/></g><clipPath id="hsc"><path d="M147 20H207 V87H147 Z"/></clipPath><g clip-path="url(#hsc)"><g class="sr"><circle cx="177" cy="87" r="24" fill="#FFA25A" stroke="none"/></g></g><path class="hz" d="M131 92H223" stroke="#6FD1CC" stroke-width="12" stroke-linecap="round"/></g></svg></div></template>
@@ -149,21 +155,170 @@ body.open:not(.shown) .rv{animation-play-state:paused}
  </div>
 </main>
 <script>
+// Wrapping paper for the gift pages (Dec 25, his pick: "unwrap"). The screen is paper in the app's palette with the
+// app's own mark printed on it; a swipe tears it along the finger, letting go finishes the tear, a tap tears it for you.
+// The halves fall away and the app's real opening plays underneath. PaperPaint is shared with the link preview image.
+(function (root) {
+  function motifSun(c, x, y, s, m) {
+    // Marsh Light: the sun on the horizon, from the wordmark
+    c.save(); c.translate(x, y);
+    c.beginPath(); c.rect(-s, -s, s * 2, s * .96); c.clip();
+    c.fillStyle = m.m1; c.beginPath(); c.arc(0, s * .06, s * .4, 0, Math.PI * 2); c.fill();
+    c.restore(); c.save(); c.translate(x, y); c.lineCap = 'round';
+    c.strokeStyle = m.m2; c.lineWidth = s * .12; c.beginPath(); c.moveTo(-s * .58, s * .1); c.lineTo(s * .58, s * .1); c.stroke();
+    c.globalAlpha = .55; c.strokeStyle = m.m1; c.lineWidth = s * .08; c.beginPath(); c.moveTo(-s * .3, s * .3); c.lineTo(s * .3, s * .3); c.stroke();
+    c.restore();
+  }
+  function motifDisc(c, x, y, s, m) {
+    // Chains: the disc from the wordmark
+    c.save(); c.translate(x, y); c.rotate(-12 * Math.PI / 180);
+    c.fillStyle = m.m1; c.beginPath(); c.ellipse(0, 0, s * .52, s * .17, 0, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = .6; c.fillStyle = m.m2; c.beginPath(); c.ellipse(0, -s * .035, s * .33, s * .09, 0, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function PaperPaint(c, W, H, m, motif, mk) {
+    const g = c.createLinearGradient(0, 0, W * .35, H); g.addColorStop(0, m.base1); g.addColorStop(1, m.base2);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // pinstripes
+    c.save(); c.strokeStyle = m.stripe; c.lineWidth = 1; c.beginPath();
+    for (let d = -H; d < W + H; d += 13) { c.moveTo(d, 0); c.lineTo(d - H * .55, H); }
+    c.stroke(); c.restore();
+    // the mark, printed in a staggered grid
+    const sp = 74, sz = 30, draw = motif === 'sun' ? motifSun : motifDisc;
+    for (let r = -1, y = sp * .45; y < H + sp; r++, y += sp * .82) {
+      for (let x = (r % 2 ? sp / 2 : 0) + sp * .3; x < W + sp; x += sp) {
+        c.save(); c.translate(x, y); c.rotate((r % 2 ? 1 : -1) * .14); draw(c, 0, 0, sz, m); c.restore();
+      }
+    }
+    // a soft satin sheen and a little depth at the edges
+    const sh = c.createLinearGradient(0, 0, W, H); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(.45, 'rgba(255,255,255,' + m.sheen + ')'); sh.addColorStop(.6, 'rgba(255,255,255,0)');
+    c.fillStyle = sh; c.fillRect(0, 0, W, H);
+    const v = c.createRadialGradient(W / 2, H * .42, Math.min(W, H) * .35, W / 2, H * .5, Math.max(W, H) * .8); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,' + m.vig + ')');
+    c.fillStyle = v; c.fillRect(0, 0, W, H);
+    // paper grain
+    const n = mk(128, 128), nx = n.getContext('2d'), d = nx.createImageData(128, 128);
+    for (let i = 0; i < d.data.length; i += 4) { const k = 128 + (Math.random() - .5) * 200; d.data[i] = d.data[i + 1] = d.data[i + 2] = k; d.data[i + 3] = 255; }
+    nx.putImageData(d, 0, 0);
+    c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = m.grain; c.fillStyle = c.createPattern(n, 'repeat'); c.fillRect(0, 0, W, H); c.restore();
+  }
+  root.PaperPaint = PaperPaint;
+  if (typeof document === 'undefined') return;
+
+  root.Paper = function (o) {
+    const cv = document.getElementById('paper'), el = o.closed; if (!cv) return null;
+    const ctx = cv.getContext('2d'), mq = matchMedia('(prefers-color-scheme: light)'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mk = (w, h) => { const k = document.createElement('canvas'); k.width = w; k.height = h; return k; };
+    const pal = () => mq.matches ? o.pal.light : o.pal.dark;
+    let W = 0, H = 0, dpr = 1, img = null, pts = [], axis = null, dir = 1, start = null, moved = false, busy = false, torn = false;
+    const P = (x, y) => ({ x, y, j1: (Math.random() - .5) * 2.4, j2: (Math.random() - .5) * 2.4 });
+    function render() {
+      W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      img = mk(cv.width, cv.height); const x = img.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      PaperPaint(x, W, H, pal(), o.motif, mk); draw();
+    }
+    function edges() {
+      const n = pts.length, L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+      const T = L[n - 1] || 1, maxG = Math.min(18, T * .05), a = [], b = [];
+      for (let i = 0; i < n; i++) {
+        const p = pts[i], q = pts[Math.min(n - 1, i + 1)], r = pts[Math.max(0, i - 1)], dx = q.x - r.x, dy = q.y - r.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+        const g = maxG * Math.pow(1 - L[i] / T, .8) / 2, k = Math.min(1, g / 2);
+        a.push({ x: p.x + nx * (g + p.j1 * k), y: p.y + ny * (g + p.j1 * k) }); b.push({ x: p.x - nx * (g + p.j2 * k), y: p.y - ny * (g + p.j2 * k) });
+      }
+      return [a, b];
+    }
+    const line = (c, ps) => { c.beginPath(); ps.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); };
+    function fibre(c, ps) { // the white core of the paper along a torn edge, with a soft shadow under it
+      c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+      c.shadowColor = 'rgba(0,0,0,.4)'; c.shadowBlur = 7; c.shadowOffsetY = 2;
+      c.strokeStyle = pal().edge; c.lineWidth = 2.4; line(c, ps); c.stroke(); c.restore();
+    }
+    function draw() {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0);
+      if (pts.length < 2) return;
+      const [a, b] = edges(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'destination-out'; line(ctx, a.concat(b.slice().reverse())); ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+      fibre(ctx, a); fibre(ctx, b);
+    }
+    // the tear only moves forward along its axis, and follows the finger sideways
+    function addTo(x, y) {
+      const last = pts[pts.length - 1], along = axis === 'v' ? (y - last.y) * dir : (x - last.x) * dir; if (along <= 0) return;
+      const dist = Math.hypot(x - last.x, y - last.y), n = Math.max(1, Math.floor(dist / 8));
+      for (let i = 1; i <= n; i++) { const t = i / n, px = last.x + (x - last.x) * t, py = last.y + (y - last.y) * t, w = (Math.random() - .5) * 3.2;
+        pts.push(axis === 'v' ? P(px + w, py) : P(px, py + w)); }
+    }
+    const atEnd = () => { const l = pts[pts.length - 1]; return axis === 'v' ? (dir > 0 ? l.y >= H + 4 : l.y <= -4) : (dir > 0 ? l.x >= W + 4 : l.x <= -4); };
+    function begin(x, y) { pts = [axis === 'v' ? P(x, dir > 0 ? -4 : H + 4) : P(dir > 0 ? -4 : W + 4, y)]; }
+    function finish() { // let go: the tear runs on to the far edge, then the paper comes apart
+      if (busy) return; busy = true; let last = 0;
+      const run = now => {
+        const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60; last = now;
+        const l = pts[pts.length - 1], step = 2600 * dt, drift = (Math.random() - .5) * 10;
+        if (axis === 'v') addTo(Math.max(16, Math.min(W - 16, l.x + drift)), l.y + step * dir); else addTo(l.x + step * dir, Math.max(16, Math.min(H - 16, l.y + drift)));
+        draw(); if (atEnd()) split(); else requestAnimationFrame(run);
+      };
+      requestAnimationFrame(run);
+    }
+    function tap(x) { if (busy || torn) return; if (still) return gone(); axis = 'v'; dir = 1; begin(x == null ? W / 2 + (Math.random() - .5) * 40 : x, 0); finish(); }
+    function gone() { torn = true; busy = true; o.onOpen(); cv.style.transition = 'opacity .45s ease'; cv.style.opacity = '0'; setTimeout(() => cv.remove(), 600); }
+    function split() {
+      torn = true; o.onOpen(); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+      const s0 = pts[0], s1 = pts[pts.length - 1], path = pts.map(p => ({ x: p.x, y: p.y }));
+      const side = s => axis === 'v' ? path.concat([{ x: s > 0 ? W + 40 : -40, y: s1.y }, { x: s > 0 ? W + 40 : -40, y: s0.y }]) : path.concat([{ x: s1.x, y: s > 0 ? H + 40 : -40 }, { x: s0.x, y: s > 0 ? H + 40 : -40 }]);
+      const halves = [-1, 1].map(s => ({ s, poly: side(s), piv: axis === 'v' ? { x: s > 0 ? W : 0, y: dir > 0 ? H : 0 } : { x: dir > 0 ? W : 0, y: s > 0 ? H : 0 } }));
+      const D = .9, Q = new URLSearchParams(location.search), FZ = Q.has('tear') ? +Q.get('tear') : null; let t0 = 0;
+      const frame = now => {
+        if (!t0) t0 = now; const u = FZ != null ? FZ : Math.min(1, (now - t0) / 1000 / D), e = u * u * (1.6 - .6 * u);
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+        for (const h of halves) {
+          const rot = h.s * (axis === 'v' ? 1 : -1) * (dir > 0 ? -1 : 1) * .32 * e, off = (axis === 'v' ? W : H) * .75 * e * h.s, lift = 1 + .04 * Math.sin(Math.min(1, u * 2) * Math.PI / 2);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          if (axis === 'v') ctx.translate(off, 70 * e); else ctx.translate(70 * e * dir * -1, off);
+          ctx.translate(h.piv.x, h.piv.y); ctx.rotate(rot); ctx.scale(lift, lift); ctx.translate(-h.piv.x, -h.piv.y);
+          ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14; line(ctx, h.poly); ctx.closePath(); ctx.fillStyle = pal().base2; ctx.fill(); ctx.restore();
+          ctx.save(); line(ctx, h.poly); ctx.closePath(); ctx.clip(); ctx.setTransform(ctx.getTransform().scale(1 / dpr, 1 / dpr)); ctx.drawImage(img, 0, 0); ctx.restore();
+          const edge = path.map(p => { const nx = axis === 'v' ? h.s : 0, ny = axis === 'v' ? 0 : h.s; return { x: p.x - nx * .6, y: p.y - ny * .6 }; });
+          fibre(ctx, edge);
+        }
+        if (FZ == null && u < 1) requestAnimationFrame(frame); else if (FZ == null) cv.remove();
+      };
+      requestAnimationFrame(frame);
+    }
+    el.addEventListener('pointerdown', e => { if (busy || torn) return; start = { x: e.clientX, y: e.clientY }; axis = null; moved = false; try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    el.addEventListener('pointermove', e => {
+      if (!start || busy || torn) return;
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (!axis) { if (Math.hypot(dx, dy) < 10) return; if (still) { start = null; return gone(); } axis = Math.abs(dy) >= Math.abs(dx) ? 'v' : 'h'; dir = (axis === 'v' ? dy : dx) > 0 ? 1 : -1; moved = true; begin(start.x, start.y); addTo(start.x, start.y); }
+      addTo(e.clientX, e.clientY); if (atEnd()) { start = null; split(); } else draw();
+    });
+    const up = e => { if (!start) return; const was = moved; start = null; if (busy || torn) return; if (was && pts.length > 1) finish(); else tap(e.clientX); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    let rt; addEventListener('resize', () => { if (torn || busy || pts.length > 1) return; clearTimeout(rt); rt = setTimeout(render, 120); });
+    (mq.addEventListener ? mq.addEventListener('change', () => { if (!torn && !busy) render(); }) : 0);
+    render();
+    const Q = new URLSearchParams(location.search); if (Q.has('tear')) setTimeout(() => tap(), 60);
+    return { tap };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 {
  const b=document.body,btn=document.getElementById('openBtn'),url="https://brooks-gifts.vercel.app/marsh-light/";
  const shown=()=>{b.classList.add('shown');document.documentElement.style.overflow='';};
  // the app's own opening, from the app's own files: base/splash.js runs it, the app's splash.js gives it the scene
  const play=()=>{
   const t=document.getElementById('splashT'); if(!t){shown();return;}
-  document.documentElement.style.overflow='hidden'; document.body.appendChild(t.content.cloneNode(true)); const L=document.querySelector('.splash'); L.classList.add('in');
+  document.documentElement.style.overflow='hidden'; document.body.appendChild(t.content.cloneNode(true)); const L=document.querySelector('.splash'); if(!b.classList.contains('torn'))L.classList.add('in');
   new MutationObserver((m,o)=>{ if(!L.isConnected||L.style.pointerEvents==='none'||L.classList.contains('done')){o.disconnect();shown();} }).observe(L,{attributes:true,attributeFilter:['style','class']});
   new MutationObserver((m,o)=>{ if(!L.isConnected){o.disconnect();shown();} }).observe(document.body,{childList:true});
   const load=(src,next)=>{const e=document.createElement('script');e.src=src;e.onload=next;e.onerror=()=>{L.remove();shown();};document.body.appendChild(e);};
   load('/base/splash.js',()=>load('/marsh-light/splash.js'));
   setTimeout(shown,12000);
  };
- const open=()=>{if(b.classList.contains('open'))return;b.classList.add('open');window.scrollTo(0,0);setTimeout(()=>document.querySelector('h1').setAttribute('tabindex','-1'),0);setTimeout(play,location.hash==='#open'?0:650);};
- btn.addEventListener('click',open);
+ const open=()=>{if(b.classList.contains('open'))return;b.classList.add('open');window.scrollTo(0,0);setTimeout(()=>document.querySelector('h1').setAttribute('tabindex','-1'),0);setTimeout(play,location.hash==='#open'||b.classList.contains('torn')?0:650);};
+ const pp=window.Paper&&Paper({closed:document.getElementById('closed'),motif:"sun",pal:{"dark":{"base1":"#5B3866","base2":"#33193A","stripe":"rgba(244,238,245,.06)","m1":"#6FD1CC","m2":"#2E8C8A","edge":"#FBF7F4","sheen":0.07,"vig":0.35,"grain":0.07},"light":{"base1":"#F3ECF4","base2":"#E2D4E5","stripe":"rgba(74,44,82,.07)","m1":"#2E8C8A","m2":"#4A2C52","edge":"#FFFFFF","sheen":0.35,"vig":0.08,"grain":0.05}},onOpen:()=>{b.classList.add('torn');open();}});
+ btn.addEventListener('click',e=>{ if(e.detail===0){ if(pp)pp.tap(); else open(); } else if(!pp) open(); });
  if(location.hash==='#open')open();
  const c=document.getElementById('copy');
  c.addEventListener('click',()=>{navigator.clipboard.writeText(url).then(()=>{c.textContent='Link copied';setTimeout(()=>c.textContent='Copy link',2200)}).catch(()=>{c.textContent=url;});});
