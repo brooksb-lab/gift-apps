@@ -16,32 +16,52 @@ async function get(url){
   finally { clearTimeout(t); }
 }
 
+import { readFileSync, writeFileSync } from 'node:fs';
+let more = false;
+const stopAt = Date.now() + (+process.env.RESULTS_BUDGET_MIN || 1e6) * 60000;
+const SF = process.env.RESULTS_STATE_FILE; let st = { queue: {}, checked: [] };
 let prev = { results: [], checked: [] };
 try { prev = await (await get(LIVE)).json(); } catch(e){}
 const out = { fetched: new Date().toISOString(), player: NUM, results: prev.results || [], checked: prev.checked || [] };
 if (!NUM){ process.stdout.write(JSON.stringify(out) + '\n'); console.error('results: no PDGA_NUMBER, kept ' + out.results.length); process.exit(0); }
 
 try {
-  // Normally the last 60 days. RESULTS_FROM/RESULTS_TO (YYYY-MM-DD) widen it for a one-off backfill, read a month at a time.
-  const today = new Date(), from = process.env.RESULTS_FROM ? new Date(process.env.RESULTS_FROM + 'T00:00:00Z') : new Date(Date.now() - 60 * 864e5);
-  const to = process.env.RESULTS_TO ? new Date(process.env.RESULTS_TO + 'T00:00:00Z') : today;
+  // Normally Florida, the last 60 days. The backfill workflow sets RESULTS_PLAN to a list of "STATES:from:to" parts
+  // ("FL:2025-01-01:2025-12-31", "GA,AL:...", "ALL:..." for every state), worked through in order across runs.
+  // The ids each part's search found, and every event already read, are kept in RESULTS_STATE_FILE (not shipped).
+  const today = new Date();
+  const plan = (process.env.RESULTS_PLAN || ('FL:' + (process.env.RESULTS_FROM || ymd(new Date(Date.now() - 60 * 864e5))) + ':' + (process.env.RESULTS_TO || ''))).trim().split(/\s+/);
+  if (SF){ try { st = JSON.parse(readFileSync(SF, 'utf8')); } catch(e){} }
+  const seen = new Set([...out.checked, ...(st.checked || [])]);
   const ids = [];
-  for (let a = new Date(from); a <= to; a = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 1))){
-    const b = new Date(Math.min(to, Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, 0)));
-    for (let page = 0; page < 40; page++){
-      let html; try { html = await (await get('https://www.pdga.com/tour/search?State%5B%5D=FL&date_filter%5Bmin%5D%5Bdate%5D=' + ymd(a) + '&date_filter%5Bmax%5D%5Bdate%5D=' + ymd(b) + (page ? '&page=' + page : ''))).text(); }
-      catch(e){ console.error('results: search page failed ' + e.message); break; }
-      const found = [...new Set([...html.matchAll(/\/tour\/event\/(\d+)/g)].map(m => m[1]))];
-      found.forEach(id => { if (!ids.includes(id)) ids.push(id); });
-      await sleep(10000);
-      if (!found.length || !html.includes('page=' + (page + 1))) break;
+  for (const part of plan){
+    const [states, f, t] = part.split(':');
+    if (Date.now() > stopAt){ more = true; break; }
+    if (st.queue[part]){ st.queue[part].forEach(id => { if (!ids.includes(id)) ids.push(id); }); continue; }
+    const from = new Date(f + 'T00:00:00Z'), to = t ? new Date(t + 'T00:00:00Z') : today, all = states === 'ALL';
+    const sq = all ? '' : states.split(',').map(x => 'State%5B%5D=' + x).join('&') + '&';
+    const step = all ? 7 : 31, got = [];
+    for (let a = new Date(from); a <= to; a = new Date(+a + step * 864e5)){
+      const b = new Date(Math.min(to, +a + (step - 1) * 864e5));
+      for (let page = 0; page < 80; page++){
+        if (Date.now() > stopAt) break;
+        let html; try { html = await (await get('https://www.pdga.com/tour/search?' + sq + 'date_filter%5Bmin%5D%5Bdate%5D=' + ymd(a) + '&date_filter%5Bmax%5D%5Bdate%5D=' + ymd(b) + (page ? '&page=' + page : ''))).text(); }
+        catch(e){ console.error('results: search page failed ' + e.message); break; }
+        const found = [...new Set([...html.matchAll(/\/tour\/event\/(\d+)/g)].map(m => m[1]))];
+        found.forEach(id => { if (!got.includes(id)) got.push(id); });
+        await sleep(10000);
+        if (!found.length || !html.includes('page=' + (page + 1))) break;
+      }
     }
+    if (Date.now() > stopAt){ more = true; console.error('results: out of time while searching ' + part); break; }
+    if (SF){ st.queue[part] = got; writeFileSync(SF, JSON.stringify(st)); }
+    got.forEach(id => { if (!ids.includes(id)) ids.push(id); });
+    console.error('results: ' + part + ' has ' + got.length + ' events');
   }
-  console.error('results: ' + ids.length + ' Florida events from ' + ymd(from) + ' to ' + ymd(to) + ', ' + ids.filter(i => !out.checked.includes(i)).length + ' not checked yet');
-  const stopAt = Date.now() + (+process.env.RESULTS_BUDGET_MIN || 1e6) * 60000;
+  console.error('results: ' + ids.length + ' events in the plan, ' + ids.filter(i => !seen.has(i)).length + ' not checked yet');
   for (const id of ids){
-    if (out.checked.includes(id)) continue;
-    if (Date.now() > stopAt){ console.error('results: out of time, the rest wait for the next run'); break; }
+    if (seen.has(id)) continue;
+    if (Date.now() > stopAt){ console.error('results: out of time, the rest wait for the next run'); more = true; break; }
     await sleep(10000);
     let html; try { html = await (await get('https://www.pdga.com/tour/event/' + id)).text(); } catch(e){ continue; }
     const dm = html.match(/tournament-date"><strong>Date<\/strong>:\s*([^<]+)</);
@@ -54,7 +74,7 @@ try {
     // Only mark an event checked once it has results, so one that ended yesterday is looked at again.
     const hasResults = /class="results/.test(html);
     if (end >= ymd(today) || !hasResults) continue;
-    out.checked.push(id);
+    out.checked.push(id); seen.add(id); if (SF) st.checked.push(id);
     const row = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(x => x[1]).find(r => new RegExp('class="pdga-number">' + NUM + '<').test(r));
     if (!row) continue;
     // His division: the last division heading before his row, and how many played it.
@@ -73,6 +93,7 @@ try {
   }
 } catch(e){ console.error('results: PDGA check failed, kept the live list: ' + e.message); }
 out.checked = out.checked.slice(-6000);
+if (SF){ writeFileSync(SF, JSON.stringify(st)); if (more) writeFileSync(SF + '.more', '1'); }
 out.results.sort((a, b) => b.start.localeCompare(a.start));
 process.stdout.write(JSON.stringify(out) + '\n');
 console.error('results: ' + out.results.length + ' (' + out.results.filter(r => r.place === 1).length + ' wins), events checked ' + out.checked.length);

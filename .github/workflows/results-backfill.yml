@@ -1,13 +1,14 @@
 name: Results backfill
-# One-off: reads every Florida PDGA event in a date range for Dad's results (10 s between pages, as PDGA asks),
-# then merges what it found into data/disc-golf/results.json. Run it by hand from the Actions tab.
+# Reads every PDGA event in the plan's states and dates for Dad's results (10 s between pages, as PDGA asks),
+# merges what it found into data/disc-golf/results.json, and starts itself again until the plan is done.
+# data/disc-golf/scan.json remembers what was searched and read; it isn't copied to the site.
 on:
   workflow_dispatch:
     inputs:
-      from: { description: 'From (YYYY-MM-DD)', required: true, default: '2026-01-01' }
-      to: { description: 'To (YYYY-MM-DD, blank for today)', required: false, default: '' }
+      plan: { description: 'Parts as STATES:from:to, space separated (ALL = every state)', required: true, default: 'FL:2026-01-01:' }
 permissions:
   contents: write
+  actions: write
 concurrency: { group: results-backfill, cancel-in-progress: false }
 jobs:
   backfill:
@@ -20,10 +21,12 @@ jobs:
       - name: Read the events
         env:
           PDGA_NUMBER: ${{ vars.PDGA_NUMBER }}
-          RESULTS_FROM: ${{ inputs.from }}
-          RESULTS_TO: ${{ inputs.to }}
+          RESULTS_PLAN: ${{ inputs.plan }}
+          RESULTS_STATE_FILE: /tmp/scan.json
           RESULTS_BUDGET_MIN: '320'
-        run: node scripts/fetch-results.mjs > /tmp/new.json
+        run: |
+          cp data/disc-golf/scan.json /tmp/scan.json 2>/dev/null || true
+          node scripts/fetch-results.mjs > /tmp/new.json
       - name: Merge and commit
         run: |
           git config user.name "github-actions[bot]"
@@ -36,9 +39,13 @@ jobs:
               const by=new Map(); for(const r of [...(b.results||[]),...(a.results||[])]) by.set(r.id,r);
               const out={fetched:new Date().toISOString(),player:a.player||b.player,results:[...by.values()].sort((x,y)=>y.start.localeCompare(x.start)),checked:[...new Set([...(b.checked||[]),...(a.checked||[])])].slice(-6000)};
               fs.writeFileSync(f,JSON.stringify(out)+"\n"); console.log("results",out.results.length,"wins",out.results.filter(r=>r.place===1).length,"checked",out.checked.length);'
-            git add data/disc-golf/results.json
+            cp /tmp/scan.json data/disc-golf/scan.json
+            git add data/disc-golf/results.json data/disc-golf/scan.json
             git diff --cached --quiet && { echo "nothing new"; exit 0; }
-            git commit -qm "Results backfill ${{ inputs.from }}" && git push -q origin HEAD:main && exit 0
+            git commit -qm "Results backfill" && git push -q origin HEAD:main && break
             sleep 15
           done
-          exit 1
+      - name: Carry on in a new run if time ran out
+        env: { GH_TOKEN: '${{ github.token }}', PLAN: '${{ inputs.plan }}' }
+        run: |
+          if [ -f /tmp/scan.json.more ]; then gh api -X POST repos/${{ github.repository }}/actions/workflows/results-backfill.yml/dispatches -f ref=main -f "inputs[plan]=$PLAN" && echo "next run started"; else echo "plan finished"; fi
