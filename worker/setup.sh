@@ -1,6 +1,6 @@
 #!/bin/bash
 # One-time setup of the AI console relay, run on Brooks's Mac from this folder:
-#   cd ~/Projects/gift-apps/worker && ./setup.sh
+#   cd ~/Projects/gifts/worker && ./setup.sh
 # It signs in to Cloudflare in the browser, makes the usage store, asks for the Anthropic key
 # (paste it from 1Password into this terminal only, never into a chat), deploys,
 # and tells the apps where the relay is. Safe to run again.
